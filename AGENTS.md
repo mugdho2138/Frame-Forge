@@ -17,3 +17,5 @@ For every production follow DIRECTION.md. Mark cause, visible action and reactio
 Read PRODUCTION.md for cached edits. Preserve clean takes and list every render dependency. Before reversing a take, check the trigger, the return point and what the character changes. Keep narration forward and verify any glass damage in object space.
 
 For 0.9 read ASSISTANTS.md. Reuse approved scene modules and production.py. Preserve the private export cache. Inspect the review sheets and the actual motion.
+
+For 0.10 follow REALISM.md. Use a single declared metric scale and evidence from real references. New shots with structural hazards or prop interactions need measured geometry markers and a scene preflight before render. Preserve old films and cached takes.

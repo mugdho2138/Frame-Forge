@@ -5,6 +5,7 @@ import importlib, json, argparse, subprocess as sp
 from cutroom import Edit, bake
 from editorial import export
 from workflow import sources, deliver, doctor
+from preflight import check_stage, inspect
 
 
 def shots(project, cache, *, only=(), width=810, fps=60, sync=False):
@@ -28,6 +29,8 @@ def shots(project, cache, *, only=(), width=810, fps=60, sync=False):
             "production.py",
             "engine.py",
             "direction.py",
+            "realism.py",
+            "preflight.py",
             "box.vert",
             "paint.frag",
             "depth.frag",
@@ -83,6 +86,7 @@ def shots(project, cache, *, only=(), width=810, fps=60, sync=False):
                     s = module.scene(t, **spec.get("args", {}))
                     s.shot = spec["id"] + "/" + getattr(s, "shot", "default")
                     s.rules = getattr(s, "rules", {})
+                    check_stage(s, spec)
                     s.direction = director
                     s.presentation_time = i / fps
                     yield s
@@ -136,6 +140,12 @@ if __name__ == "__main__":
     ap.add_argument("project", nargs="?")
     ap.add_argument("--doctor", action="store_true")
     ap.add_argument("--review", action="store_true")
+    ap.add_argument("--preflight", action="store_true")
+    ap.add_argument(
+        "--every-frame",
+        action="store_true",
+        help="check all source frames in preflight",
+    )
     ap.add_argument("--sync", action="store_true")
     ap.add_argument(
         "--rebuild", action="store_true", help="use an isolated fresh cache"
@@ -157,6 +167,10 @@ if __name__ == "__main__":
     project = json.loads(Path(args.project).read_text(encoding="utf8"))
     width = 270 if args.draft else project.get("width", 810)
     fps = project.get("fps", 60)
+
+    if args.preflight:
+        inspect(project, args.only, exhaustive=args.every_frame)
+        raise SystemExit()
 
     def render_selected():
         return shots(

@@ -116,3 +116,7 @@ if not unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTes
 from cue_demo import scene as cue
 assert list(r.frames([cue(t) for t in (0,.3,.7)],pipeline=True)) == [r.frame(cue(t)) for t in (0,.3,.7)]
 print("Pipelined readback matches synchronous frames")
+
+from test_realism import Reality
+if not unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Reality)).wasSuccessful():
+    raise SystemExit(1)

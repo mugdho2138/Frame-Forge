@@ -41,6 +41,8 @@ def identity(project, width, fps, draft):
         "workflow.py",
         "engine.py",
         "direction.py",
+        "realism.py",
+        "preflight.py",
         "editorial.py",
         "cutroom.py",
         "box.vert",
@@ -186,6 +188,24 @@ def review(path, project):
     from PIL import Image, ImageDraw
     import numpy as np
 
+    review_key = hashlib.sha256(
+        json.dumps(
+            [digest(path), project["edit"], project["shots"], digest(__file__)],
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    receipt = Path(path).with_suffix(".review.json")
+    if receipt.is_file():
+        try:
+            record = json.loads(receipt.read_text())
+            if record.get("key") == review_key and all(
+                Path(f).is_file() and digest(f) == h for f, h in record["sheets"]
+            ):
+                for f, h in record["sheets"]:
+                    print("Inspect cached", f)
+                return
+        except (ValueError, OSError, KeyError, TypeError):
+            pass
     lengths = {s["id"]: s["frames"] for s in project["shots"]}
     picks = {}
     start = 0
@@ -248,7 +268,10 @@ def review(path, project):
         finally:
             if p.poll() is None:
                 p.kill()
+    saved = []
     for page, sheet in sheets.items():
         out = Path(path).with_suffix(f".review-{page+1}.jpg")
         sheet.save(out, quality=94)
         print("Inspect", out)
+        saved.append((str(out.resolve()), digest(out)))
+    receipt.write_text(json.dumps({"key": review_key, "sheets": saved}))
