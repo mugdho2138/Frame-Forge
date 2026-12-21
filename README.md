@@ -2,7 +2,7 @@
 
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.12.0-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.12.1-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
@@ -12,17 +12,26 @@ FrameForge is a lightweight, code-driven animation framework for short films, st
 ## Showcase
 
 <p align="center">
-  <a href="docs/media/balloon-day.mp4"><img src="docs/media/balloon-day.gif" width="216" height="384" alt="A boy, a golden retriever, a red balloon and a light aircraft"></a>
+  <a href="docs/media/balloon-day.mp4"><img src="docs/media/balloon-day.webp" width="324" height="576" alt="Balloon Day: a boy, a golden retriever, a red balloon and a light aircraft"></a>
 </p>
 
-<p align="center"><b>Balloon Day</b> · 40 seconds · 1080 × 1920 · 60 FPS · rendered without a GPU</p>
+<p align="center"><b>Balloon Day</b> · 40 seconds · 1080 × 1920 · 60 FPS · rendered on a 2-core CPU, no GPU<br>
+<a href="docs/media/balloon-day.mp4"><b>Watch in full HD with sound</b></a> · <a href="frameforge/examples/balloon_day.py">Scene source</a> · <a href="docs/CINEMATIC.md">How it works</a></p>
 
-[Watch with sound (MP4, 720p preview)](docs/media/balloon-day.mp4) · [Scene source](frameforge/examples/balloon_day.py) · [Cinematic render path](docs/CINEMATIC.md)
+### Frames from the film
 
-[![Door, aircraft, gallop and reunion shots from Balloon Day](docs/media/balloon-day.jpg)](docs/media/balloon-day.jpg)
+<div align="center">
 
-Voxel characters share the frame with real-world objects: a furred dog with a planted gait, a latex balloon on a simulated string, a hinged door and a light aircraft that banks from its flight path.
+<table>
+<tr><td><a href="docs/media/still-door.jpg"><img src="docs/media/still-door.jpg" width="200" alt="A dog bounds out of an opening door"></a></td><td><a href="docs/media/still-garden.jpg"><img src="docs/media/still-garden.jpg" width="200" alt="A boy walks a garden path with his dog and balloon"></a></td><td><a href="docs/media/still-flyover.jpg"><img src="docs/media/still-flyover.jpg" width="200" alt="An aircraft passes a balloon above the clouds"></a></td><td><a href="docs/media/still-aircraft.jpg"><img src="docs/media/still-aircraft.jpg" width="200" alt="A light aircraft in a banked turn over farmland"></a></td></tr>
+<tr><td><a href="docs/media/still-chase.jpg"><img src="docs/media/still-chase.jpg" width="200" alt="A golden retriever galloping through a meadow"></a></td><td><a href="docs/media/still-leap.jpg"><img src="docs/media/still-leap.jpg" width="200" alt="The dog leaps to catch the balloon string"></a></td><td><a href="docs/media/still-reunion.jpg"><img src="docs/media/still-reunion.jpg" width="200" alt="The boy pets the dog"></a></td><td><a href="docs/media/still-portrait.jpg"><img src="docs/media/still-portrait.jpg" width="200" alt="Close portrait showing fur detail"></a></td></tr>
+</table>
 
+</div>
+
+Every frame is geometry, light and code. Voxel characters share the screen with real-world objects: a furred dog with a planted gait, a latex balloon on a simulated string, a hinged door and an aircraft that banks from its flight path.
+
+### Earlier film
 
 <p align="center">
   <a href="docs/media/FrameForge-061.mp4"><img src="docs/media/lightkeeper.gif" width="216" height="384" alt="Two characters discover a swarm of fireflies in a forest"></a>
@@ -100,19 +109,18 @@ Drafts retain timing at 270 × 480; final output is 1080 × 1920. Set project wi
 
 ```sh
 python -m frameforge.examples.balloon_day_audio balloon_day.wav
-python -m frameforge balloon_day.json --fast --workers 2 --output balloon_day.mp4   # 1080p, 30 FPS
-python -m frameforge balloon_day.json --workers 2 --output balloon_day.mp4          # 1080p, 60 FPS
+python -m frameforge balloon_day.json --workers 2 --output balloon_day.mp4   # full quality, 1080p, 60 FPS
 ```
 
-Measured on a 2-core cloud CPU with no GPU, for all 2445 frames of the film:
+Final renders shade every pixel at native resolution by default. Speed comes from work the viewer never sees: one compact shader per material, a single skinning pass, off-screen culling, parallel shots and a shot cache.
 
-| Mode | Time |
+| Mode, 40-second film, 2-core CPU, no GPU | Time |
 | --- | --- |
-| First version of the cinematic path, 60 FPS | about 75 min (estimated from sampled frames) |
-| Optimized, 60 FPS | about 23 min |
-| `--fast`, 30 FPS | 9.5 min |
+| Full quality (default) | about 35 min, estimated from sampled frames |
+| `FRAMEFORGE_QUALITY=0.75`, used for the showcase | about 23 min |
+| `--fast`, for previews: 30 FPS at reduced shading | 9.5 min |
 
-CPU shading time falls as cores are added. Any OpenGL 3.3 GPU is used automatically. The [GPU notebook](notebooks/FrameForge_GPU.ipynb) targets a hosted NVIDIA runtime and has not been benchmarked yet.
+Render time falls with more CPU cores, and an OpenGL 3.3 GPU is used automatically when present.
 
 ## Repository
 

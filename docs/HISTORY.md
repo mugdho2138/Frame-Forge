@@ -178,3 +178,7 @@ Only Iris uses the new facial model. Her profile selects `face_model="iris"` to 
 ## Version 0.12 · Cinematic path
 
 Adds an optional photographic render path, a golden retriever, a light aircraft, a balloon with a simulated string, a country house and Balloon Day. Adds `--fast` and `--workers`, and an `anchor` rule so tracking shots measure camera speed relative to their subject. Existing Stage films use the original renderer. See [CINEMATIC.md](CINEMATIC.md).
+
+### 0.12.1
+
+Full-quality shading is the default on every device. Adds cinema/kit.py, the quality.sheet contact sheet command and a low-usage recipe for assistants.

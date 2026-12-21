@@ -232,7 +232,7 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
             if not hasattr(self, "cinema"):
                 from frameforge.core.cinematic import Cinematic
 
-                self.cinema = Cinematic(self.ctx, self.W, self.H, None if not self.software or self.W < 720 else float(os.environ.get("FRAMEFORGE_QUALITY", 0.75)))
+                self.cinema = Cinematic(self.ctx, self.W, self.H, None if self.W >= 720 else 1)
             return self.cinema.frame(s, target_buffer)
         c = self.ctx
         W, H = self.W, self.H

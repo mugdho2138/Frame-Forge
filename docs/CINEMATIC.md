@@ -31,18 +31,43 @@ def scene(t):
 | `environment/balloon.py`, `physics/tether.py` | Latex balloon and simulated string |
 | `environment/homestead.py` | House, hinged door with lever, garden, trees, meadow, farmland |
 
-Voxel characters are drawn with `Stage.box` as before. Scale them into metres; see `boy()` in `examples/balloon_day.py`.
+Voxel characters are drawn with `Stage.box` as before. `cinema/kit.py` scales them into metres.
+
+## Low-usage film recipe for assistants
+
+Render time costs no assistant usage. Reading source, printing logs and viewing images do. Do not read the engine or shaders to make a film.
+
+1. Read this file and one shot in `examples/balloon_day.py` that resembles the one you need. Copy its structure.
+2. Write one module per scene in the private project. Import, do not redefine:
+
+```python
+from frameforge.cinema.kit import film, acting, actor, breeze
+from frameforge.characters import dog                    # pose, trot, gallop, draw
+from frameforge.environment import homestead, aircraft, balloon
+from frameforge.physics.tether import Tether
+
+def scene(t):
+    s = film(t, (1.6, .9, 7.4), (0, .8, 4), 42, sh=((0, .5, 4), 3))   # eye, target, lens, shadow window
+    homestead.setting(s); homestead.lawn(s, s.cam[0])
+    actor(s, (0, .04, 4), 0, t, acting(t, (0, "Curious"), (1.2, "Beam")))
+    return s
+```
+
+3. Check framing once, all shots on one sheet, instead of rendering drafts: `python -m frameforge.quality.sheet MODULE out.jpg 270 shot:0.3,1.5 other:0.8`
+4. Run `--preflight` and fix what it reports. Look at one more sheet only for the shots that changed.
+5. Render once at full quality with `--workers 2` in the background, output to a log file, and wait with long sleeps. Do not poll for progress.
+6. Verify with ffprobe and one motion sheet. Change sound or captions freely: cached shots are reused.
 
 ## Render speed
 
 ```sh
 python -m frameforge story.json --draft --output draft.mp4      # 270 px, motion and framing
-python -m frameforge story.json --fast --workers 2 --output film.mp4   # 1080p at half frame rate, about 2.4x faster
-python -m frameforge story.json --workers 2 --output film.mp4          # full frame rate
+python -m frameforge story.json --fast --workers 2 --output film.mp4   # preview only: half frame rate, reduced shading
+python -m frameforge story.json --workers 2 --output film.mp4          # delivery: full quality
 ```
 
 - `--workers N` renders uncached shots in separate processes. Gains depend on core count. Start with one worker per two cores.
-- `FRAMEFORGE_QUALITY` sets internal shading scale from 0.5 to 1. The default is 0.75 on a CPU and 1 on a GPU. Output and grading stay at native size.
+- `FRAMEFORGE_QUALITY` sets internal shading scale from 0.5 to 1. The default is 1, which is full quality with 8 shadow samples and dense foliage. Lower values also reduce those. Output size does not change.
 - `--fast` halves the frame rate, frame counts and trims for you and sets quality to 0.6. Timing and sound stay the same.
 - Optical-flow frame interpolation was tested as another shortcut and rejected: legs, tail and jaw showed double images.
 - Keep the shot cache. Changing one shot module only rerenders its own shots, so give long films one module per scene.

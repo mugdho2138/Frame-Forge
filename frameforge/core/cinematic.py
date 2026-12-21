@@ -181,7 +181,7 @@ class Cinematic:
         post = (SH / "cine_post.frag").read_text()
 
         def prog(tag, kind):
-            d = "".join(f"#define {x}\n" for x in tag) + f"#define KIND {kind}\n#define LAMPS 2\n"
+            d = "".join(f"#define {x}\n" for x in tag) + f"#define KIND {kind}\n#define LAMPS 2\n#define TAPS {8 if q >= 1 else 5}\n"
             vs = vert.replace("#version 330\n", "#version 330\n" + d)
             fs = com + d + frag
             return c.program(vertex_shader=vs, fragment_shader=fs), c.program(vertex_shader=vs, fragment_shader="#version 330\nvoid main(){}")

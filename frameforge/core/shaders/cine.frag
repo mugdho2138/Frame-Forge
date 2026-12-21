@@ -8,8 +8,8 @@ float shad(vec3 n){
  if(any(greaterThan(abs(q-.5),vec3(.497))))return 1.;
  float a=h1(gl_FragCoord.xy)*6.283;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));
  float s=0.,k=mix(.0007,.0013,clamp(4./shadowR,0.,1.));
- for(int i=0;i<5;i++)s+=texture(sm,vec3(q.xy+r*pd[i]*k,q.z-.00006-.00002*shadowR*.1));
- return s/5.;}
+ for(int i=0;i<TAPS;i++)s+=texture(sm,vec3(q.xy+r*pd[i]*k,q.z-.00006-.00002*shadowR*.1));
+ return s/float(TAPS);}
 vec3 env(vec3 d,float r){vec3 c=mix(skyc(vec3(d.x,abs(d.y),d.z)),vec3(.20,.25,.13),smoothstep(.12,-.45,d.y));return mix(c,vec3(.36,.45,.55),r*.55);}
 void main(){
  float kind=M.y,rough=M.x;vec3 n=normalize(N),v=normalize(eye-P),alb=max(C,0.)*tint;float metal=0.,trans=0.,wrap=0.,F0=.04,cav=1.,emis=0.;

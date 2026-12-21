@@ -2,6 +2,7 @@
 
 Door leaf 0.91 x 2.03 m (US 36 x 80 in), 0.17 m step risers, deck 0.34 m above grade.
 """
+import os
 import numpy as np
 from math import sin, cos, pi, atan2
 from functools import lru_cache
@@ -11,6 +12,7 @@ from frameforge.core.modeling import *
 from frameforge.core.cinematic import split
 
 DECK = 0.34
+FULL = float(os.environ.get("FRAMEFORGE_QUALITY") or 1) >= 1  # denser grass and foliage
 DOOR_W, DOOR_H = 0.91, 2.03
 TRIM, WALL = "e9e6dc", "cfd6d3"
 
@@ -347,7 +349,7 @@ def lawn(s, eye, radius=13):
             d = np.hypot(x + 1 - eye[0], z + 1 - eye[2])
             if d > radius:
                 continue
-            m = grass(x, x + 2, z, min(z + 2, 13.3), 1500 if d < 5 else 600 if d < 8 else 260, .062)
+            m = grass(x, x + 2, z, min(z + 2, 13.3), 1500 if d < (7 if FULL else 5) else 600 if FULL or d < 8 else 260, .062)
             if m is not None:
                 s.draw(m, shadow=False)
 
@@ -358,7 +360,7 @@ def meadow(s, eye, x=(-14, 12), z=(14, 100), radius=17):
             a, c = i * 3.0, j * 3.0
             d = np.hypot(a + 1.5 - eye[0], c + 1.5 - eye[2])
             if d < radius and c >= 13.4:
-                s.draw(grass(a, a + 3, c, c + 3, 620 if d < 6 else 300 if d < 10 else 130, .115, meadow=True), shadow=False)
+                s.draw(grass(a, a + 3, c, c + 3, 620 if d < (9 if FULL else 6) else 300 if FULL or d < 10 else 130, .115, meadow=True), shadow=False)
 
 
 @lru_cache(None)
@@ -438,7 +440,7 @@ def house_parts():
 
 @lru_cache(None)
 def tree_parts(k):
-    return split(tree(k), 4.0)
+    return split(tree(k, 9000, .17) if FULL else tree(k), 4.0)
 
 
 @lru_cache(None)
