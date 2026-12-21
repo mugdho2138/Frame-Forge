@@ -169,6 +169,8 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
         self.quad = c.vertex_array(self.post, [])
 
     def frame(self, s):
+        if hasattr(s, "direction"):
+            s.direction.check(s.shot, s.presentation_time, s.cam, aspect=self.W / self.H, **s.rules)
         c = self.ctx
         W, H = self.W, self.H
         eye, target, fov = s.cam[:3]

@@ -101,3 +101,9 @@ for row in head.data:
         edges[tuple(sorted((tuple(points[j - 1]), tuple(points[j]))))] += 1
 assert edges and set(edges.values()) == {2}
 print("Iris face mesh is closed")
+
+from test_direction import Blocking
+import unittest
+suite = unittest.defaultTestLoader.loadTestsFromTestCase(Blocking)
+if not unittest.TextTestRunner().run(suite).wasSuccessful():
+    raise SystemExit(1)

@@ -187,6 +187,8 @@ def person(
         )
     boy(torso, t, a)
     head = body @ torso.head
+    if hasattr(s, "heads"):
+        s.heads.append(root @ head)
     if role == "guard":
         b(head, (0, 0.693, 0), (1.44, 0.35, 1.32), "253052")
         b(head, (0, 0.527, 0.55), (1.465, 0.103, 0.581), "202039")

@@ -2,6 +2,10 @@
 
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
+## v0.7 · Direction and continuity
+
+Use the [shot guide](DIRECTION.md) to plan each beat and attach the [motion checks](direction.py) to new scenes. The [street set](streets.py) adds a seeded city block, branching trees, parked cars and a delivery truck with a driver, rolling wheels and steering. Run `python -m unittest test_direction` to test the new checks.
+
 ## The Lightkeeper · v0.6.1
 
 Milo stops on a woodland footbridge when a firefly lands on his hand. Iris watches him, then looks up as the forest lights up.
