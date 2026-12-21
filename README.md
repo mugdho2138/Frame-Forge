@@ -1,6 +1,32 @@
 # FrameForge
 
-A portable 3D voxel animation project for Python 3.12, ModernGL and GLSL. Use the same files with any coding assistant that can read and edit a repository. Rendering needs OpenGL 3.3 or a compatible software renderer. A chat that only reads text can plan shots and propose patches. No model API or Blender install is required.
+FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
+
+## The Lightkeeper · v0.6.1
+
+Milo stops on a woodland footbridge when a firefly lands on his hand. Iris watches him, then looks up as the forest lights up.
+
+<p align="center">
+  <a href="docs/media/FrameForge-061.mp4"><img src="docs/media/lightkeeper.gif" width="216" height="384" alt="Silent preview of Milo and Iris discovering a swarm of fireflies"></a>
+</p>
+
+**[Open the full film with sound](docs/media/FrameForge-061.mp4)** · 10 seconds · 1080 × 1920 · 48 fps · [Download MP4](docs/media/FrameForge-061.mp4?raw=true)
+
+The looping preview is silent and runs at 12 fps. Use the MP4 for the original timing, footsteps and score. If GitHub shows a file page, select **Download raw file**.
+
+[![Four frames from the woodland walk, the firefly landing and the final reveal](docs/media/lightkeeper.jpg)](docs/media/lightkeeper.jpg)
+
+## Iris · Before and after
+
+The **top row** shows v0.6. The **bottom row** shows v0.6.1 at the same moments. Iris has a tapered jaw, arched brows, amber eyes and a smile that follows Milo’s reaction. Her braids, costume and surroundings stay the same.
+
+[![Iris looking ahead, following the light and smiling, with the earlier design above the revised face](docs/media/Iris-Comparison.png)](docs/media/Iris-Comparison.png)
+
+[Explore the face model](iris_face.py) · [Read the shot timeline](firefly.py) · [See the woodland set](grove.py)
+
+## Getting started
+
+Rendering requires OpenGL 3.3 or a compatible software renderer. You can use the project with any coding assistant that can read and edit a repository. No model API or Blender installation is required.
 
 ## First preview
 
