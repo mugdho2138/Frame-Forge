@@ -22,10 +22,13 @@ def scene(t):
     return s
 ```
 
+Set `s.sky` to `DAY` (default), `SUNSET` or `NIGHT` from `core/cinematic.py` for time of day, then match `s.sun` and `s.sun_color` to it.
+
 | Module | Contents |
 | --- | --- |
 | `core/cinematic.py` | `Film`, `Mesh`, `split`, the renderer |
 | `core/modeling.py` | `Build`: lofts, lathes, tubes, bevelled solids, material tags |
+| `characters/milo.py` | Milo hero model for stills and key art; static, not rigged |
 | `characters/dog.py` | Golden retriever: skeleton, IK, trot, rotary gallop, shell fur |
 | `environment/aircraft.py` | Cessna 172-class trainer and `coordinated()` flight attitude |
 | `environment/balloon.py`, `physics/tether.py` | Latex balloon and simulated string |

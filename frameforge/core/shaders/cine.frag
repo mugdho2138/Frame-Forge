@@ -70,7 +70,7 @@ void main(){
  if(nl>-.35||trans>0.)sh=shad(n);
  float df=max(0.,(nl+wrap)/(1.+wrap));
  vec3 sunL=sunCol*sh;
- vec3 amb=mix(vec3(.235,.215,.13),vec3(.36,.47,.66),n.y*.5+.5);
+ vec3 amb=mix(ambD,ambS,n.y*.5+.5);
  amb*=ambK;
  vec3 h=normalize(v+sun);float nv=max(dot(n,v),.02),nh=max(dot(n,h),0.),a2=rough*rough*rough*rough+.0004;
  float D=a2/(3.14159*pow(nh*nh*(a2-1.)+1.,2.));

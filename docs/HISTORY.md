@@ -182,3 +182,7 @@ Adds an optional photographic render path, a golden retriever, a light aircraft,
 ### 0.12.1
 
 Full-quality shading is the default on every device. Adds cinema/kit.py, the quality.sheet contact sheet command and a low-usage recipe for assistants.
+
+## Version 0.13 · Voxfinch channel art
+
+Adds time-of-day lighting to `Film` (`sky = DAY`, `SUNSET` or `NIGHT`), the Milo hero model in characters/milo.py, and two still examples: examples/voxfinch_logo.py and examples/voxfinch_banner.py. The banner is composed for YouTube's phone, desktop and TV crops. Milo is a static model in this version; he has no walk or facial rig. Daytime films render as before.

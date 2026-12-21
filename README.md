@@ -1,8 +1,10 @@
 # FrameForge
 
+[![Voxfinch channel banner: Milo above a moonlit block city](docs/media/voxfinch-banner.jpg)](docs/media/voxfinch-banner.jpg)
+
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.12.1-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.13.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
@@ -30,6 +32,17 @@ FrameForge is a lightweight, code-driven animation framework for short films, st
 </div>
 
 Every frame is geometry, light and code. Voxel characters share the screen with real-world objects: a furred dog with a planted gait, a latex balloon on a simulated string, a hinged door and an aircraft that banks from its flight path.
+
+### Channel art
+
+<p align="center"><img src="docs/media/voxfinch-logo.jpg" width="320" height="320" alt="Voxfinch logo: Milo in a navy coat and red scarf"></p>
+
+The Voxfinch logo and banner are rendered by the engine too. Both use the [Milo hero model](frameforge/characters/milo.py) and take under a minute each on a 2-core CPU.
+
+```sh
+python -m frameforge.examples.voxfinch_logo logo.png
+python -m frameforge.examples.voxfinch_banner banner.png --review crops.jpg
+```
 
 ### Earlier film
 

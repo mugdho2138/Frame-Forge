@@ -42,7 +42,7 @@ void main(){
  for(int i=0;i<cq;i++){if(t>t1||T<.02)break;vec3 p=eye+r*t;float d=dens(p,true);
   if(d>0.){float l=0.;float q=(ctop-cbase)*.06;for(int j=0;j<4;j++){l+=dens(p+sun*q,j<1)*q;q*=1.9;}
    float be=max(exp(-l*sg*.75),.32*exp(-l*sg*.16));float h=clamp((p.y-cbase)/(ctop-cbase),0.,1.);
-   vec3 c=sunCol*be*ph*.40+mix(vec3(.33,.40,.52),vec3(.56,.69,.88),h)*.72;
+   vec3 c=sunCol*be*ph*.40+mix(vec3(.33,.40,.52),vec3(.56,.69,.88),h)*ambS/vec3(.36,.47,.66)*.72;
    float at=exp(-d*sg*st);float fa=exp(-t/((ctop-cbase)*13.));c=mix(skyc(vec3(r.x,abs(r.y)*.5+.03,r.z)),c,fa);
    S+=T*c*(1.-at);T*=at;}
   t+=st;st=H*.02+(t-t0*.5)*.045;}

@@ -41,6 +41,12 @@ class Mesh:
         self.id = Mesh.count
 
 
+# horizon, zenith, sun glow, low haze, ambient from above, ambient from below
+DAY = ((0.47, 0.68, 0.98), (0.045, 0.165, 0.52), (1.0, 0.72, 0.42), (0.88, 0.80, 0.68), (0.36, 0.47, 0.66), (0.235, 0.215, 0.13))
+SUNSET = ((0.95, 0.42, 0.20), (0.085, 0.10, 0.36), (1.5, 0.66, 0.24), (1.25, 0.60, 0.27), (0.44, 0.38, 0.56), (0.30, 0.20, 0.20))
+NIGHT = ((0.032, 0.095, 0.27), (0.0035, 0.010, 0.050), (0.20, 0.38, 0.80), (0.055, 0.150, 0.37), (0.080, 0.140, 0.32), (0.036, 0.052, 0.11))
+
+
 class Part:
     """A material range inside a shared index buffer."""
 
@@ -72,6 +78,7 @@ class Film(Stage):
         self.cloud_steps = 26
         self.cloud_wind = (0.0, 0.0)
         self.lamps = []
+        self.sky = DAY
 
     def draw_set(self, meshes, m=None, **kw):
         """Draw a spatially split set; pieces outside the lens are culled individually."""
@@ -304,7 +311,7 @@ class Cinematic:
         for i, (p, col) in enumerate(s.lamps[:2]):
             lp[i] = [*p, 1]
             lc[i] = col
-        base = dict(eye=eye, sun=s.sun, sunCol=s.sun_color, clock=float(s.t), gust=float(s.gust))
+        base = dict(eye=eye, sun=s.sun, sunCol=s.sun_color, clock=float(s.t), gust=float(s.gust), **dict(zip(("skyH", "skyZ", "skyG", "skyL", "ambS", "ambD"), s.sky)))
         self.common = (
             dict(vp=vp, lv=lvp, shadowR=float(sr), fogK=float(s.fog), ambK=float(s.ambient), lampP=lp[:2], lampC=lc[:2], aur=0.0, shell=0.0, sm=0, nz=1, **base),
             dict(vp=lvp, shell=0.0, clock=float(s.t), gust=float(s.gust)),
