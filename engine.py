@@ -97,6 +97,32 @@ class Stage:
         return self.box(m, (0, 0, 0), (w, np.linalg.norm(a - b) + 0.01, h or w), c, g)
 
 
+class StaticSet:
+    """Conservative world-space bounds for a fixed set of boxes and triangles."""
+
+    def __init__(self, rows):
+        self.rows = np.asarray(rows, dtype="f")
+        transforms = self.rows[:, :12].reshape(-1, 3, 4)
+        self.center = transforms[:, :, 3].copy()
+        size = self.rows[:, 12:15]
+        self.half = np.einsum("nij,nj->ni", abs(transforms[:, :, :3]), abs(size) * 0.5)
+        tri = size[:, 0] < 0
+        if tri.any():
+            pts = transforms[tri, :, :3]
+            lo, hi = pts.min(1), pts.max(1)
+            self.center[tri] = (lo + hi) * 0.5
+            self.half[tri] = (hi - lo) * 0.5
+
+    def visible(self, matrix):
+        mask = np.ones(len(self.rows), bool)
+        for row in matrix[:3]:
+            for plane in (matrix[3] + row, matrix[3] - row):
+                dist = np.einsum("ij,j->i", self.center, plane[:3]) + plane[3]
+                radius = np.einsum("ij,j->i", self.half, abs(plane[:3]))
+                mask &= dist + radius >= -0.01
+        return self.rows[mask]
+
+
 class Renderer:
     def __init__(self, W, H):
         self.W = W
@@ -154,7 +180,9 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
         vp = proj @ view(eye, target)
         lvp = np.diag([0.31, 0.31, -0.066, 1]) @ view(V(-4, 7, 5), V(0, 1, 0))
         dat = np.float32(s.data)
-        self.buf.write(dat.tobytes())
+        fixed = getattr(s, "fixed", None)
+        if fixed is None:
+            self.buf.write(dat.tobytes())
         c.enable_only(gl.DEPTH_TEST | gl.CULL_FACE)
         plane = getattr(s, "plane", -1.83)
         reflected = vp @ T(0, 2 * plane, 0) @ np.diag([1, -1, 1, 1])
@@ -186,6 +214,7 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
                 p["coast"].write(foam.tobytes())
                 p["lv"].write(np.float32(lvp.T).tobytes())
                 p["eye"].value = tuple(eye)
+                p["film"].value = getattr(s, "film", 0.0)
                 p["ambient"].value = s.amb
                 p["clock"].value = getattr(s, "t", 0)
                 p["dawn"].value = getattr(s, "day", 0)
@@ -198,12 +227,19 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
                     lights[: len(s.lights)] = s.lights
                 for key, col in [("lp", lights[:, :3]), ("lc", lights[:, 3:])]:
                     p[key].write(col.tobytes())
-            vao.render(instances=len(dat))
+            if fixed is not None:
+                visible = fixed.visible(m)
+                instances = np.concatenate((dat.reshape(-1, 19), visible))
+                self.buf.write(instances.tobytes())
+                vao.render(instances=len(instances))
+            else:
+                vao.render(instances=len(dat))
         self.out.use()
         c.disable(gl.DEPTH_TEST | gl.CULL_FACE)
         self.raw.use(0)
         self.post["focus"].value = focus
         self.post["exposure"].value = getattr(s, "exp", 1.0)
+        self.post["film"].value = getattr(s, "film", 0.0)
         self.post["spark"].value = getattr(s, "spark", (0, 0, 0, 0))
         self.post["beam"].value = getattr(s, "beam", 100.0)
         self.post["eye"].value = tuple(eye)

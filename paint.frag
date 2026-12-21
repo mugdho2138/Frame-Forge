@@ -3,7 +3,7 @@ in vec3 P,N,local,extent;
 in mat3 rot;
 in vec4 col;
 uniform vec3 eye,lp[4],lc[4];
-uniform float ambient,plane;
+uniform float ambient,plane,film;
 uniform vec4 haze;
 uniform vec3 tint;
 uniform mat4 lv;
@@ -73,6 +73,7 @@ void main(){
  vec3 q=max(extent-r,.0);
  vec3 n=rot*normalize(local-clamp(local,-q,q));
  if(extent.x<0.)n=normalize(N);
+ if(film>0.)n=normalize(n);
  vec3 v=normalize(eye-P),s=normalize(vec3(-4,6,5));
  vec3 p=(lv*vec4(P+N*.005,1)).xyz*.5+.5;p.z-=.00032;
  float sh=0.;
@@ -103,6 +104,13 @@ void main(){
    L*=.59+.41*smoothstep(-1.82,-1.25,P.y);
  }
  if(haze.w>0.)spec*=.37;
+ if(film>0.){
+   float patch=.5+.5*sin(P.x*2.1+P.z*1.7+sin(P.z*2.9+P.y*.65)+P.y*.71);
+   float back=max(0.,dot(n,normalize(vec3(-.64,.58,-.54))));
+   L*=vec3(.83,.89,.94);
+   L+=vec3(1.18,.71,.34)*back*(.29+.71*patch);
+   if(P.y<.05)L*=.61+.6*patch;
+ }
  vec3 color=tint*col.rgb*(L+max(col.a,0.))+spec;
  if(abs(col.a+11.)<.01 || abs(col.a+12.)<.01){
    vec2 st=abs(col.a+11.)<.01 ? local.xz : vec2(local.y,local.x+local.z);
@@ -110,6 +118,14 @@ void main(){
    float grainBand=hash(floor(st*vec2(2.,63.)));
    float pores=hash(floor(st*vec2(29.,128.)));
    color*=.64+.53*grainBand+.21*pores;
+ } else if(abs(col.a+13.)<.01){
+   float threads=sin((local.x+.006*sin(local.y*22.))*217.);
+   color*=.94+.076*threads;
+   color+=vec3(.052,.027,.016)*pow(1.-abs(dot(n,v)),3.);
+ } else if(abs(col.a+14.)<.01){
+   color=color/(1.+color*.73);
+   color*=vec3(.72,.81,.64)*(.77+.42*grain);
+   color+=vec3(.068,.055,.012)*max(0.,-n.y)*max(0.,dot(v,vec3(.5,-.6,.58)));
  } else if(col.a<0.)color=col.rgb*(-col.a);
  float z=1./gl_FragCoord.w;
  if(haze.w>0.){

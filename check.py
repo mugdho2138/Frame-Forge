@@ -59,3 +59,30 @@ assert max(drift) < 1e-6
 print("Maximum planted foot drift", max(drift))
 assert len({r.frame(scene(t)) for t in (0, 2.4, 3.62, 5.61, 8.7, 9.81)}) == 6
 print("Forest scene checks passed")
+
+# A moving silhouette reveals coplanar hair/skin faces as a crosshatch.
+# Compare in the rig's local space, independent of camera and head yaw.
+from profiles import hairdo
+from engine import I, Stage
+
+for look in CAST.values():
+    scalp = Stage()
+    hairdo(scalp.box, I, look, 5.94)
+    for row in scalp.data:
+        m = np.array(row[:12]).reshape(3, 4)
+        if not np.allclose(m[:, :3], np.eye(3)):
+            continue
+        x, y, z = m[:, 3]
+        w, h, d = np.array(row[12:15]) / 2
+        if abs(x) - w < 0.605 and abs(y) - h < 0.57:
+            assert abs(z + d - 0.55) > 0.004, (look.style, x, y, z + d)
+print("Hairline depth clearance passed")
+
+# A set rendered with culling must match the same geometry without culling.
+for sample_time in [0.42, 3.6, 5.95, 8.11]:
+    sample = scene(sample_time)
+    clipped = r.frame(sample)
+    sample.data.extend(sample.fixed.rows)
+    del sample.fixed
+    assert clipped == r.frame(sample), sample_time
+print("Culled and unculled forest samples match")

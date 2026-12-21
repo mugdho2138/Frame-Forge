@@ -38,10 +38,10 @@ CAST = {
         0.87,
         "ffb575",
         "d07d4e",
-        "602534",
-        "a54724",
-        "168b89",
-        "ffd45e",
+        "482421",
+        "854128",
+        "257672",
+        "df9c41",
         "397d71",
         1.04,
         0.94,
@@ -54,10 +54,10 @@ CAST = {
         1.06,
         "e6a16c",
         "c4724e",
-        "291927",
-        "593046",
+        "2e1b21",
+        "623932",
         "a83148",
-        "ffba49",
+        "d79946",
         "62372e",
         0.94,
         1.05,
@@ -164,7 +164,7 @@ def hairdo(b, m, l, t):
     box((0, 0.54, -0.04), (1.36, 0.34, 1.28), h)
     box((0, 0.06, -0.49), (1.32, 1.1, 0.37), h)
     for k in (-1, 1):
-        box((0.62 * k, 0.2, 0.02), (0.13, 0.72, 1.06), h)
+        box((0.628 * k, 0.2, -0.014), (0.13, 0.72, 1.034), h)
         box((0.635 * k, -0.13, 0.05), (0.16, 0.26, 0.18), l.shadow)
     if l.style == "curl":
         from random import Random
@@ -175,46 +175,21 @@ def hairdo(b, m, l, t):
                 x = (i - 3) * 0.201
                 y = 0.63 + 0.13 * (1 - abs(x)) + r.uniform(-0.068, 0.062)
                 box(
-                    (x, y, 0.52 - j * 0.257),
-                    (0.223, 0.28, 0.29),
-                    r.choice([h, u, "803125"]),
+                    (x, y, 0.52 - j * 0.257 + 0.003 * (i % 2)),
+                    (0.207, 0.28, 0.285),
+                    r.choice([h, u, "633128"]),
                 )
                 if j == 0:
                     box(
-                        (x, y - 0.183, 0.602),
-                        (0.213, r.uniform(0.22, 0.39), 0.177),
-                        r.choice([h, u, "723028"]),
+                        (x, y - 0.183, 0.602 + 0.004 * (i % 2)),
+                        (0.203, r.uniform(0.22, 0.39), 0.177),
+                        r.choice([h, u, "673026"]),
                     )
         for k in (-1, 1):
-            box((k * 0.647, 0.131, 0.446), (0.122, 0.29, 0.209), h)
+            box((k * 0.652, 0.177, 0.464), (0.122, 0.382, 0.228), h)
         return
     if l.style == "braid":
-        for i in range(11):
-            x = (i - 5) * 0.12
-            box(
-                (x, 0.567 + 0.145 * sin(1.3 + x * 4), 0.57),
-                (0.136, 0.426, 0.212),
-                u if i % 4 == 1 else h,
-            )
-        for k in (-1, 1):
-            box((k * 0.596, 0.013, 0.5), (0.11, 0.61, 0.179), h)
-            for i in range(7):
-                box(
-                    (
-                        k * (0.662 + 0.044 * (i % 2)),
-                        -0.08 - 0.162 * i,
-                        -0.26 + 0.09 * sin(t * 3 + i * 0.47),
-                    ),
-                    (0.244 - 0.013 * i, 0.213, 0.35),
-                    u if i % 2 else h,
-                )
-            box(
-                (k * 0.67, -1, -0.25 + 0.09 * sin(t * 3 + 2.82)),
-                (0.203, 0.112, 0.38),
-                l.accent,
-            )
-        for j in range(3):
-            box((0.476, 0.35 + 0.075 * j, 0.705), (0.203, 0.038, 0.038), l.accent)
+        plait(b, m, l, t)
         return
     heights = {
         "ribbon": [5, 4, 3, 2, 2, 3, 3, 3, 4, 5],
@@ -283,3 +258,73 @@ def hairdo(b, m, l, t):
                 (0.49 - 0.036 * j, 0.42, 0.42),
                 u if j > 1 else h,
             )
+
+
+def plait(b, m, l, t):
+    """Side part with swept bangs, layered temple locks and tied braids."""
+    from math import cos
+
+    colors = [l.hair, "402225", "4e2928", "58302c", "69382a"]
+
+    def lock(x, y, z, w, height, d, angle, c, tilt=0):
+        b(m @ T(x, y, z, tilt, 0, angle), (0, 0, 0), (w, height, d), c, -13)
+
+    for j in range(11):
+        x = (j - 5) * 0.119
+        top = 0.72 + 0.119 * cos(2.8 * x + 0.28)
+        lock(x, top - 0.119, -0.035, 0.14, 0.245, 1.125, 0.036 * x, colors[1 + j % 3])
+        # Separate the part from the brow line and sweep to the sides.
+        side = 1 if j > 6 else -1
+        fringe = 0.318 + 0.19 * max(0, 1 - abs(x - 0.19) * 1.63)
+        lock(
+            x,
+            (top + fringe) * 0.5,
+            0.581 + 0.006 * (j % 3),
+            0.158,
+            top - fringe,
+            0.205,
+            side * 0.39,
+            colors[1 + (j * 7) % 3],
+        )
+    for k in (-1, 1):
+        lock(0.616 * k, 0.15, 0.51, 0.143, 0.69, 0.196, k * 0.096, colors[2])
+        lock(0.575 * k, 0.017, 0.582, 0.077, 0.59, 0.115, k * 0.045, colors[3])
+        lock(0.67 * k, -0.035, -0.35, 0.245, 1.12, 0.61, 0.025 * k, colors[1])
+        # The wave travels down the length. Alternate overlapping chevrons.
+        for j in range(9):
+            u = j / 8
+            x = k * (0.694 + 0.063 * u + 0.045 * u * sin(t * 2.8 - u * 2))
+            y = 0.17 - 0.163 * j
+            z = 0.179 + 0.22 * u + 0.065 * u * sin(t * 2.8 - u * 2.2)
+            for a in (-1, 1):
+                lock(
+                    x + a * 0.052,
+                    y + a * 0.038,
+                    z + 0.008 * a,
+                    0.156 - 0.035 * u,
+                    0.219,
+                    0.287 - 0.09 * u,
+                    a * 0.6,
+                    colors[1 + (j + (a > 0)) % 3],
+                )
+        lock(x, y - 0.091, z, 0.251, 0.104, 0.244, 0.03 * k, l.accent)
+        for j in (-1, 0, 1):
+            lock(
+                x + j * 0.063,
+                y - 0.244,
+                z + j * 0.014,
+                0.096,
+                0.224 - 0.039 * abs(j),
+                0.142,
+                j * 0.22,
+                colors[j + 2],
+            )
+    # Brass leaf barrette, attached to the right temple.
+    for j in (-1, 0, 1):
+        b(
+            m @ T(0.527 + 0.061 * j, 0.432 + 0.041 * j, 0.713, 0, 0, 0.57 - j * 0.36),
+            (0, 0, 0),
+            (0.067, 0.136, 0.046),
+            l.accent,
+        )
+    b(m, (0.52, 0.414, 0.744), (0.077, 0.076, 0.033), "fff1bc", 0.25)

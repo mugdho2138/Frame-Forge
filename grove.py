@@ -1,6 +1,6 @@
 """Layered woodland with reusable static geometry, boardwalk and moss banks."""
 
-from engine import Stage, T, V, sin, cos, pi, I
+from engine import StaticSet, Stage, T, V, sin, cos, pi, I
 from harbor import crag
 from worlds import block
 from random import Random
@@ -17,9 +17,48 @@ def woodland(seed):
         block(s, *args)
 
     b(0, -0.99, 0, 65, 0.55, 65, "253835")
-    b(0, 8, -31, 81, 55, 1, "476382", -100)
+    b(0, 8, -31, 81, 125, 1, "476382", -100)
     for k in (-1, 1):
-        b(k * 29, 8, 0, 1, 60, 80, "476382", -100)
+        b(k * 29, 8, 0, 1, 125, 80, "476382", -100)
+    leaves = Random(713 + seed)
+
+    def spray(x, y, z, w, h, d, color):
+        # Angled clusters and thin outer leaves replace solid canopy slabs.
+        g = leaves.uniform
+        for j in range(6):
+            m = T(
+                x + g(-0.51, 0.51) * w,
+                y + g(-0.23, 0.23),
+                z + g(-0.43, 0.43) * d,
+                g(-0.49, 0.49),
+                g(-1.56, 1.56),
+                g(-0.54, 0.54),
+            )
+            s.box(
+                m,
+                (0, 0, 0),
+                (w * g(0.23, 0.69), 0.047 + h * 0.18, d * g(0.22, 0.59)),
+                color,
+                -14,
+            )
+        if abs(x) < 5 and z > -15:
+            for j in range(8):
+                m = T(
+                    x + g(-0.65, 0.65) * w,
+                    y + g(-0.36, 0.19),
+                    z + g(-0.54, 0.54) * d,
+                    g(-1, 1),
+                    g(-3, 3),
+                    g(-1.2, 1.2),
+                )
+                s.box(
+                    m,
+                    (0, 0, 0),
+                    (0.126, 0.026, 0.278),
+                    leaves.choice(["4b692d", "76863e", "244230", "3e6339"]),
+                    -14,
+                )
+
     for i in range(-19, 51):
         z = -0.459 * i
         b(
@@ -79,7 +118,7 @@ def woodland(seed):
             z = f(-26, 7)
             w = f(0.38, 1.42)
             trunk = T(x, 0, z, 0, f(-0.48, 0.48), f(-0.121, 0.121))
-            s.box(trunk, (0, 6, 0), (w, 14, w), "47302b", -12)
+            s.box(trunk, (0, 6, 0), (w, 22, w), "47302b", -12)
             for i in range(7):
                 a = 2 * pi * i / 7
                 s.box(
@@ -99,7 +138,7 @@ def woodland(seed):
                 tip = V(x + f(-2.9, 2.9), f(4.4, 10), z + f(-2.2, 2.2))
                 s.bar(V(x, tip[1] - 1.81, z), tip, 0.25, "4a3230")
                 for i in range(7):
-                    b(
+                    spray(
                         *(tip + V(f(-1, 1), f(-0.48, 0.48), f(-1, 1))),
                         f(0.76, 2),
                         f(0.29, 0.96),
@@ -146,7 +185,7 @@ def woodland(seed):
         y = f(5.8, 11)
         s.bar(V(4.5 if x > 0 else -4.5, 3.7, z), V(x, y, z), 0.31, "422832")
         for i in range(44):
-            b(
+            spray(
                 x + f(-1.8, 1.8),
                 y + f(-0.42, 0.66),
                 z + f(-1.2, 1.2),
@@ -155,16 +194,65 @@ def woodland(seed):
                 0.56,
                 r.choice(["194132", "254e3f", "74a125", "347037"]),
             )
-    return s.data
+    # Fern rosettes and twig forks at the edge of the walkway.
+    for k in (-1, 1):
+        for j in range(46):
+            x = k * f(2.22, 3.69)
+            z = f(-11, 5)
+            y = f(-0.41, 0.016)
+            s.bar(V(x, -0.78, z), V(x, y, z), 0.054, "344c2e")
+            for i in range(6):
+                m = T(x, y, z, 0, 1.047 * i + j, 0.74)
+                for a in range(4):
+                    s.box(
+                        m @ T(0, 0.14 * a, 0, 0, 0, 0.24 * a),
+                        (0, 0.077, 0),
+                        (0.081, 0.215, 0.21 - 0.034 * a),
+                        r.choice(["425523", "688342", "244c35"]),
+                        -14,
+                    )
+        for j in range(11):
+            x = k * f(3.5, 5.3)
+            z = f(-15, -2)
+            y = f(4.9, 8.8)
+            start = V(x, y - 1.82, z)
+            s.bar(V(x, -0.75, z), start, 0.45, "382d2b", g=-12)
+            for i in range(4):
+                tip = V(x - k * f(0.81, 3.1), y + f(-0.4, 0.58), z + f(-1.5, 1.5))
+                s.bar(start, tip, 0.109, "3c2c21", g=-12)
+                for a in range(4):
+                    spray(
+                        *(tip + V(f(-0.38, 0.38), f(-0.38, 0.38), f(-0.38, 0.38))),
+                        0.74,
+                        0.34,
+                        0.92,
+                        r.choice(["335935", "60753b", "4d7538"])
+                    )
+    for i in range(85):
+        x = f(-9, 9)
+        z = f(-22, -6)
+        y = f(10.5, 15.2)
+        for j in range(6):
+            spray(
+                x + f(-1, 1),
+                y + f(-0.58, 0.58),
+                z + f(-1, 1),
+                1.53,
+                0.62,
+                1.36,
+                r.choice(["235342", "3e5a32", "2f4529"]),
+            )
+    return StaticSet(s.data)
 
 
 def grove(t, seed=21):
     s = Stage()
-    s.data = woodland(seed).copy()
+    s.fixed = woodland(seed)
     s.spots = []
     s.t = t
-    s.amb = 0.73
+    s.amb = 0.63
     s.tint = (0.94, 0.91, 1.15)
-    s.haze = (0.062, 0.178, 0.206, 0.093)
-    s.exp = 1.08
+    s.haze = (0.057, 0.116, 0.129, 0.071)
+    s.exp = 1.02
+    s.film = 1.0
     return s

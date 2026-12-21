@@ -16,7 +16,7 @@ python check.py
 
 Look in rev/ for the four stills. The check samples all 30 Harbor shots and nine showcase frames and checks for blank or repeated images. Review motion separately.
 
-## 0.5 · The Lightkeeper
+## 0.6 · The Lightkeeper
 
 Render a ten-second character study with two siblings and a firefly on a woodland footbridge. From the project root with the environment activated, run
 
@@ -26,7 +26,7 @@ python firefly.py
 python firefly_audio.py
 ```
 
-The first command renders fourteen review stills in rev/. The second renders 480 unique timeline samples at 1080 × 1920 and 48 fps. The final command generates stereo sound and combines it with the video in rev/FrameForge-05.mp4. For a faster draft use `python firefly.py 540 24` for the middle step. The music and effects are synthesized locally. No voice model or captions are needed for this dialogue-free example.
+The first command renders fourteen review stills in rev/. The second renders 480 unique timeline samples at 1080 × 1920 and 48 fps. The final command generates stereo sound and combines it with the video in rev/FrameForge-06.mp4. For a faster draft use `python firefly.py 540 24` for the middle step. The music and effects are synthesized locally. No voice model or captions are needed for this dialogue-free example.
 
 ### Reuse the walk and woodland
 
@@ -119,3 +119,12 @@ Use the existing Renderer.frame(s) with this stage. See showcase.py for output o
 ### Design references
 
 [Disney visual development](https://www.disneyanimation.com/process/visual-development/) informed the linked cast and world palettes. [Disney lighting](https://www.disneyanimation.com/process/lighting/) informed the separate mood controls. [Disney layout](https://www.disneyanimation.com/process/layout/) informed the three camera distances. [Character design notes](https://people.wku.edu/joon.sung/edu/anim/3d/theory/good_character.html) informed the emphasis on readable silhouettes.
+
+### Version 0.6 rendering notes
+
+The Lightkeeper keeps the walking, gestures, expression timeline and soundtrack from 0.5. The camera pulls back slightly for the landing. Use the same sample times when reviewing different versions.
+
+- The face front is at local Z = 0.55. Keep hair faces away from that plane where they overlap exposed skin. The previous side panels shared the skin depth and could change which surface won the depth test during a head turn. The hairline test in check.py checks axis-aligned front faces in each bundled Look.
+- Iris uses layered bangs, a brass barrette and tapered interlocking braids. Their motion is procedural and does not include collision solving.
+- The woodland stores its fixed geometry in Stage.fixed. StaticSet computes conservative bounding boxes for boxes and triangles once and culls them separately for each camera and shadow view. Put moving props and actors in Stage.data as usual. The checks compare clipped and unclipped frames at four times.
+- Set Stage.film to 1 for the woodland lighting treatment, including directional backlight, light shafts and restrained saturation. The shafts approximate scattered light through a world-space mask. They do not trace individual leaves. The hair and leaf shading tags are -13 and -14. The other bundled sets use their original lighting.
