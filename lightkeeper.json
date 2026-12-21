@@ -1,0 +1,11 @@
+{
+  "width": 1080, "fps": 48,
+  "dependencies": [],
+  "shots": [
+    {"id":"walk","module":"firefly","frames":135},
+    {"id":"approach","module":"firefly","offset":135,"frames":81},
+    {"id":"landing","module":"firefly","offset":216,"frames":109},
+    {"id":"reaction","module":"firefly","offset":325,"frames":155}
+  ],
+  "edit": [{"id":"walk"},{"id":"approach"},{"id":"landing"},{"id":"reaction"}]
+}

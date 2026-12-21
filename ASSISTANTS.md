@@ -1,0 +1,33 @@
+# One workflow for Claude Code, Muse, Gemini and Codex
+
+Use a trusted, private working copy with command execution. Work in the repo root. Keep the same engine revision, Python environment, seeds, assets and project JSON when switching tools. Require Python 3.12, FFmpeg with libx264 and libass, ffprobe and OpenGL 3.3. On Windows use Setup.cmd once, then replace `python production.py` with `.\Render.cmd` in PowerShell. Linux needs EGL and the pinned packages from requirements.txt. A text-only chat can prepare code but cannot render here.
+
+## Start with a known scene
+
+```sh
+python production.py --doctor
+python production.py example.json --draft --review --output check.mp4
+python production.py lightkeeper.json --draft --only landing
+python production.py lightkeeper.json --draft --review --output acting-test.mp4
+```
+
+The case checks the forward and reversed edit. The silent Lightkeeper sample uses existing character acting, four shots and the same continuous clock. Inspect the generated review JPEGs with an image viewer and watch transitions at normal speed. With --review the engine decodes every frame and saves three samples per edit. Flat samples are warnings. Review is a separate step from human approval.
+
+## Give the assistant this instruction
+
+> Read ASSISTANTS.md and DIRECTION.md. Use the existing FrameForge renderer and production.py. Preserve the approved characters, lighting, aspect ratio, frame rate and seeds. Change only the shots I specify. Map every narrated beat to visible setup, action and reaction. Use existing performances in firefly.py and cast.py as examples. Give each camera cut its own shot ID. Check contacts, occlusion, camera speed, facial intent, gravity and prop continuity. Run the draft with --review, inspect the images, then render the approved project without --draft. Return the actual verified MP4 path, any remaining visual issues and the command used. If execution is unavailable, say so. Never report code alone as a finished render.
+
+## Produce a film
+
+Copy lightkeeper.json into your private workspace as story.json. It is an example with authored animation. New stories still need choreography. For an existing project, use its own filename. Keep separate outputs for drafts and delivery.
+
+```sh
+python production.py story.json --draft --review --output draft.mp4
+python production.py story.json --review --output film.mp4
+```
+
+- Use integer offset in source frames to continue scene time across shots. Each module implements scene(t, **args). Attach direction rules as in cue_demo.py. Set width to 1080 for native Full HD or keep your approved project width. Drafts are 270 × 480 and retain timing. Remove --draft for delivery.
+- Keep .shot-cache and the finished MP4 on the same persistent workspace. Repeating a command verifies the export hash. Add --only ID to bake just one take. Removing --only uses it in the final edit. Editing narration or words changes the edit, not the clean take. Keep each independently changed shot in its own module to limit invalidation.
+- Ordinary local Python imports and core shaders are tracked. Declare dynamic imports, package initializers, external data, textures and other inputs in dependencies. Keep StaticSet immutable and make a new instance if scenery moves. For changes outside tracked files, use a fresh --cache directory. Use --rebuild for an isolated run. Avoid relying on unseeded randomness.
+- Doctor reports the actual OpenGL device. On Windows use native graphics drivers. A software renderer can be much slower. On Linux a headless workspace can use Mesa. For graphics issues retry with --sync --rebuild. Set FRAMEFORGE_GL to native or egl only if needed. The GPU path queues two frame buffers. The final encoding remains libx264 with unchanged quality settings. CPU, GPU and encoder differences can affect runtime and compressed bytes.
+- Preserve the actual clean takes when switching assistants. For older baked projects with reedit.json, use their included editorial.py instructions. See PRODUCTION.md for cue and edit formats.

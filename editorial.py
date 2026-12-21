@@ -127,6 +127,7 @@ def export(
     accent=(),
     extra=(),
     fonts=None,
+    draft=False,
 ):
     n = sum(c.frames for c in clips)
     if width * 16 != height * 9 or not clips:
@@ -135,7 +136,7 @@ def export(
         clip.indices()
     with tempfile.TemporaryDirectory() as tmp:
         fpath = Path(tmp)
-        vf = "scale=1080:1920:flags=lanczos"
+        vf = "null" if draft else "scale=1080:1920:flags=lanczos"
         if words:
             captions(words, n / fps, fpath / "words.ass", accent)
             shutil.copytree(fonts or Path(__file__).with_name("fonts"), fpath / "fonts")

@@ -109,3 +109,10 @@ from test_edit import Production
 suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(Production))
 if not unittest.TextTestRunner().run(suite).wasSuccessful():
     raise SystemExit(1)
+
+from test_workflow import Workflow
+if not unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Workflow)).wasSuccessful():
+    raise SystemExit(1)
+from cue_demo import scene as cue
+assert list(r.frames([cue(t) for t in (0,.3,.7)],pipeline=True)) == [r.frame(cue(t)) for t in (0,.3,.7)]
+print("Pipelined readback matches synchronous frames")

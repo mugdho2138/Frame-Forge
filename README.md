@@ -2,6 +2,10 @@
 
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
+## v0.9 · Claude Code, Muse and other coding assistants
+
+[Start here](ASSISTANTS.md) for setup, a reusable prompt, and a character animation test. Run `python production.py --doctor` to identify the renderer. Use `--review` for labeled frames from the actual movie. The runner caches static shadow depth and verified exports, tracks local imports and uses pipelined readback on hardware. Final resolution and encoding settings are unchanged.
+
 ## v0.8 · Reusable shots and rewind editing
 
 [Run the cloud or local example](PRODUCTION.md) with `python production.py example.json --draft --output preview.mp4`. Save clean takes once, then change the edit, sound or outlined captions without rendering the scene again. This release also adds anchored glass fractures, shard motion, hand poses, driver and street details, plus reverse timing tests.
