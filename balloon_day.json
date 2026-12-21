@@ -1,0 +1,229 @@
+{
+ "fps": 60,
+ "width": 1080,
+ "mix": "balloon_day.wav",
+ "dependencies": [
+  "cine.vert",
+  "cine.frag",
+  "frameforge/core/shaders/cine_common.glsl",
+  "cine_post.frag"
+ ],
+ "shots": [
+  {
+   "id": "door",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 252,
+   "args": {
+    "shot": "door"
+   },
+   "realism": {
+    "meters_per_unit": 1.0,
+    "checks": [
+     {
+      "name": "clearance",
+      "kind": "overhead",
+      "minimum": 2.0,
+      "margin": 0.1
+     },
+     {
+      "name": "door",
+      "kind": "size",
+      "lower_m": [
+       0.8,
+       1.98,
+       0.035
+      ],
+      "upper_m": [
+       0.95,
+       2.1,
+       0.05
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "path",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 222,
+   "args": {
+    "shot": "path"
+   },
+   "realism": {
+    "meters_per_unit": 1.0,
+    "checks": [
+     {
+      "name": "paws",
+      "kind": "support"
+     }
+    ]
+   }
+  },
+  {
+   "id": "slip",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 132,
+   "args": {
+    "shot": "slip"
+   }
+  },
+  {
+   "id": "grab",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 162,
+   "args": {
+    "shot": "grab"
+   }
+  },
+  {
+   "id": "down",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 174,
+   "args": {
+    "shot": "down"
+   }
+  },
+  {
+   "id": "sky",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 204,
+   "args": {
+    "shot": "sky"
+   },
+   "realism": {
+    "meters_per_unit": 1.0,
+    "checks": [
+     {
+      "name": "span",
+      "kind": "size",
+      "lower_m": [
+       10.9,
+       2.3,
+       8.1
+      ],
+      "upper_m": [
+       11.1,
+       2.8,
+       8.4
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "turn",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 180,
+   "args": {
+    "shot": "turn"
+   },
+   "realism": {
+    "meters_per_unit": 1.0,
+    "checks": [
+     {
+      "name": "span",
+      "kind": "size",
+      "lower_m": [
+       10.9,
+       2.3,
+       8.1
+      ],
+      "upper_m": [
+       11.1,
+       2.8,
+       8.4
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "chase",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 204,
+   "args": {
+    "shot": "chase"
+   }
+  },
+  {
+   "id": "leap",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 141,
+   "args": {
+    "shot": "leap"
+   }
+  },
+  {
+   "id": "hug",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 246,
+   "args": {
+    "shot": "hug"
+   },
+   "realism": {
+    "meters_per_unit": 1.0,
+    "checks": [
+     {
+      "name": "grip",
+      "kind": "support",
+      "tolerance": 0.06
+     }
+    ]
+   }
+  },
+  {
+   "id": "bark",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 204,
+   "args": {
+    "shot": "bark"
+   }
+  },
+  {
+   "id": "end",
+   "module": "frameforge.examples.balloon_day",
+   "frames": 324,
+   "args": {
+    "shot": "end"
+   }
+  }
+ ],
+ "edit": [
+  {
+   "id": "door"
+  },
+  {
+   "id": "path"
+  },
+  {
+   "id": "slip"
+  },
+  {
+   "id": "grab"
+  },
+  {
+   "id": "down"
+  },
+  {
+   "id": "sky"
+  },
+  {
+   "id": "turn"
+  },
+  {
+   "id": "chase"
+  },
+  {
+   "id": "leap"
+  },
+  {
+   "id": "hug"
+  },
+  {
+   "id": "bark"
+  },
+  {
+   "id": "end"
+  }
+ ]
+}

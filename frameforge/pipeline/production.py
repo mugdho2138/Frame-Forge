@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from frameforge.paths import load_scene, dependency
-import importlib, json, argparse, subprocess as sp
+import importlib, json, argparse, os, subprocess as sp
 from frameforge.editor.cutroom import Edit, bake
 from frameforge.editor.editorial import export
 from frameforge.pipeline.workflow import sources, deliver, doctor
@@ -42,6 +42,8 @@ def shots(project, cache, *, only=(), width=810, fps=60, sync=False):
             *spec.get("dependencies", []),
         ]
         settings = dict(frames=frames, fps=fps, width=width, height=height, shot=spec)
+        if os.environ.get("FRAMEFORGE_QUALITY"):
+            settings["quality"] = float(os.environ["FRAMEFORGE_QUALITY"])
 
         def render(path):
             nonlocal renderer
@@ -107,6 +109,20 @@ def shots(project, cache, *, only=(), width=810, fps=60, sync=False):
     return paths
 
 
+def half_rate(project):
+    """The same film at half the frame rate. Scene time, cues and sound are unchanged."""
+    fps = project.get("fps", 60)
+    if fps % 2:
+        raise ValueError("--fast needs an even project frame rate")
+    out = json.loads(json.dumps(project))
+    out["fps"] = fps // 2
+    for row in out["shots"] + out["edit"]:
+        for key in ("frames", "offset", "start", "stop"):
+            if key in row:
+                row[key] = row[key] // 2
+    return out
+
+
 def assemble(project, paths, output, width=810, fps=60, draft=False):
     lengths = {s["id"]: s["frames"] for s in project["shots"]}
     edits = []
@@ -152,10 +168,12 @@ if __name__ == "__main__":
     ap.add_argument(
         "--rebuild", action="store_true", help="use an isolated fresh cache"
     )
+    ap.add_argument("--workers", type=int, default=1, help="render uncached shots in parallel processes (try 1 per 2 CPU cores)")
     ap.add_argument("--output", default="cut.mp4")
     ap.add_argument("--cache", default=".shot-cache")
     ap.add_argument("--only", nargs="+", default=[])
     ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--fast", action="store_true", help="half frame rate and lighter CPU shading, full output size")
     args = ap.parse_args()
     if args.doctor:
         doctor()
@@ -167,6 +185,9 @@ if __name__ == "__main__":
     if args.rebuild:
         args.cache = str(Path(args.cache) / str(time.time_ns()))
     project = json.loads(Path(args.project).read_text(encoding="utf8"))
+    if args.fast:
+        project = half_rate(project)
+        os.environ.setdefault("FRAMEFORGE_QUALITY", "0.6")
     width = 270 if args.draft else project.get("width", 810)
     fps = project.get("fps", 60)
 
@@ -174,7 +195,22 @@ if __name__ == "__main__":
         inspect(project, args.only, exhaustive=args.every_frame)
         raise SystemExit()
 
+    def parallel():
+        """Longest shots first; each worker fills the shared shot cache."""
+        import sys
+        from concurrent.futures import ThreadPoolExecutor
+
+        ids = [s["id"] for s in sorted(project["shots"], key=lambda s: -s["frames"]) if not args.only or s["id"] in args.only]
+        base = [sys.executable, "-m", "frameforge", args.project, "--cache", args.cache]
+        base += ["--draft"] * args.draft + ["--sync"] * args.sync + ["--fast"] * args.fast
+        with ThreadPoolExecutor(args.workers) as pool:
+            for r in pool.map(lambda i: sp.run([*base, "--only", i]).returncode, ids):
+                if r:
+                    raise RuntimeError("a render worker failed")
+
     def render_selected():
+        if args.workers > 1:
+            parallel()
         return shots(
             project, args.cache, only=args.only, width=width, fps=fps, sync=args.sync
         )

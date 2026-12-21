@@ -228,6 +228,12 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
             s.direction.check(
                 s.shot, s.presentation_time, s.cam, aspect=self.W / self.H, **s.rules
             )
+        if getattr(s, "cinematic", False):
+            if not hasattr(self, "cinema"):
+                from frameforge.core.cinematic import Cinematic
+
+                self.cinema = Cinematic(self.ctx, self.W, self.H, None if not self.software or self.W < 720 else float(os.environ.get("FRAMEFORGE_QUALITY", 0.75)))
+            return self.cinema.frame(s, target_buffer)
         c = self.ctx
         W, H = self.W, self.H
         eye, target, fov = s.cam[:3]

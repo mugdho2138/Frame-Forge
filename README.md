@@ -2,7 +2,7 @@
 
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.11.0-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.12.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
@@ -10,6 +10,19 @@
 FrameForge is a lightweight, code-driven animation framework for short films, storytelling, educational animations and vertical video. Build reusable characters and detailed 3D sets, direct shots in Python, and render a finished edit with narration, sound and captions. Use it with Codex, Claude Code, Muse, Gemini or any assistant that can execute code.
 
 ## Showcase
+
+<p align="center">
+  <a href="docs/media/balloon-day.mp4"><img src="docs/media/balloon-day.gif" width="216" height="384" alt="A boy, a golden retriever, a red balloon and a light aircraft"></a>
+</p>
+
+<p align="center"><b>Balloon Day</b> · 40 seconds · 1080 × 1920 · 60 FPS · rendered without a GPU</p>
+
+[Watch with sound (MP4, 720p preview)](docs/media/balloon-day.mp4) · [Scene source](frameforge/examples/balloon_day.py) · [Cinematic render path](docs/CINEMATIC.md)
+
+[![Door, aircraft, gallop and reunion shots from Balloon Day](docs/media/balloon-day.jpg)](docs/media/balloon-day.jpg)
+
+Voxel characters share the frame with real-world objects: a furred dog with a planted gait, a latex balloon on a simulated string, a hinged door and a light aircraft that banks from its flight path.
+
 
 <p align="center">
   <a href="docs/media/FrameForge-061.mp4"><img src="docs/media/lightkeeper.gif" width="216" height="384" alt="Two characters discover a swarm of fireflies in a forest"></a>
@@ -38,6 +51,7 @@ FrameForge is a lightweight, code-driven animation framework for short films, st
 | Direction | Camera paths, hand contact, physical scale and continuity checks |
 | Editing | Frame-accurate trims, reverse playback, audio mix and outlined single-word captions |
 | Performance | Static shadow reuse, GPU readback, shot caching and verified export reuse |
+| Cinematic path | Smooth and skinned meshes, shell fur, glass, volumetric clouds, moving sun shadows |
 | Review | Preflight geometry checks, labeled frame sheets and repeatable regression tests |
 
 ## Quick start
@@ -82,6 +96,24 @@ python -m frameforge story.json --review --output final.mp4
 
 Drafts retain timing at 270 × 480; final output is 1080 × 1920. Set project width to 1080 for native Full HD and select the desired frame rate. Keep the private shot cache so edits can reuse clean footage. Match caption cues and the audio mix to the final timeline.
 
+## Render the 40-second showcase
+
+```sh
+python -m frameforge.examples.balloon_day_audio balloon_day.wav
+python -m frameforge balloon_day.json --fast --workers 2 --output balloon_day.mp4   # 1080p, 30 FPS
+python -m frameforge balloon_day.json --workers 2 --output balloon_day.mp4          # 1080p, 60 FPS
+```
+
+Measured on a 2-core cloud CPU with no GPU, for all 2445 frames of the film:
+
+| Mode | Time |
+| --- | --- |
+| First version of the cinematic path, 60 FPS | about 75 min (estimated from sampled frames) |
+| Optimized, 60 FPS | about 23 min |
+| `--fast`, 30 FPS | 9.5 min |
+
+CPU shading time falls as cores are added. Any OpenGL 3.3 GPU is used automatically. The [GPU notebook](notebooks/FrameForge_GPU.ipynb) targets a hosted NVIDIA runtime and has not been benchmarked yet.
+
 ## Repository
 
 | Package | Responsibility |
@@ -108,6 +140,7 @@ Give your assistant this repository URL and your script or voice track. Ask it t
 | [Assistant workflow](docs/ASSISTANTS.md) | Setup, reusable prompt and efficient production |
 | [Production](docs/PRODUCTION.md) | Manifest fields, editing, cache and captions |
 | [Direction](docs/DIRECTION.md) | Staging, camera, continuity and shot review |
+| [Cinematic path](docs/CINEMATIC.md) | Real-world objects, fur, clouds and render speed |
 | [Realism](docs/REALISM.md) | Reference research, physical scale and motion checks |
 | [Migration](docs/MIGRATION.md) | Running existing projects after v0.11 |
 | [Development history](docs/HISTORY.md) | Previous releases and technical notes |

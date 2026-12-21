@@ -174,3 +174,7 @@ The Lightkeeper keeps the walking, gestures, expression timeline and soundtrack 
 ### 0.6.1 · Iris
 
 Only Iris uses the new facial model. Her profile selects `face_model="iris"` to use the sculpted jaw, animated eyelids, tapered eyebrows and compact smile in iris_face.py. The reaction timing in firefly.py lets her notice Milo before looking up. Other profiles retain the standard face. The clip uses the same camera path, walking, wardrobe, hair geometry, environment and audio as 0.6.
+
+## Version 0.12 · Cinematic path
+
+Adds an optional photographic render path, a golden retriever, a light aircraft, a balloon with a simulated string, a country house and Balloon Day. Adds `--fast` and `--workers`, and an `anchor` rule so tracking shots measure camera speed relative to their subject. Existing Stage films use the original renderer. See [CINEMATIC.md](CINEMATIC.md).

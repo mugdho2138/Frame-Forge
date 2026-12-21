@@ -59,9 +59,12 @@ class Direction:
     previous: dict = field(default_factory=dict)
 
     def check(
-        self, shot, time, camera, *, clear=(), contacts=(), subjects=(), aspect=9 / 16
+        self, shot, time, camera, *, clear=(), contacts=(), subjects=(), anchor=None, aspect=9 / 16
     ):
-        """Call in presentation order. Speeds are degrees/s and focus distances/s."""
+        """Call in presentation order. Speeds are degrees/s and focus distances/s.
+
+        anchor is a moving subject position; travel is then measured relative to it (tracking shot).
+        """
 
         def fail(reason):
             raise ValueError(f"{shot} at {time:.3f}s — {reason}")
@@ -72,6 +75,7 @@ class Direction:
         p = np.asarray(p, float)
         q = np.asarray(q, float)
         dist = np.linalg.norm(q - p)
+        rail = p if anchor is None else p - np.asarray(anchor, float)
         if not np.isfinite(dist) or dist < 0.05 or not 1 < fov < 175:
             fail("invalid lens or focus")
         axis = (q - p) / dist
@@ -103,9 +107,9 @@ class Direction:
                 fail("pan too fast")
             if abs(fov - lens) > self.max_zoom * dt:
                 fail("zoom too fast")
-            if np.linalg.norm(p - eye) > self.max_travel * min(dist, depth) * dt:
+            if np.linalg.norm(rail - eye) > self.max_travel * min(dist, depth) * dt:
                 fail("dolly too fast")
-        self.previous[shot] = (time, p.copy(), axis, fov, dist)
+        self.previous[shot] = (time, rail.copy(), axis, fov, dist)
 
 
 def hinge(pivot, angle, height, *, handle=0.92):
