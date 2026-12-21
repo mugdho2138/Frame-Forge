@@ -156,7 +156,8 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
         dat = np.float32(s.data)
         self.buf.write(dat.tobytes())
         c.enable_only(gl.DEPTH_TEST | gl.CULL_FACE)
-        reflected = vp @ T(0, -3.66, 0) @ np.diag([1, -1, 1, 1])
+        plane = getattr(s, "plane", -1.83)
+        reflected = vp @ T(0, 2 * plane, 0) @ np.diag([1, -1, 1, 1])
         for p, vao, fb, m in [
             (self.depth, self.dv, self.sf, lvp),
             (self.paint, self.pv, self.mirror, reflected),
@@ -171,6 +172,9 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
             if p == self.paint:
                 self.shadow.use(0)
                 p["mirrorPass"].value = int(fb == self.mirror)
+                p["plane"].value = plane
+                p["haze"].value = getattr(s, "haze", (0, 0, 0, 0))
+                p["tint"].value = getattr(s, "tint", (1, 1, 1))
                 p["viewport"].value = (W, H)
                 p["waterImage"].value = 1
                 (self.ref if fb != self.mirror else self.raw).use(1)

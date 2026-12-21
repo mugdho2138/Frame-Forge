@@ -7,3 +7,5 @@ For each script beat identify location, visible cause, action, reaction, eyeline
 engine.py and the shaders handle rendering. actor.py, cast.py, expressions.py and captain.py define performances. harbor.py, places.py and workshop.py build sets. movie.py directs the timeline. Keep render.py cuts, score.py duration, soundtrack_input.py, assemble.py and audit.py in sync. Inspect stills and short motion tests before long renders. Report what was actually verified.
 
 For authorized engine updates, sync main first, test, review the diff, commit only shared changes and run publish.py unless the hook already pushed. Verify the remote commit. Never force push. Report missing GitHub access explicitly.
+
+For new films, read the 0.4 section in README.md. Choose or extend a Look in profiles.py and a set in worlds.py. Lock the seed across shots. Review wide, full-body and reaction views before committing to the edit.

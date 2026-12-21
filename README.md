@@ -14,7 +14,7 @@ python preview.py 9.52 11.75 17.21 30.2
 python check.py
 ```
 
-Look in rev/ for the four stills. The check samples all 30 shots and checks for blank or repeated images. Review motion separately.
+Look in rev/ for the four stills. The check samples all 30 Harbor shots and nine showcase frames and checks for blank or repeated images. Review motion separately.
 
 ## Harbor example
 
@@ -51,3 +51,33 @@ Give the assistant this starting prompt.
 > Read AGENTS.md and README.md. Use the existing FrameForge engine. Run the preview checks, then plan the shots from my script. Keep episode files private. For engine changes, test and publish only the reviewed code to this repository and verify the commit.
 
 The automatic hook is local to each clone. A chat with no repository access cannot push updates.
+
+## 0.4 · Cast, sets and atmosphere
+
+Run `python showcase.py 320` for a quick nine-panel sheet or `python showcase.py 1024` for the 3104 × 3872 version. Both write rev/FrameForge-04.png. Each column follows one story. The rows move from an establishing shot through a full-body view to a reaction. Each frame uses 2× linear supersampling.
+
+For a new cast and mood, keep a named Look and seed stable across shots. This example takes the headset character out of the alley and places her in the shrine.
+
+```python
+from dataclasses import replace
+from profiles import CAST
+from worlds import world
+from cast import person, V
+
+lead = replace(CAST["nova"], coat="5b2258", accent="ffa536")
+s = world("shrine", "frost", "snow", t=1.0, seed=23)
+person(s, 1.0, (0, 0, 0), look=lead, mood="Curious")
+s.spots.append((0, 0, .65))
+s.cam = (V(.4, 2, 6.4), V(0, 2.3, 0), 48)
+```
+
+Use the existing Renderer.frame(s) with this stage. See showcase.py for output orientation and image saving.
+
+- profiles.py defines ribbon, wool and headset silhouettes, costume geometry, hair, height and color palettes. Use the default kid role with a Look. The legacy captain and guard remain separate roles.
+- worlds.py provides shrine, cabin and alley sets. Pick amber, frost or electric lighting and clear, leaves, snow or rain weather. Wet reflections belong to the alley pavement. Weather particles are visual effects with no accumulation or collision.
+- showcase.shot accepts a story index (0–2), view (2 wide, 0 full, 1 close), time in seconds, an optional tuple of cast name, location, light and weather, and optional progress from 0 to 1. Progress blends the performance independently of the lens. The three example props and hand targets are authored for their respective shots. Recheck framing when swapping characters.
+- check.py also tests the nine compositions, animated variation and deterministic scenery across weather changes. The checks catch blank or duplicate frames. They cannot assess the story or rule out every intersection.
+
+### Design references
+
+[Disney visual development](https://www.disneyanimation.com/process/visual-development/) informed the linked cast and world palettes. [Disney lighting](https://www.disneyanimation.com/process/lighting/) informed the separate mood controls. [Disney layout](https://www.disneyanimation.com/process/layout/) informed the three camera distances. [Character design notes](https://people.wku.edu/joon.sung/edu/anim/3d/theory/good_character.html) informed the emphasis on readable silhouettes.

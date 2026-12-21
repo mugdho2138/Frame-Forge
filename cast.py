@@ -110,6 +110,9 @@ def person(
             "5b2934",
         ]:
             colors[c] = {"mom": "301e2c", "guard": "878291"}.get(role, "382d39")
+    if a.get("look"):
+        size = a["look"].height
+        colors.update(a["look"].palette())
     root = T(*p, 0, rot) @ scale(size)
     rig = Parent(s, root, colors)
     b = rig.box
@@ -140,6 +143,10 @@ def person(
         )
         for zz in [0.075, 0.161]:
             b(foot, (0, 0.109, zz), (0.26, 0.027, 0.032), "eadcbb")
+        if a.get("look"):
+            detail = a["look"].accent
+            b(foot, (0, 0.172, -0.018), (0.389, 0.119, 0.38), "172338")
+            b(foot, (0, 0.217, -0.018), (0.397, 0.031, 0.39), detail)
         start = V(k * 0.223, hip, 0)
         D = ankle - start
         knee = (start + ankle) * 0.5 + unit(V(0, D[2], -D[1])) * max(
@@ -195,6 +202,13 @@ def person(
         rig.bar(elbow, wrist, 0.298, "146e81")
         rig.bar(lerp(elbow, wrist, 0.725), wrist, 0.31, "32a6aa")
         b(T(*elbow), (0, 0, 0), (0.297, 0.255, 0.25), "146e81")
+        if a.get("look"):
+            rig.bar(
+                lerp(elbow, wrist, 0.81),
+                lerp(elbow, wrist, 0.89),
+                0.317,
+                a["look"].coat,
+            )
         if role == "mom":
             for u in [0.68, 0.77, 0.86]:
                 rig.bar(

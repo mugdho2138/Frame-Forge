@@ -17,7 +17,11 @@ def boy(s, t, a):
         0.48 + a.get("rise", 0) + 0.014 * sin(t * 2.9),
         a.get("lean", 0),
     )
-    if a.get("captain"):
+    if a.get("look"):
+        from profiles import costume
+
+        costume(b, root, a["look"])
+    elif a.get("captain"):
         uniform(b, root)
     else:
         b(root, (0, -0.53, 0), (0.89, 1.12, 0.56), coat)
@@ -38,7 +42,11 @@ def boy(s, t, a):
     m = root @ T(0, 0.215, 0.025, a["pitch"], a["yaw"], a["roll"]) @ T(0, 0.576, 0)
     s.head = m
     b(m, (0, 0, 0), (1.21, 1.14, 1.1), skin2)
-    if a.get("captain"):
+    if a.get("look"):
+        from profiles import hairdo
+
+        hairdo(b, m, a["look"], t)
+    elif a.get("captain"):
         hair(b, m, t)
     else:
         # sculpted crop with dark roots and warmer tips

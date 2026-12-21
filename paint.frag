@@ -3,7 +3,9 @@ in vec3 P,N,local,extent;
 in mat3 rot;
 in vec4 col;
 uniform vec3 eye,lp[4],lc[4];
-uniform float ambient;
+uniform float ambient,plane;
+uniform vec4 haze;
+uniform vec3 tint;
 uniform mat4 lv;
 uniform sampler2DShadow sm;
 out vec4 frag;
@@ -16,7 +18,7 @@ uniform int mirrorPass;
 uniform vec3 spots[5];
 float hash(vec2 p){return fract(sin(dot(p,vec2(74.23,17.88)))*14231.1);}
 void main(){
- if(mirrorPass==1 && P.y< -1.817)discard;
+ if(mirrorPass==1 && P.y< plane+.013)discard;
  if(col.a < -90.){
   vec3 dir=normalize(P-eye);
   float h=clamp(dir.y*1.5+.08,0.,1.);
@@ -30,7 +32,7 @@ void main(){
   sky+=step(.998,hash(tile))*(1.-dawn)*.72;
   vec2 sun=coord-vec2(-.43,.298);
   sky+=vec3(1.,.71,.39)*(.14*exp(-length(sun)*7.)+.8*step(length(floor(sun*136.)/136.),.036));
-  frag=vec4(sky,50);return;
+  if(haze.w>0.)sky=mix(sky,haze.rgb,.86);frag=vec4(sky,50);return;
  }
  if(col.a < -70.){
   vec2 p=P.xz;
@@ -100,8 +102,19 @@ void main(){
    L*=.917+.147*hash(ci.xz+ci.y);
    L*=.59+.41*smoothstep(-1.82,-1.25,P.y);
  }
- vec3 color=col.rgb*(L+max(col.a,0.))+spec;
+ if(haze.w>0.)spec*=.37;
+ vec3 color=tint*col.rgb*(L+max(col.a,0.))+spec;
  if(col.a<0.)color=col.rgb*(-col.a);
  float z=1./gl_FragCoord.w;
+ if(haze.w>0.){
+  if(mirrorPass==0 && abs(P.y-plane)<.003 && n.y>.9){
+   float grainWet=hash(floor(P.xz*vec2(31.,134.)));
+   vec2 uv=gl_FragCoord.xy/viewport;
+   vec3 wet=texture(waterImage,uv+vec2(.003,.016)*(grainWet-.5)).rgb;
+   color=mix(color,wet,.12+.29*pow(1.-abs(v.y),2.)+.12*grainWet);
+  }
+  color=mix(color,haze.rgb,1.-exp(-haze.w*max(0.,z-6.6)));
+  frag=vec4(color,z);return;
+ }
  frag=vec4(mix(color,vec3(.035,.072,.155),smoothstep(7.,37.,z)*.54),z);
 }
