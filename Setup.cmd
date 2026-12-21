@@ -13,7 +13,7 @@ if errorlevel 1 goto failed
 :packages
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto failed
-".venv\Scripts\python.exe" preview.py 9.52 11.75 17.21 30.2
+".venv\Scripts\python.exe" -m frameforge.examples.preview 9.52 11.75 17.21 30.2
 if errorlevel 1 goto failed
 echo Four renders are ready in rev.
 where ffmpeg >nul 2>&1 || echo Install FFmpeg before exporting movies.

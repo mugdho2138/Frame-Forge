@@ -6,9 +6,9 @@ Run these commands from the root in a virtual environment.
 
 ```sh
 python -m pip install -r requirements.txt
-python production.py example.json --draft --output preview.mp4
-python production.py example.json --only case
-python production.py example.json --output finished.mp4
+python -m frameforge example.json --draft --output preview.mp4
+python -m frameforge example.json --only case
+python -m frameforge example.json --output finished.mp4
 ```
 
 The silent example opens a case and reverses the same take. Draft width is 270 pixels including export. See ASSISTANTS.md for review and hardware diagnostics. The second command renders the production take on its own. The last command reuses it and encodes the edit. Keep .shot-cache/ on private persistent storage or use --cache PATH consistently. A fresh ephemeral runner loses the cache. No chat quota savings are guaranteed.
@@ -21,7 +21,7 @@ The silent example opens a case and reverses the same take. Draft width is 270 p
 4. Optional project keys words and mix point to a JSON file of [start_seconds,end_seconds,"word"] rows and a soundtrack already timed to the final cut. Set accent to a list of uppercase words to highlight. Adjust cues and sound when changing edit lengths. These changes and new trims only require reassembly. The final vertical output is scaled to 1080 × 1920.
 5. Review motion and sound in context, including a separate critique. Run python check.py for regression tests. Back up clean takes before clearing old cache entries.
 
-For an existing collection of clean files, use python editorial.py manifest.json output.mp4 with clips instead of shots and edit. Each clip needs path, start, stop and frames, plus optional reverse. Supply width, height and fps matching the sources. This route skips the renderer entirely.
+For an existing collection of clean files, use python -m frameforge.editor.editorial manifest.json output.mp4 with clips instead of shots and edit. Each clip needs path, start, stop and frames, plus optional reverse. Supply width, height and fps matching the sources. This route skips the renderer entirely.
 
 ## Reusable details
 

@@ -14,8 +14,8 @@ A shot needs a clear cause, a physical action and enough time to read the result
 Run this from the project root. Use one Direction object across the shot. Attach the checks to each stage **before** calling Renderer.frame. Presentation time always advances, even when the simulated clock goes backwards.
 
 ```python
-from direction import Beat, Direction, hinge, rewind
-from engine import Stage, Renderer, V, T
+from frameforge.cinema.direction import Beat, Direction, hinge, rewind
+from frameforge.core.engine import Stage, Renderer, V, T
 from math import pi
 
 Beat("open", 0, .55, 1.9, 2.5).validate()

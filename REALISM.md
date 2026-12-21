@@ -44,7 +44,7 @@ In the manifest, a shot can declare a physical contract. Example (world units ar
 Put this object under the shot's "realism" key. These watch dimensions are illustrative for a pocket watch body; research the actual prop. Set markers in scene(t) from the same transforms used for actual geometry. For instance:
 
 ```python
-from realism import bounds_y
+from frameforge.physics.realism import bounds_y
 # head_matrix, head_size, slab_matrix and slab_size are actual render inputs.
 _, head_top = bounds_y(head_matrix, head_size)
 underside, _ = bounds_y(slab_matrix, slab_size)
@@ -60,9 +60,9 @@ For a marked object that deliberately falls, declare allow_inactive on its suppo
 
 Run:
 ```sh
-python production.py story.json --preflight
-python production.py story.json --preflight --only risky_shot --every-frame
-python production.py story.json --draft --review --output draft.mp4
-python production.py story.json --review --output film.mp4
+python -m frameforge story.json --preflight
+python -m frameforge story.json --preflight --only risky_shot --every-frame
+python -m frameforge story.json --draft --review --output draft.mp4
+python -m frameforge story.json --review --output film.mp4
 ```
 Preflight samples scene geometry without drawing pixels; every-frame checks are available for risky actions. Declared physical checks are also called at each newly rendered source frame. Existing legacy shots do not automatically acquire markers. Each new story must author them from actual transforms. Checks cannot verify unmarked intersections, complex structural engineering, aesthetic quality or a reference's accuracy. Use the rendered review sheets and timed motion critique to catch these issues. Never claim a human approved a film without a human reviewer.

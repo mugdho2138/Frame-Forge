@@ -1,6 +1,6 @@
 """Exercise the bundled scene at every cut without encoding a movie."""
 
-from render import cuts, movie, Renderer, frame
+from frameforge.examples.render import cuts, movie, Renderer, frame
 import numpy as np
 
 r = Renderer(144, 256)
@@ -15,10 +15,10 @@ for a, b in zip(cuts, cuts[1:]):
 assert len(samples) == len(cuts) - 1
 print(f"{len(samples)} distinct shot previews passed")
 
-from showcase import shot
-from worlds import world
-from profiles import CAST
-from cast import person
+from frameforge.examples.showcase import shot
+from frameforge.environment.worlds import world
+from frameforge.characters.profiles import CAST
+from frameforge.characters.cast import person
 
 new = set()
 for idx in range(3):
@@ -38,7 +38,7 @@ a.cam = shot(0, 0).cam
 assert r.frame(a) not in new
 print("9 showcase frames, animation samples and a cast/weather swap passed")
 
-from firefly import siblings, scene
+from frameforge.examples.firefly import siblings, scene
 
 # Check positions in world coordinates during the planted intervals.
 anchors = {}
@@ -62,8 +62,8 @@ print("Forest scene checks passed")
 
 # A moving silhouette reveals coplanar hair/skin faces as a crosshatch.
 # Compare in the rig's local space, independent of camera and head yaw.
-from profiles import hairdo
-from engine import I, Stage
+from frameforge.characters.profiles import hairdo
+from frameforge.core.engine import I, Stage
 
 for look in CAST.values():
     scalp = Stage()
@@ -88,7 +88,7 @@ for sample_time in [0.42, 3.6, 5.95, 8.11]:
 print("Culled and unculled forest samples match")
 
 # Iris alone opts into a closed, tapered mesh. Every edge should have two faces.
-from iris_face import sculpt
+from frameforge.characters.iris_face import sculpt
 from collections import Counter
 
 assert {name for name, look in CAST.items() if look.face_model == "iris"} == {"iris"}
@@ -102,21 +102,21 @@ for row in head.data:
 assert edges and set(edges.values()) == {2}
 print("Iris face mesh is closed")
 
-from test_direction import Blocking
+from tests.test_direction import Blocking
 import unittest
 suite = unittest.defaultTestLoader.loadTestsFromTestCase(Blocking)
-from test_edit import Production
+from tests.test_edit import Production
 suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(Production))
 if not unittest.TextTestRunner().run(suite).wasSuccessful():
     raise SystemExit(1)
 
-from test_workflow import Workflow
+from tests.test_workflow import Workflow
 if not unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Workflow)).wasSuccessful():
     raise SystemExit(1)
-from cue_demo import scene as cue
+from frameforge.examples.cue_demo import scene as cue
 assert list(r.frames([cue(t) for t in (0,.3,.7)],pipeline=True)) == [r.frame(cue(t)) for t in (0,.3,.7)]
 print("Pipelined readback matches synchronous frames")
 
-from test_realism import Reality
+from tests.test_realism import Reality
 if not unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Reality)).wasSuccessful():
     raise SystemExit(1)

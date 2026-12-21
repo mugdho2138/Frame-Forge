@@ -1,176 +1,124 @@
 # FrameForge
 
-FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
+**Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-## v0.10 · Metric scale, physics and faster review
+[![Version](https://img.shields.io/badge/version-0.11.0-blue)](docs/HISTORY.md)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB)
+![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
 
-[Real-world reference workflow](REALISM.md) adds a reusable clearance, grounding and prop-size contract per shot, plus measured gravity and buoyancy helpers. Run `python production.py story.json --preflight` before rendering. Review sheets are cached against the exact encoded movie and timeline. Final render settings are unchanged. Legacy productions can opt into physical contracts incrementally.
+FrameForge is a lightweight, code-driven animation framework for short films, storytelling, educational animations and vertical video. Build reusable characters and detailed 3D sets, direct shots in Python, and render a finished edit with narration, sound and captions. Use it with Codex, Claude Code, Muse, Gemini or any assistant that can execute code.
 
-## v0.9 · Claude Code, Muse and other coding assistants
-
-[Start here](ASSISTANTS.md) for setup, a reusable prompt, and a character animation test. Run `python production.py --doctor` to identify the renderer. Use `--review` for labeled frames from the actual movie. The runner caches static shadow depth and verified exports, tracks local imports and uses pipelined readback on hardware. Final resolution and encoding settings are unchanged.
-
-## v0.8 · Reusable shots and rewind editing
-
-[Run the cloud or local example](PRODUCTION.md) with `python production.py example.json --draft --output preview.mp4`. Save clean takes once, then change the edit, sound or outlined captions without rendering the scene again. This release also adds anchored glass fractures, shard motion, hand poses, driver and street details, plus reverse timing tests.
-
-## v0.7 · Direction and continuity
-
-Use the [shot guide](DIRECTION.md) to plan each beat and attach the [motion checks](direction.py) to new scenes. The [street set](streets.py) adds a seeded city block, branching trees, parked cars and a delivery truck with a driver, rolling wheels and steering. Run `python -m unittest test_direction` to test the new checks.
-
-## The Lightkeeper · v0.6.1
-
-Milo stops on a woodland footbridge when a firefly lands on his hand. Iris watches him, then looks up as the forest lights up.
+## Showcase
 
 <p align="center">
-  <a href="docs/media/FrameForge-061.mp4"><img src="docs/media/lightkeeper.gif" width="216" height="384" alt="Silent preview of Milo and Iris discovering a swarm of fireflies"></a>
+  <a href="docs/media/FrameForge-061.mp4"><img src="docs/media/lightkeeper.gif" width="216" height="384" alt="Two characters discover a swarm of fireflies in a forest"></a>
 </p>
 
-**[Open the full film with sound](docs/media/FrameForge-061.mp4)** · 10 seconds · 1080 × 1920 · 48 fps · [Download MP4](docs/media/FrameForge-061.mp4?raw=true)
+<p align="center"><b>The Lightkeeper</b> · 10 seconds · 1080 × 1920 · 48 FPS</p>
 
-The looping preview is silent and runs at 12 fps. Use the MP4 for the original timing, footsteps and score. If GitHub shows a file page, select **Download raw file**.
+[Watch with sound (MP4)](docs/media/FrameForge-061.mp4) · [Download video](docs/media/FrameForge-061.mp4?raw=true)
 
-[![Four frames from the woodland walk, the firefly landing and the final reveal](docs/media/lightkeeper.jpg)](docs/media/lightkeeper.jpg)
+[![Woodland scene, performance and lighting showcase](docs/media/lightkeeper.jpg)](docs/media/lightkeeper.jpg)
 
-## Iris · Before and after
+<details>
+<summary>Character face development</summary>
 
-The **top row** shows v0.6. The **bottom row** shows v0.6.1 at the same moments. Iris has a tapered jaw, arched brows, amber eyes and a smile that follows Milo’s reaction. Her braids, costume and surroundings stay the same.
+[![Earlier and updated Iris facial model at matching poses](docs/media/Iris-Comparison.png)](docs/media/Iris-Comparison.png)
 
-[![Iris looking ahead, following the light and smiling, with the earlier design above the revised face](docs/media/Iris-Comparison.png)](docs/media/Iris-Comparison.png)
+</details>
 
-[Explore the face model](iris_face.py) · [Read the shot timeline](firefly.py) · [See the woodland set](grove.py)
+## What you can build
 
-## Getting started
+| System | Capabilities |
+| --- | --- |
+| Characters | Custom voxel characters, hair, costumes, facial expressions, gaze, walk cycles and gestures |
+| Environments | Forests, waterfronts, interiors, streets, vehicles, weather and lighting presets |
+| Rendering | Instanced OpenGL geometry, reflections, shadows, atmosphere, bloom and depth of field |
+| Direction | Camera paths, hand contact, physical scale and continuity checks |
+| Editing | Frame-accurate trims, reverse playback, audio mix and outlined single-word captions |
+| Performance | Static shadow reuse, GPU readback, shot caching and verified export reuse |
+| Review | Preflight geometry checks, labeled frame sheets and repeatable regression tests |
 
-Rendering requires OpenGL 3.3 or a compatible software renderer. You can use the project with any coding assistant that can read and edit a repository. No model API or Blender installation is required.
+## Quick start
 
-## First preview
+Prerequisites: Python 3.12, FFmpeg and ffprobe (libx264 and libass), OpenGL 3.3 or Mesa EGL. No Blender or paid model API required. A GPU is optional; software rendering is supported and can be slower.
 
-Run from the repository root. Windows users can run Setup.cmd. On Linux with Mesa EGL installed, run the following commands.
+**Windows:** run `Setup.cmd` once, then use `.\Render.cmd` in place of `python -m frameforge` below.
 
-```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python preview.py 9.52 11.75 17.21 30.2
-python check.py
-```
-
-Look in rev/ for the four stills. The check samples all 30 Harbor shots and nine showcase frames and checks for blank or repeated images. Review motion separately.
-
-## 0.6.1 · The Lightkeeper
-
-Render a ten-second character study with two siblings and a firefly on a woodland footbridge. From the project root with the environment activated, run
-
-```sh
-python firefly.py 216
-python firefly.py
-python firefly_audio.py
-```
-
-The first command renders fourteen review stills in rev/. The second renders 480 unique timeline samples at 1080 × 1920 and 48 fps. The final command generates stereo sound and combines it with the video in rev/FrameForge-061.mp4. For a faster draft use `python firefly.py 540 24` for the middle step. The music and effects are synthesized locally. No voice model or captions are needed for this dialogue-free example.
-
-### Reuse the walk and woodland
-
-```python
-from grove import grove
-from profiles import CAST
-from motion import Walk
-from cast import person, V
-
-def approach(t):
-    s = grove(t, seed=21)
-    look = CAST["milo"]
-    gait = Walk(t, steps=6, period=.45, length=.8)
-    z = look.height * gait.travel
-    person(s, t, (0, 0, z), look=look, gait=gait, mood="Curious", blinks=(.8, 2.8))
-    s.spots.append((0, z, .55))
-    s.cam = (V(.5, 1.5, z+5.9), V(0, 1.8, z), 47)
-    return s
-```
-
-- Walk travels along local +Z to the specified stopping point. Scale travel by the profile height. When turning a straight walk, rotate the travel vector with the character. The gait assumes flat support. Slopes, turning in place and general obstacle avoidance still need authored contacts.
-- Use the curl and braid profiles or change width, depth (vertical face scale), spacing, eye_line and eye_size in a Look. The existing profiles retain their proportions. Pass bend, dip, turn and reach_mix to person with a gait for body acting and gradual hand targets.
-- grove.py caches seeded geometry. The -11 and -12 material values select plank and bark grain in paint.frag. Stage.spark accepts world XYZ and glow intensity for a single bright point. firefly.py shows one hand-relative landing and a timed swarm.
-- Run `python check.py` to sample the earlier scenes, test world-space foot drift and check the new shots. These checks cannot judge acting quality or every possible intersection.
-
-[Disney Look Development](https://www.disneyanimation.com/process/look-development/) informed the layered ground cover and surface treatment. [Disney Modeling](https://disneyanimation.com/process/modeling/) informed character proportions and costumes. [Animation Mentor's walk tutorial](https://www.animationmentor.com/blog/tutorial-animating-sneak-walk-cycle-with-personality/) informed the walk phases, timing offsets and asymmetric reactions.
-
-## Harbor example
-
-The included timeline runs 66 seconds. It defaults to generated music and effects. To restore the original performance locally, copy dialogue.wav and words.json from your Harbor project before rendering. Use 24 kHz mono PCM16 audio and a JSON array of rows like `[1.2,1.6,"Hello","M"]` in seconds. Speaker codes M, B and G drive mouth motion for the mother, boy and guard. N is narration. Audio and captions are local inputs.
-
-Install FFmpeg with libx264, AAC, libass and FFprobe. In your activated environment run the following steps. Full resolution renders may take time.
-
-```sh
-python score.py
-python render.py 0 30
-python assemble.py
-python audit.py
-```
-
-This creates Three-Flashes-Harbor.mp4 at 1080 × 1920 and 48 fps. To replace only shot 13 run `python render.py 13 14` and repeat assembly and audit. Montserrat is bundled under fonts/OFL.txt.
-
-## Working together
-
-Give any assistant AGENTS.md and your brief. Use a private working copy for new films. The bundled example is authored Python. Changing narration alone will not direct a new film.
-
-Maintainers can run `git pull --ff-only` before editing. Review the staged diff and commit only shared code on main. Run `python publish.py` to test the committed snapshot and push it to the configured origin. To run it automatically after each main commit in a trusted clone, enable the hook with `git config --local core.hooksPath .githooks`. Disable it with `git config --local --unset core.hooksPath`. Requires authenticated write access. A failed check or push leaves the local commit intact. Retry publish.py after resolving the problem. Other users pull updates with `git pull --ff-only`.
-
-## Using this repository with an assistant
-
-Open [Frame-Forge](https://github.com/mugdho2138/Frame-Forge) in a coding workspace with access to this private repository, or clone it with authenticated Git.
+**Linux or cloud workspace:**
 
 ```sh
 git clone https://github.com/mugdho2138/Frame-Forge.git
 cd Frame-Forge
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m frameforge --doctor
 ```
 
-Give the assistant this starting prompt.
+Render the short case-opening example and inspect the generated review sheet:
 
-> Read AGENTS.md and README.md. Use the existing FrameForge engine. Run the preview checks, then plan the shots from my script. Keep episode files private. For engine changes, test and publish only the reviewed code to this repository and verify the commit.
-
-The automatic hook is local to each clone. A chat with no repository access cannot push updates.
-
-## 0.4 · Cast, sets and atmosphere
-
-Run `python showcase.py 320` for a quick nine-panel sheet or `python showcase.py 1024` for the 3104 × 3872 version. Both write rev/FrameForge-04.png. Each column follows one story. The rows move from an establishing shot through a full-body view to a reaction. Each frame uses 2× linear supersampling.
-
-For a new cast and mood, keep a named Look and seed stable across shots. This example takes the headset character out of the alley and places her in the shrine.
-
-```python
-from dataclasses import replace
-from profiles import CAST
-from worlds import world
-from cast import person, V
-
-lead = replace(CAST["nova"], coat="5b2258", accent="ffa536")
-s = world("shrine", "frost", "snow", t=1.0, seed=23)
-person(s, 1.0, (0, 0, 0), look=lead, mood="Curious")
-s.spots.append((0, 0, .65))
-s.cam = (V(.4, 2, 6.4), V(0, 2.3, 0), 48)
+```sh
+python -m frameforge example.json --draft --review --output preview.mp4
 ```
 
-Use the existing Renderer.frame(s) with this stage. See showcase.py for output orientation and image saving.
+Render the woodland character animation (silent example) at production settings:
 
-- profiles.py defines ribbon, wool and headset silhouettes, costume geometry, hair, height and color palettes. Use the default kid role with a Look. The legacy captain and guard remain separate roles.
-- worlds.py provides shrine, cabin and alley sets. Pick amber, frost or electric lighting and clear, leaves, snow or rain weather. Wet reflections belong to the alley pavement. Weather particles are visual effects with no accumulation or collision.
-- showcase.shot accepts a story index (0–2), view (2 wide, 0 full, 1 close), time in seconds, an optional tuple of cast name, location, light and weather, and optional progress from 0 to 1. Progress blends the performance independently of the lens. The three example props and hand targets are authored for their respective shots. Recheck framing when swapping characters.
-- check.py also tests the nine compositions, animated variation and deterministic scenery across weather changes. The checks catch blank or duplicate frames. They cannot assess the story or rule out every intersection.
+```sh
+python -m frameforge lightkeeper.json --review --output lightkeeper.mp4
+```
 
-### Design references
+## Make your own film
 
-[Disney visual development](https://www.disneyanimation.com/process/visual-development/) informed the linked cast and world palettes. [Disney lighting](https://www.disneyanimation.com/process/lighting/) informed the separate mood controls. [Disney layout](https://www.disneyanimation.com/process/layout/) informed the three camera distances. [Character design notes](https://people.wku.edu/joon.sung/edu/anim/3d/theory/good_character.html) informed the emphasis on readable silhouettes.
+Copy the example manifest, write a Python scene module with a `scene(t, **args)` function that returns a Stage, and specify shots and their edit order. See the [case scene](frameforge/examples/cue_demo.py) and [character performance](frameforge/examples/firefly.py).
 
-### Version 0.6 rendering notes
+```sh
+python -m frameforge story.json --preflight
+python -m frameforge story.json --draft --review --output draft.mp4
+python -m frameforge story.json --only revised_shot
+python -m frameforge story.json --review --output final.mp4
+```
 
-The Lightkeeper keeps the walking, gestures, expression timeline and soundtrack from 0.5. The camera pulls back slightly for the landing. Use the same sample times when reviewing different versions.
+Drafts retain timing at 270 × 480; final output is 1080 × 1920. Set project width to 1080 for native Full HD and select the desired frame rate. Keep the private shot cache so edits can reuse clean footage. Match caption cues and the audio mix to the final timeline.
 
-- The face front is at local Z = 0.55. Keep hair faces away from that plane where they overlap exposed skin. The previous side panels shared the skin depth and could change which surface won the depth test during a head turn. The hairline test in check.py checks axis-aligned front faces in each bundled Look.
-- Iris uses layered bangs, a brass barrette and tapered interlocking braids. Their motion is procedural and does not include collision solving.
-- The woodland stores its fixed geometry in Stage.fixed. StaticSet computes conservative bounding boxes for boxes and triangles once and culls them separately for each camera and shadow view. Put moving props and actors in Stage.data as usual. The checks compare clipped and unclipped frames at four times.
-- Set Stage.film to 1 for the woodland lighting treatment, including directional backlight, light shafts and restrained saturation. The shafts approximate scattered light through a world-space mask. They do not trace individual leaves. The hair and leaf shading tags are -13 and -14. The other bundled sets use their original lighting.
+## Repository
 
-### 0.6.1 · Iris
+| Package | Responsibility |
+| --- | --- |
+| [core](frameforge/core/) | Renderer and shaders |
+| [characters](frameforge/characters/) | Character models and acting |
+| [environment](frameforge/environment/) | Procedural sets and props |
+| [physics](frameforge/physics/) | Motion, glass and scale |
+| [cinema](frameforge/cinema/) | Camera and continuity |
+| [editor](frameforge/editor/) | Captions, audio and editing |
+| [quality](frameforge/quality/) | Preflight and audit |
+| [pipeline](frameforge/pipeline/) | Production runner, caching and reviews |
+| [examples](frameforge/examples/) | Sample scenes and films |
+| [tests](tests/) | Regression tests |
 
-Only Iris uses the new facial model. Her profile selects `face_model="iris"` to use the sculpted jaw, animated eyelids, tapered eyebrows and compact smile in iris_face.py. The reaction timing in firefly.py lets her notice Milo before looking up. Other profiles retain the standard face. The clip uses the same camera path, walking, wardrobe, hair geometry, environment and audio as 0.6.
+## Using AI assistants
+
+Give your assistant this repository URL and your script or voice track. Ask it to read [AGENTS.md](AGENTS.md) and [ASSISTANTS.md](ASSISTANTS.md), research unfamiliar objects, build a shot plan, run preflight, inspect the actual previews and render the final MP4. A chat must have a compatible execution environment to render video.
+
+| Guide | Purpose |
+| --- | --- |
+| [Assistant workflow](ASSISTANTS.md) | Setup, reusable prompt and efficient production |
+| [Production](PRODUCTION.md) | Manifest fields, editing, cache and captions |
+| [Direction](DIRECTION.md) | Staging, camera, continuity and shot review |
+| [Realism](REALISM.md) | Reference research, physical scale and motion checks |
+| [Migration](docs/MIGRATION.md) | Running existing projects after v0.11 |
+| [Development history](docs/HISTORY.md) | Previous releases and technical notes |
+
+## Development
+
+```sh
+python -m unittest discover -s tests
+python check.py
+```
+
+FrameForge provides procedural rendering, authoring tools and checks. It still needs authored choreography and visual review for each story. Automated checks cover declared markers and known failure cases; they cannot guarantee cinematic quality. Render performance depends on scene complexity, hardware and drivers.
+
+## License
+
+Original engine code and documentation are available under the [MIT License](LICENSE). Bundled Montserrat fonts retain their [SIL Open Font License](fonts/OFL.txt). Third-party dependencies retain their own licenses. Demo footage is provided for viewing; independent rights in external assets remain with their owners.
