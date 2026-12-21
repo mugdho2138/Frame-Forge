@@ -105,5 +105,7 @@ print("Iris face mesh is closed")
 from test_direction import Blocking
 import unittest
 suite = unittest.defaultTestLoader.loadTestsFromTestCase(Blocking)
+from test_edit import Production
+suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(Production))
 if not unittest.TextTestRunner().run(suite).wasSuccessful():
     raise SystemExit(1)

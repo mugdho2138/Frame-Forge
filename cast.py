@@ -165,7 +165,7 @@ def person(
         rig.bar(knee, ankle, 0.349, "273656")
         b(T(*knee), (0, 0, 0), (0.364, 0.263, 0.315), "263554")
         rig.bar(ankle, lerp(ankle, knee, 0.21), 0.36, "405074")
-    lean = 0.20 if run else 0.055 if walk else 0
+    lean = a.get("run_lean", 0.20) if run else 0.055 if walk else 0
     body = T(0, y, lean, lean, 0.108 * swing) @ T(0.33, -0.48, 0)
     if gait:
         _, lean, sway, twist = gait.torso()
@@ -242,10 +242,30 @@ def person(
                 )
         palm = T(*arm, 0, -k * 0.23 if carry else 0)
         b(palm, (0, 0, 0), (0.202, 0.24, 0.263), "e89561")
+        opening = sat(a.get("open_hand", {}).get(k, 0))
         for j in range(3):
-            b(palm, (0.001, 0.078 * (j - 1), 0.127), (0.191, 0.074, 0.112), "ffae73")
-            b(palm, (-k * 0.08, 0.078 * (j - 1), 0.17), (0.083, 0.07, 0.073), "ffae73")
-        b(palm, (-k * 0.081, 0.117, 0.05), (0.116, 0.089, 0.166), "e89561")
+            joint = palm @ T(
+                0.001,
+                0.078 * (j - 1),
+                0.127,
+                -0.24 * (j - 1) * opening,
+                k * 0.63 * opening,
+            )
+            b(joint, (0, 0, 0), (0.191, 0.074, 0.112), "ffae73")
+            tip = joint @ T(
+                -k * 0.08 * (1 - opening),
+                0,
+                0.043 + 0.053 * opening,
+                0,
+                k * 0.46 * opening,
+            )
+            b(tip, (0, 0, 0), (0.083, 0.07, 0.073 + 0.055 * opening), "ffae73")
+        b(
+            palm,
+            (-k * (0.081 + 0.063 * opening), 0.117 + 0.039 * opening, 0.05),
+            (0.116, 0.089, 0.166),
+            "e89561",
+        )
     return root @ T(0, y - 0.715, 0.808)
 
 

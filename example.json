@@ -1,0 +1,7 @@
+{
+ "fps": 30,
+ "width": 540,
+ "dependencies": ["engine.py","direction.py","box.vert","paint.frag","depth.frag","post.frag"],
+ "shots": [{"id":"case","module":"cue_demo","frames":30}],
+ "edit": [{"id":"case"},{"id":"case","reverse":true,"frames":40}]
+}

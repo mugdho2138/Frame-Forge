@@ -2,6 +2,10 @@
 
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
+## v0.8 · Reusable shots and rewind editing
+
+[Run the cloud or local example](PRODUCTION.md) with `python production.py example.json --draft --output preview.mp4`. Save clean takes once, then change the edit, sound or outlined captions without rendering the scene again. This release also adds anchored glass fractures, shard motion, hand poses, driver and street details, plus reverse timing tests.
+
 ## v0.7 · Direction and continuity
 
 Use the [shot guide](DIRECTION.md) to plan each beat and attach the [motion checks](direction.py) to new scenes. The [street set](streets.py) adds a seeded city block, branching trees, parked cars and a delivery truck with a driver, rolling wheels and steering. Run `python -m unittest test_direction` to test the new checks.

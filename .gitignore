@@ -18,3 +18,4 @@ episodes/
 private/
 .DS_Store
 audit.json
+.shot-cache/

@@ -13,3 +13,5 @@ For new films, read the 0.4 section in README.md. Choose or extend a Look in pro
 For straight walks on flat terrain, use motion.Walk with look.height times gait.travel for the root path. See firefly.py and the 0.6 README section. Use the same cadence for footfall sound effects. Inspect the full motion through the plant, reach and release.
 
 For every production follow DIRECTION.md. Mark cause, visible action and reaction before authoring the camera. Attach direction checks to new shots. Rewind simulation separately from the camera. Review movement at normal speed without sound first, then with narration. Have a separate critic inspect the risky sequences. Record human feedback separately from AI observations and mechanical tests. Never imply a human watched without a real reviewer. Do not share private films externally to obtain feedback without authorization.
+
+Read PRODUCTION.md for cached edits. Preserve clean takes and list every render dependency. Before reversing a take, check the trigger, the return point and what the character changes. Keep narration forward and verify any glass damage in object space.
