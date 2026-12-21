@@ -104,7 +104,13 @@ void main(){
  }
  if(haze.w>0.)spec*=.37;
  vec3 color=tint*col.rgb*(L+max(col.a,0.))+spec;
- if(col.a<0.)color=col.rgb*(-col.a);
+ if(abs(col.a+11.)<.01 || abs(col.a+12.)<.01){
+   vec2 st=abs(col.a+11.)<.01 ? local.xz : vec2(local.y,local.x+local.z);
+   st.y+=.016*sin(st.x*4.+st.y*13.)+.008*sin(st.x*9.);
+   float grainBand=hash(floor(st*vec2(2.,63.)));
+   float pores=hash(floor(st*vec2(29.,128.)));
+   color*=.64+.53*grainBand+.21*pores;
+ } else if(col.a<0.)color=col.rgb*(-col.a);
  float z=1./gl_FragCoord.w;
  if(haze.w>0.){
   if(mirrorPass==0 && abs(P.y-plane)<.003 && n.y>.9){

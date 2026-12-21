@@ -15,6 +15,11 @@ class Look:
     coat: str
     accent: str
     iris: str
+    width: float = 1.0
+    depth: float = 1.0
+    spacing: float = 0.282
+    eye_line: float = 0
+    eye_size: float = 1.0
 
     def palette(self):
         return {
@@ -28,6 +33,38 @@ class Look:
 
 
 CAST = {
+    "milo": Look(
+        "curl",
+        0.87,
+        "ffb575",
+        "d07d4e",
+        "602534",
+        "a54724",
+        "168b89",
+        "ffd45e",
+        "397d71",
+        1.04,
+        0.94,
+        0.30,
+        -0.025,
+        1.08,
+    ),
+    "iris": Look(
+        "braid",
+        1.06,
+        "e6a16c",
+        "c4724e",
+        "291927",
+        "593046",
+        "a83148",
+        "ffba49",
+        "62372e",
+        0.94,
+        1.05,
+        0.264,
+        0.024,
+        0.9,
+    ),
     "emi": Look(
         "ribbon",
         0.96,
@@ -71,6 +108,19 @@ def costume(b, m, l):
     box((0, -0.52, 0), (0.91, 1.17, 0.58), l.coat)
     box((0, 0.12, 0), (0.49, 0.36, 0.42), l.shadow)
     box((0, -0.93, 0), (0.94, 0.14, 0.6), l.accent)
+    if l.style in ("curl", "braid"):
+        box((0, -0.66, 0.308), (0.84, 0.61, 0.06), "203750")
+        for k in (-1, 1):
+            box((0.303 * k, -0.23, 0.328), (0.13, 0.63, 0.067), "274261")
+            box((0.303 * k, -0.39, 0.371), (0.076, 0.076, 0.048), l.accent)
+        box((0, -0.649, 0.356), (0.42, 0.25, 0.052), "345779")
+        box((0, -0.566, 0.392), (0.39, 0.03, 0.019), "bda77a")
+        box((0, 0.01, 0), (1.02, 0.202, 0.77), l.accent)
+        if l.style == "braid":
+            box((-0.26, -0.205, 0.396), (0.25, 0.5, 0.119), l.accent)
+            for i in range(2):
+                box((-0.26, -0.32 - 0.073 * i, 0.46), (0.25, 0.036, 0.02), l.coat)
+        return
     if l.style == "ribbon":
         for k in (-1, 1):
             b(
@@ -116,6 +166,56 @@ def hairdo(b, m, l, t):
     for k in (-1, 1):
         box((0.62 * k, 0.2, 0.02), (0.13, 0.72, 1.06), h)
         box((0.635 * k, -0.13, 0.05), (0.16, 0.26, 0.18), l.shadow)
+    if l.style == "curl":
+        from random import Random
+
+        r = Random(7)
+        for j in range(5):
+            for i in range(7):
+                x = (i - 3) * 0.201
+                y = 0.63 + 0.13 * (1 - abs(x)) + r.uniform(-0.068, 0.062)
+                box(
+                    (x, y, 0.52 - j * 0.257),
+                    (0.223, 0.28, 0.29),
+                    r.choice([h, u, "803125"]),
+                )
+                if j == 0:
+                    box(
+                        (x, y - 0.183, 0.602),
+                        (0.213, r.uniform(0.22, 0.39), 0.177),
+                        r.choice([h, u, "723028"]),
+                    )
+        for k in (-1, 1):
+            box((k * 0.647, 0.131, 0.446), (0.122, 0.29, 0.209), h)
+        return
+    if l.style == "braid":
+        for i in range(11):
+            x = (i - 5) * 0.12
+            box(
+                (x, 0.567 + 0.145 * sin(1.3 + x * 4), 0.57),
+                (0.136, 0.426, 0.212),
+                u if i % 4 == 1 else h,
+            )
+        for k in (-1, 1):
+            box((k * 0.596, 0.013, 0.5), (0.11, 0.61, 0.179), h)
+            for i in range(7):
+                box(
+                    (
+                        k * (0.662 + 0.044 * (i % 2)),
+                        -0.08 - 0.162 * i,
+                        -0.26 + 0.09 * sin(t * 3 + i * 0.47),
+                    ),
+                    (0.244 - 0.013 * i, 0.213, 0.35),
+                    u if i % 2 else h,
+                )
+            box(
+                (k * 0.67, -1, -0.25 + 0.09 * sin(t * 3 + 2.82)),
+                (0.203, 0.112, 0.38),
+                l.accent,
+            )
+        for j in range(3):
+            box((0.476, 0.35 + 0.075 * j, 0.705), (0.203, 0.038, 0.038), l.accent)
+        return
     heights = {
         "ribbon": [5, 4, 3, 2, 2, 3, 3, 3, 4, 5],
         "headset": [4, 3, 2, 2, 3, 4, 5, 6, 3, 2],

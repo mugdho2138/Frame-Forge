@@ -9,3 +9,5 @@ engine.py and the shaders handle rendering. actor.py, cast.py, expressions.py an
 For authorized engine updates, sync main first, test, review the diff, commit only shared changes and run publish.py unless the hook already pushed. Verify the remote commit. Never force push. Report missing GitHub access explicitly.
 
 For new films, read the 0.4 section in README.md. Choose or extend a Look in profiles.py and a set in worlds.py. Lock the seed across shots. Review wide, full-body and reaction views before committing to the edit.
+
+For straight walks on flat terrain, use motion.Walk with look.height times gait.travel for the root path. See firefly.py and the 0.5 README section. Use the same cadence for footfall sound effects. Inspect the full motion through the plant, reach and release.

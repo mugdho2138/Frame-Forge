@@ -40,6 +40,9 @@ def boy(s, t, a):
             )
         b(root, (0, -0.28, 0.284), (0.035, 0.44, 0.015), "13374c")
     m = root @ T(0, 0.215, 0.025, a["pitch"], a["yaw"], a["roll"]) @ T(0, 0.576, 0)
+    look = a.get("look")
+    if look:
+        m = m @ np.diag([look.width, look.depth, 1, 1])
     s.head = m
     b(m, (0, 0, 0), (1.21, 1.14, 1.1), skin2)
     if a.get("look"):
@@ -93,10 +96,10 @@ def boy(s, t, a):
             )
     # face
     for k in [-1, 1]:
-        ex = k * 0.282
+        ex = k * (look.spacing if look else 0.282)
         op = a["eyes"] * (a.get("wink", 1) if k < 0 else 1)
-        y = -0.087
-        H = max(0.012, 0.227 * op)
+        y = -0.087 + (look.eye_line if look else 0)
+        H = max(0.012, 0.227 * op * (look.eye_size if look else 1))
         if op > 0.11:
             b(m, (ex, y, 0.561), (0.256, H, 0.035), "fff2d8")
             px = ex + np.clip(0.068 * a["gx"] - k * 0.022, -0.068, 0.068)
@@ -127,7 +130,7 @@ def boy(s, t, a):
             (0.276, 0.039, 0.046) if a.get("captain") else (0.293, 0.053, 0.064),
             "391c27",
         )
-        if a.get("captain"):
+        if a.get("captain") or (look and look.style == "braid"):
             b(
                 m @ T(ex + k * 0.138, y + H * 0.5 + 0.014, 0.588, 0, 0, k * 0.48),
                 (0, 0, 0),

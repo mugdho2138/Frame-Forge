@@ -5,6 +5,7 @@ in vec2 uv;
 uniform vec3 eye;
 uniform mat3 rays;
 uniform float beam;
+uniform vec4 spark;
 out vec4 outColor;
 const vec2 disk[12]=vec2[](vec2(.25,.18),vec2(-.28,.27),vec2(.02,-.42),vec2(.49,-.27),vec2(-.58,-.13),vec2(.24,.62),vec2(.69,.22),vec2(-.54,.6),vec2(-.42,-.72),vec2(.42,-.78),vec2(-.97,.15),vec2(.06,.98));
 void main(){
@@ -22,6 +23,14 @@ void main(){
  }
  color=(color/13.*(1.-oc*.051)+bloom*.019)*exposure;
  color*=1.05-.87*dot(uv-.5,uv-.5);
+ if(spark.w>0.){
+  vec3 ray=normalize(rays*vec3(uv*2.-1.,1.));
+  vec3 to=spark.xyz-eye;
+  float depth=dot(ray,to);
+  float radius=length(to-ray*depth);
+  if(depth>0. && depth<a.a*1.15+.17)
+    color+=spark.w*vec3(1.,.56,.056)*(.75*exp(-radius*5.)+2.*exp(-radius*16.));
+ }
  if(beam<5.) {
   vec3 ray=rays*vec3(uv*2.-1.,1.);
   vec3 dir=normalize(vec3(sin(beam),-.086,cos(beam)));

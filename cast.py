@@ -63,22 +63,25 @@ def person(
         a["gap"] = 0.007 + 0.137 * speech
         a["width"] = 0.16 + 0.15 * speech
         a["smile"] *= 0.54
-    for u in (
-        2.41,
-        5.87,
-        10.22,
-        13.62,
-        18.6,
-        21.33,
-        26.07,
-        30.23,
-        34.32,
-        40.67,
-        47.62,
-        51.37,
-        55.95,
-        60.83,
-        63.3,
+    for u in a.get(
+        "blinks",
+        (
+            2.41,
+            5.87,
+            10.22,
+            13.62,
+            18.6,
+            21.33,
+            26.07,
+            30.23,
+            34.32,
+            40.67,
+            47.62,
+            51.37,
+            55.95,
+            60.83,
+            63.3,
+        ),
     ):
         a["eyes"] *= 1 - pulse(t, u, u + 0.065, u + 0.09, u + 0.165)
     adult = role != "kid"
@@ -120,6 +123,10 @@ def person(
     stride = 2.66 if run else 1.51
     swing = sin(2 * pi * f) if f else 0
     bob = (0.112 if run else 0.062) * sin(2 * pi * f) ** 2 if f else 0
+    gait = a.get("gait")
+    if gait:
+        bob, lean, sway, twist = gait.torso()
+        bob += a.get("dip", 0)
     y = 2.19 + bob - 0.19 * jump
     hip = y - 1.005
     for k in [-1, 1]:
@@ -131,8 +138,10 @@ def person(
         z = stride * (d / 2 - u + ease(v)) if f else k * 0.057
         z = lerp(z, k * 0.57, jump)
         height = lerp(height, 0.32 - 0.17 * k, jump)
+        if gait:
+            z, height, angle = gait.leg(k)
         ankle = V(0.236 * k, 0.162 + height, z)
-        foot = T(*ankle, 0.36 * sin(pi * v) if f else 0)
+        foot = T(*ankle, angle if gait else (0.36 * sin(pi * v) if f else 0))
         b(foot, (0, -0.083, 0.055), (0.38, 0.158, 0.57), "d4e3eb")
         b(foot, (0, 0.018, 0.032), (0.367, 0.17, 0.513), "243350")
         b(
@@ -158,6 +167,12 @@ def person(
         rig.bar(ankle, lerp(ankle, knee, 0.21), 0.36, "405074")
     lean = 0.20 if run else 0.055 if walk else 0
     body = T(0, y, lean, lean, 0.108 * swing) @ T(0.33, -0.48, 0)
+    if gait:
+        _, lean, sway, twist = gait.torso()
+        lean += a.get("bend", 0)
+        body = T(sway, y, lean, lean, twist + a.get("turn", 0), sway * 0.41) @ T(
+            0.33, -0.48, 0
+        )
     torso = Parent(s, root @ body, colors)
     if role == "mom":
         a["captain"] = True
@@ -189,10 +204,16 @@ def person(
                 k * swing * (0.72 if run else 0.45),
             )
         arm = lerp(arm, V(k * 0.846, y - 0.18, -k * 0.64), jump)
+        if gait:
+            arm += V(
+                sway,
+                0.11 + 0.072 * gait.weight,
+                lean + k * 0.41 * cos(gait.phase * pi - 0.16) * gait.weight,
+            )
         if carry:
             arm = V(k * 0.433, y - 0.625, 0.799)
         if reach is not None and k in reach:
-            arm = reach[k]
+            arm = lerp(arm, reach[k], a.get("reach_mix", 1))
         wrist = arm + V(0, 0.045, -0.065)
         D = wrist - A
         elbow = (A + wrist) * 0.5 + unit(V(k * 0.29, -0.78, -0.59)) * max(

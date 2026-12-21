@@ -204,6 +204,7 @@ out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=ve
         self.raw.use(0)
         self.post["focus"].value = focus
         self.post["exposure"].value = getattr(s, "exp", 1.0)
+        self.post["spark"].value = getattr(s, "spark", (0, 0, 0, 0))
         self.post["beam"].value = getattr(s, "beam", 100.0)
         self.post["eye"].value = tuple(eye)
         self.post["rays"].write(

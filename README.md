@@ -16,6 +16,44 @@ python check.py
 
 Look in rev/ for the four stills. The check samples all 30 Harbor shots and nine showcase frames and checks for blank or repeated images. Review motion separately.
 
+## 0.5 · The Lightkeeper
+
+Render a ten-second character study with two siblings and a firefly on a woodland footbridge. From the project root with the environment activated, run
+
+```sh
+python firefly.py 216
+python firefly.py
+python firefly_audio.py
+```
+
+The first command renders fourteen review stills in rev/. The second renders 480 unique timeline samples at 1080 × 1920 and 48 fps. The final command generates stereo sound and combines it with the video in rev/FrameForge-05.mp4. For a faster draft use `python firefly.py 540 24` for the middle step. The music and effects are synthesized locally. No voice model or captions are needed for this dialogue-free example.
+
+### Reuse the walk and woodland
+
+```python
+from grove import grove
+from profiles import CAST
+from motion import Walk
+from cast import person, V
+
+def approach(t):
+    s = grove(t, seed=21)
+    look = CAST["milo"]
+    gait = Walk(t, steps=6, period=.45, length=.8)
+    z = look.height * gait.travel
+    person(s, t, (0, 0, z), look=look, gait=gait, mood="Curious", blinks=(.8, 2.8))
+    s.spots.append((0, z, .55))
+    s.cam = (V(.5, 1.5, z+5.9), V(0, 1.8, z), 47)
+    return s
+```
+
+- Walk travels along local +Z to the specified stopping point. Scale travel by the profile height. When turning a straight walk, rotate the travel vector with the character. The gait assumes flat support. Slopes, turning in place and general obstacle avoidance still need authored contacts.
+- Use the curl and braid profiles or change width, depth (vertical face scale), spacing, eye_line and eye_size in a Look. The existing profiles retain their proportions. Pass bend, dip, turn and reach_mix to person with a gait for body acting and gradual hand targets.
+- grove.py caches seeded geometry. The -11 and -12 material values select plank and bark grain in paint.frag. Stage.spark accepts world XYZ and glow intensity for a single bright point. firefly.py shows one hand-relative landing and a timed swarm.
+- Run `python check.py` to sample the earlier scenes, test world-space foot drift and check the new shots. These checks cannot judge acting quality or every possible intersection.
+
+[Disney Look Development](https://www.disneyanimation.com/process/look-development/) informed the layered ground cover and surface treatment. [Disney Modeling](https://disneyanimation.com/process/modeling/) informed character proportions and costumes. [Animation Mentor's walk tutorial](https://www.animationmentor.com/blog/tutorial-animating-sneak-walk-cycle-with-personality/) informed the walk phases, timing offsets and asymmetric reactions.
+
 ## Harbor example
 
 The included timeline runs 66 seconds. It defaults to generated music and effects. To restore the original performance locally, copy dialogue.wav and words.json from your Harbor project before rendering. Use 24 kHz mono PCM16 audio and a JSON array of rows like `[1.2,1.6,"Hello","M"]` in seconds. Speaker codes M, B and G drive mouth motion for the mother, boy and guard. N is narration. Audio and captions are local inputs.

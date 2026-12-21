@@ -37,3 +37,25 @@ person(a, 0, (0, 0, 0), look=CAST["nova"])
 a.cam = shot(0, 0).cam
 assert r.frame(a) not in new
 print("9 showcase frames, animation samples and a cast/weather swap passed")
+
+from firefly import siblings, scene
+
+# Check positions in world coordinates during the planted intervals.
+anchors = {}
+drift = []
+for tick in range(193):
+    for i, look, gait, base in siblings(tick / 48):
+        for k in (-1, 1):
+            z, lift, angle = gait.leg(k)
+            assert lift >= 0
+            p = base[2] + look.height * z
+            if lift < 1e-9:
+                if (i, k) in anchors:
+                    drift.append(abs(anchors[i, k] - p))
+                anchors[i, k] = p
+            else:
+                anchors.pop((i, k), None)
+assert max(drift) < 1e-6
+print("Maximum planted foot drift", max(drift))
+assert len({r.frame(scene(t)) for t in (0, 2.4, 3.62, 5.61, 8.7, 9.81)}) == 6
+print("Forest scene checks passed")
