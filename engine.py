@@ -1,0 +1,214 @@
+"""Small instanced voxel film renderer. World is Y-up. Front is +Z."""
+
+import numpy as np, moderngl as gl
+from math import sin, cos, tan, pi
+from functools import lru_cache
+from PIL import Image
+
+V = lambda *a: np.array(a, dtype=float)
+I = np.eye(4)
+
+
+def unit(v):
+    return v / max(1e-8, np.linalg.norm(v))
+
+
+def T(x=0, y=0, z=0, rx=0, ry=0, rz=0):
+    a, b, c, d, e, f = cos(rx), sin(rx), cos(ry), sin(ry), cos(rz), sin(rz)
+    return np.array(
+        [
+            [e * c, e * d * b - f * a, e * d * a + f * b, x],
+            [f * c, f * d * b + e * a, f * d * a - e * b, y],
+            [-d, c * b, c * a, z],
+            [0.0, 0.0, 0.0, 1.0],
+        ]
+    )
+
+
+def pos(m):
+    return m[:3, 3]
+
+
+def view(p, q):
+    z = unit(p - q)
+    x = unit(np.cross(V(0, 1, 0), z))
+    y = np.cross(z, x)
+    m = I.copy()
+    m[:3, :3] = [x, y, z]
+    return m @ T(*-p)
+
+
+@lru_cache(None)
+def rgb(h):
+    return tuple((np.array(list(bytes.fromhex(h))) / 255) ** 2.2)
+
+
+def sat(x):
+    return max(0, min(1, x))
+
+
+def ease(x):
+    x = sat(x)
+    return x * x * (3 - 2 * x)
+
+
+def E(t, a, b):
+    return ease((t - a) / (b - a))
+
+
+def keys(t, *args):
+    for (a, x), (b, y) in zip(args, args[1:]):
+        if t < b:
+            return x + (y - x) * E(t, a, b)
+    return args[-1][1]
+
+
+def cube():
+    vs = []
+    for i in range(3):
+        for s in [-1, 1]:
+            n = np.roll(V(s, 0, 0), i)
+            a, b = np.roll(V(0, s, 0), i), np.roll(V(0, 0, 1), i)
+            for u, v in [(-1, -1), (1, -1), (1, 1), (-1, -1), (1, 1), (-1, 1)]:
+                vs.append([*(0.5 * (n + u * a + v * b)), *n])
+    return np.float32(vs)
+
+
+class Stage:
+    def __init__(self):
+        self.data = []
+        self.amb = 1.0
+        self.lights = []
+
+    def box(self, m, p, d, c, g=0):
+        w = m @ T(*p)
+        self.data.append([*w[:3, :].ravel(), *d, *rgb(c), g])
+        return w
+
+    def lamp(self, p, c, intensity):
+        self.lights.append([*p, *(np.array(rgb(c)) * intensity)])
+
+    def bar(self, a, b, w, c, h=None, g=0):
+        y = unit(b - a)
+        x = unit(np.cross(y, V(0, 0, 1) if abs(y[2]) < 0.96 else V(1, 0, 0)))
+        m = I.copy()
+        m[:3, :3] = np.array([x, y, np.cross(x, y)]).T
+        m[:3, 3] = (a + b) * 0.5
+        return self.box(m, (0, 0, 0), (w, np.linalg.norm(a - b) + 0.01, h or w), c, g)
+
+
+class Renderer:
+    def __init__(self, W, H):
+        self.W = W
+        self.H = H
+        try:
+            self.ctx = c = gl.create_standalone_context(backend="egl")
+        except Exception:
+            self.ctx = c = gl.create_standalone_context()
+        print(c.info["GL_RENDERER"], flush=True)
+        self.buf = c.buffer(reserve=8000000)
+        self.unit = c.buffer(cube().tobytes())
+
+        def make(f, shadow=False):
+            p = c.program(
+                vertex_shader=open("box.vert").read(), fragment_shader=open(f).read()
+            )
+            return p, c.vertex_array(
+                p,
+                [
+                    (self.unit, "3f 3f", "v", "n"),
+                    (self.buf, "4f 4f 4f 3f 4f /i", "a", "b", "d", "size", "paint"),
+                ],
+                skip_errors=True,
+            )
+
+        self.depth, self.dv = make("depth.frag")
+        self.paint, self.pv = make("paint.frag")
+        self.shadow = c.depth_texture((1024, 1024))
+        self.shadow.repeat_x = self.shadow.repeat_y = False
+        self.sf = c.framebuffer(depth_attachment=self.shadow)
+        self.raw = c.texture((W, H), 4, dtype="f2")
+        self.raw.repeat_x = self.raw.repeat_y = False
+        self.rf = c.framebuffer([self.raw], c.depth_renderbuffer((W, H)))
+        wh = (W // 3, H // 3)
+        self.ref = c.texture(wh, 4, dtype="f2")
+        self.ref.repeat_x = self.ref.repeat_y = False
+        self.mirror = c.framebuffer([self.ref], c.depth_renderbuffer(wh))
+        self.out = c.simple_framebuffer((W, H))
+        self.post = c.program(
+            vertex_shader="""#version 330
+out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2-1,0,1);}""",
+            fragment_shader=open("post.frag").read(),
+        )
+        self.quad = c.vertex_array(self.post, [])
+
+    def frame(self, s):
+        c = self.ctx
+        W, H = self.W, self.H
+        eye, target, fov = s.cam[:3]
+        focus = np.linalg.norm(eye - target) if len(s.cam) < 4 else s.cam[3]
+        f = 1 / tan(fov * pi / 360)
+        proj = np.array(
+            [[f * H / W, 0, 0, 0], [0, f, 0, 0], [0, 0, -1.002, -0.1001], [0, 0, -1, 0]]
+        )
+        vp = proj @ view(eye, target)
+        lvp = np.diag([0.31, 0.31, -0.066, 1]) @ view(V(-4, 7, 5), V(0, 1, 0))
+        dat = np.float32(s.data)
+        self.buf.write(dat.tobytes())
+        c.enable_only(gl.DEPTH_TEST | gl.CULL_FACE)
+        reflected = vp @ T(0, -3.66, 0) @ np.diag([1, -1, 1, 1])
+        for p, vao, fb, m in [
+            (self.depth, self.dv, self.sf, lvp),
+            (self.paint, self.pv, self.mirror, reflected),
+            (self.paint, self.pv, self.rf, vp),
+        ]:
+            if fb == self.mirror and not getattr(s, "ocean", False):
+                continue
+            c.front_face = "cw" if fb == self.mirror else "ccw"
+            fb.use()
+            fb.clear(0.018, 0.028, 0.07, 30)
+            p["vp"].write(np.float32(m.T).tobytes())
+            if p == self.paint:
+                self.shadow.use(0)
+                p["mirrorPass"].value = int(fb == self.mirror)
+                p["viewport"].value = (W, H)
+                p["waterImage"].value = 1
+                (self.ref if fb != self.mirror else self.raw).use(1)
+                p["boat"].value = getattr(s, "boat", (500.0, 500.0, 0.0, 0.0))
+                foam = np.zeros((12, 3), "f")
+                foam[:, :2] = -1000
+                for j, x in enumerate(getattr(s, "coast", [])[:12]):
+                    foam[j] = x
+                p["coast"].write(foam.tobytes())
+                p["lv"].write(np.float32(lvp.T).tobytes())
+                p["eye"].value = tuple(eye)
+                p["ambient"].value = s.amb
+                p["clock"].value = getattr(s, "t", 0)
+                p["dawn"].value = getattr(s, "day", 0)
+                spots = np.full((5, 3), -90, dtype="f")
+                for j, spot in enumerate(getattr(s, "spots", [])[:5]):
+                    spots[j] = spot
+                p["spots"].write(spots.tobytes())
+                lights = np.zeros((4, 6), "f")
+                if s.lights:
+                    lights[: len(s.lights)] = s.lights
+                for key, col in [("lp", lights[:, :3]), ("lc", lights[:, 3:])]:
+                    p[key].write(col.tobytes())
+            vao.render(instances=len(dat))
+        self.out.use()
+        c.disable(gl.DEPTH_TEST | gl.CULL_FACE)
+        self.raw.use(0)
+        self.post["focus"].value = focus
+        self.post["exposure"].value = getattr(s, "exp", 1.0)
+        self.post["beam"].value = getattr(s, "beam", 100.0)
+        self.post["eye"].value = tuple(eye)
+        self.post["rays"].write(
+            np.float32(
+                (
+                    np.linalg.inv(view(eye, target)[:3, :3])
+                    @ np.diag([W / (H * f), 1 / f, -1])
+                ).T
+            ).tobytes()
+        )
+        self.quad.render(vertices=3)
+        return self.out.read(components=3)
