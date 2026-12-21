@@ -99,14 +99,16 @@ Drafts retain timing at 270 × 480; final output is 1080 × 1920. Set project wi
 
 ## Using AI assistants
 
-Give your assistant this repository URL and your script or voice track. Ask it to read [AGENTS.md](AGENTS.md) and [ASSISTANTS.md](ASSISTANTS.md), research unfamiliar objects, build a shot plan, run preflight, inspect the actual previews and render the final MP4. A chat must have a compatible execution environment to render video.
+Give your assistant this repository URL and your script or voice track. Ask it to read [AGENTS.md](AGENTS.md) and [docs/ASSISTANTS.md](docs/ASSISTANTS.md), research unfamiliar objects, build a shot plan, run preflight, inspect the actual previews and render the final MP4. A chat must have a compatible execution environment to render video.
+
+[Documentation index](docs/README.md)
 
 | Guide | Purpose |
 | --- | --- |
-| [Assistant workflow](ASSISTANTS.md) | Setup, reusable prompt and efficient production |
-| [Production](PRODUCTION.md) | Manifest fields, editing, cache and captions |
-| [Direction](DIRECTION.md) | Staging, camera, continuity and shot review |
-| [Realism](REALISM.md) | Reference research, physical scale and motion checks |
+| [Assistant workflow](docs/ASSISTANTS.md) | Setup, reusable prompt and efficient production |
+| [Production](docs/PRODUCTION.md) | Manifest fields, editing, cache and captions |
+| [Direction](docs/DIRECTION.md) | Staging, camera, continuity and shot review |
+| [Realism](docs/REALISM.md) | Reference research, physical scale and motion checks |
 | [Migration](docs/MIGRATION.md) | Running existing projects after v0.11 |
 | [Development history](docs/HISTORY.md) | Previous releases and technical notes |
 

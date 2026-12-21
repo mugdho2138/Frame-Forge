@@ -4,19 +4,19 @@ FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines
 
 ## v0.10 · Metric scale, physics and faster review
 
-[Real-world reference workflow](../REALISM.md) adds a reusable clearance, grounding and prop-size contract per shot, plus measured gravity and buoyancy helpers. Run `python production.py story.json --preflight` before rendering. Review sheets are cached against the exact encoded movie and timeline. Final render settings are unchanged. Legacy productions can opt into physical contracts incrementally.
+[Real-world reference workflow](REALISM.md) adds a reusable clearance, grounding and prop-size contract per shot, plus measured gravity and buoyancy helpers. Run `python production.py story.json --preflight` before rendering. Review sheets are cached against the exact encoded movie and timeline. Final render settings are unchanged. Legacy productions can opt into physical contracts incrementally.
 
 ## v0.9 · Claude Code, Muse and other coding assistants
 
-[Start here](../ASSISTANTS.md) for setup, a reusable prompt, and a character animation test. Run `python production.py --doctor` to identify the renderer. Use `--review` for labeled frames from the actual movie. The runner caches static shadow depth and verified exports, tracks local imports and uses pipelined readback on hardware. Final resolution and encoding settings are unchanged.
+[Start here](ASSISTANTS.md) for setup, a reusable prompt, and a character animation test. Run `python production.py --doctor` to identify the renderer. Use `--review` for labeled frames from the actual movie. The runner caches static shadow depth and verified exports, tracks local imports and uses pipelined readback on hardware. Final resolution and encoding settings are unchanged.
 
 ## v0.8 · Reusable shots and rewind editing
 
-[Run the cloud or local example](../PRODUCTION.md) with `python production.py example.json --draft --output preview.mp4`. Save clean takes once, then change the edit, sound or outlined captions without rendering the scene again. This release also adds anchored glass fractures, shard motion, hand poses, driver and street details, plus reverse timing tests.
+[Run the cloud or local example](PRODUCTION.md) with `python production.py example.json --draft --output preview.mp4`. Save clean takes once, then change the edit, sound or outlined captions without rendering the scene again. This release also adds anchored glass fractures, shard motion, hand poses, driver and street details, plus reverse timing tests.
 
 ## v0.7 · Direction and continuity
 
-Use the [shot guide](../DIRECTION.md) to plan each beat and attach the [motion checks](../frameforge/cinema/direction.py) to new scenes. The [street set](../frameforge/environment/streets.py) adds a seeded city block, branching trees, parked cars and a delivery truck with a driver, rolling wheels and steering. Run `python -m unittest test_direction` to test the new checks.
+Use the [shot guide](DIRECTION.md) to plan each beat and attach the [motion checks](../frameforge/cinema/direction.py) to new scenes. The [street set](../frameforge/environment/streets.py) adds a seeded city block, branching trees, parked cars and a delivery truck with a driver, rolling wheels and steering. Run `python -m unittest test_direction` to test the new checks.
 
 ## The Lightkeeper · v0.6.1
 
