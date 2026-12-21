@@ -20,6 +20,7 @@ class Look:
     spacing: float = 0.282
     eye_line: float = 0
     eye_size: float = 1.0
+    face_model: str = "standard"
 
     def palette(self):
         return {
@@ -58,12 +59,13 @@ CAST = {
         "623932",
         "a83148",
         "d79946",
-        "62372e",
+        "aa6130",
         0.94,
         1.05,
         0.264,
         0.024,
         0.9,
+        face_model="iris",
     ),
     "emi": Look(
         "ribbon",

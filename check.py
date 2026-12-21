@@ -86,3 +86,18 @@ for sample_time in [0.42, 3.6, 5.95, 8.11]:
     del sample.fixed
     assert clipped == r.frame(sample), sample_time
 print("Culled and unculled forest samples match")
+
+# Iris alone opts into a closed, tapered mesh. Every edge should have two faces.
+from iris_face import sculpt
+from collections import Counter
+
+assert {name for name, look in CAST.items() if look.face_model == "iris"} == {"iris"}
+head = Stage()
+sculpt(head, I, CAST["iris"])
+edges = Counter()
+for row in head.data:
+    points = np.asarray(row[:12]).reshape(3, 4)[:, :3]
+    for j in range(3):
+        edges[tuple(sorted((tuple(points[j - 1]), tuple(points[j]))))] += 1
+assert edges and set(edges.values()) == {2}
+print("Iris face mesh is closed")

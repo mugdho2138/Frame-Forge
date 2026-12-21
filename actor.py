@@ -44,6 +44,14 @@ def boy(s, t, a):
     if look:
         m = m @ np.diag([look.width, look.depth, 1, 1])
     s.head = m
+    if look and look.face_model == "iris":
+        from profiles import hairdo
+        from iris_face import sculpt, face
+
+        sculpt(s, m, look)
+        hairdo(b, m, look, t)
+        face(b, m, a, look)
+        return
     b(m, (0, 0, 0), (1.21, 1.14, 1.1), skin2)
     if a.get("look"):
         from profiles import hairdo

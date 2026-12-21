@@ -16,7 +16,7 @@ python check.py
 
 Look in rev/ for the four stills. The check samples all 30 Harbor shots and nine showcase frames and checks for blank or repeated images. Review motion separately.
 
-## 0.6 · The Lightkeeper
+## 0.6.1 · The Lightkeeper
 
 Render a ten-second character study with two siblings and a firefly on a woodland footbridge. From the project root with the environment activated, run
 
@@ -26,7 +26,7 @@ python firefly.py
 python firefly_audio.py
 ```
 
-The first command renders fourteen review stills in rev/. The second renders 480 unique timeline samples at 1080 × 1920 and 48 fps. The final command generates stereo sound and combines it with the video in rev/FrameForge-06.mp4. For a faster draft use `python firefly.py 540 24` for the middle step. The music and effects are synthesized locally. No voice model or captions are needed for this dialogue-free example.
+The first command renders fourteen review stills in rev/. The second renders 480 unique timeline samples at 1080 × 1920 and 48 fps. The final command generates stereo sound and combines it with the video in rev/FrameForge-061.mp4. For a faster draft use `python firefly.py 540 24` for the middle step. The music and effects are synthesized locally. No voice model or captions are needed for this dialogue-free example.
 
 ### Reuse the walk and woodland
 
@@ -128,3 +128,7 @@ The Lightkeeper keeps the walking, gestures, expression timeline and soundtrack 
 - Iris uses layered bangs, a brass barrette and tapered interlocking braids. Their motion is procedural and does not include collision solving.
 - The woodland stores its fixed geometry in Stage.fixed. StaticSet computes conservative bounding boxes for boxes and triangles once and culls them separately for each camera and shadow view. Put moving props and actors in Stage.data as usual. The checks compare clipped and unclipped frames at four times.
 - Set Stage.film to 1 for the woodland lighting treatment, including directional backlight, light shafts and restrained saturation. The shafts approximate scattered light through a world-space mask. They do not trace individual leaves. The hair and leaf shading tags are -13 and -14. The other bundled sets use their original lighting.
+
+### 0.6.1 · Iris
+
+Only Iris uses the new facial model. Her profile selects `face_model="iris"` to use the sculpted jaw, animated eyelids, tapered eyebrows and compact smile in iris_face.py. The reaction timing in firefly.py lets her notice Milo before looking up. Other profiles retain the standard face. The clip uses the same camera path, walking, wardrobe, hair geometry, environment and audio as 0.6.

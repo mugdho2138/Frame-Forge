@@ -98,7 +98,8 @@ void main(){
   L*=.891+.173*fract(sin(dot(board,vec2(12.76,7.31)))*1374.);
  }
  if(abs(P.y)<.012)for(int i=0;i<5;i++){vec2 dif=(P.xz-spots[i].xy)*vec2(1.,1.48)/max(.005,spots[i].z);L*=1.-.83*exp(-dot(dif,dif));}
- if(extent.x<0.){
+ // The .001 skin material skips the terrain grain used by rock meshes.
+ if(extent.x<0. && abs(col.a-.001)>.0001){
    vec3 ci=floor(P*vec3(16.,28.,16.));
    L*=.917+.147*hash(ci.xz+ci.y);
    L*=.59+.41*smoothstep(-1.82,-1.25,P.y);

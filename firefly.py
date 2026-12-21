@@ -83,6 +83,10 @@ def scene(t):
             roll=0.027 * sin(t * 3)
             + sign * (-0.096 * easein + 0.14 * happy - 0.14 * up),
         )
+        if l.face_model == "iris":
+            from iris_face import react
+
+            react(a, t)
         person(
             s,
             t,
