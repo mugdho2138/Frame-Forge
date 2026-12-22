@@ -2,6 +2,11 @@
 
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
+
+## v0.16 · Fast motion tests
+
+See a new minute in minutes, not in half an hour: `python -m frameforge.pipeline.fast my_film:scene 0 60 --output test.mp4`. The renderer now skips slivers thinner than a fraction of a pixel, cuts large sets into cells, poses rigid characters faster and keeps its cloud texture on disk. A fine object such as a blade always keeps most of its surface. Several characters can share one skinned mesh and each keeps its own pose. New PIXEL material and block costume helpers.
+
 ## v0.15 · Block cinema, real props and flow
 
 [Block cinema](BLOCK_CINEMA.md) makes the block-world film look a permanent kit: block materials, natural trees, five light moods, wet-ground reflections, jointed people (`folk.py`) and period clothing (`wardrobe.py`). Hero props are built from real mechanisms and refused when they leave the real size range. Rain, drips, snow and petals use real fall speeds and stop under umbrellas. Carried objects have weight. `cinema/flow.py` adds continuous camera moves, focus pulls, cut checks and an open shutter that blurs people and props. The renderer gains oiled paper, light shafts, a grade, up to eight lamps, dissolves, a second shadow window, facades, skin, wood and steel. New renderer controls are off by default.

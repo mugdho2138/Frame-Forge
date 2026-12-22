@@ -185,6 +185,10 @@ void main(){
 #elif KIND==34
  // Oiled paper on ribs: long fibres, light carried through, a line where each rib is glued. extra: transmission, aux: 1 on a rib.
  {float f=vn(L.xz*vec2(210.,34.)),g=vn(L.zx*vec2(190.,41.)+7.),b=fbm(L.xz*7.);alb*=.80+.16*f+.14*g+.20*(b-.4);trans=M.z*(.72+.5*b);float w=max(fwidth(M.w),1e-4);alb*=1.-.34*smoothstep(.90-w,.96+w,M.w);F0=.045;wrap=.10;}
+#elif KIND==35
+ // Painted texels on a character part, square to the part itself. extra: contrast, aux: texels per metre.
+ {vec3 g=abs(cross(dFdx(L),dFdy(L)));bool ty=g.y>g.x&&g.y>g.z,tx=!ty&&g.x>g.z;vec2 u=ty?L.xz:tx?L.zy:L.xy;vec2 p=floor(u*M.w+.01);float fz=1.-smoothstep(.45,1.3,max(fwidth(u.x),fwidth(u.y))*M.w);
+  float r=h1(p+vec2(ty?17.:tx?41.:3.,floor(dot(C,vec3(97.,53.,31.))*8.))),q=h1(floor(p*.5)+9.);alb*=1.+M.z*((r-.5)*.75+(q-.5)*.55)*fz;F0=.03;wrap=.20;sheen=.18;}
 #endif
  float nl=dot(n,sun),sh=1.;
 #if KIND==34

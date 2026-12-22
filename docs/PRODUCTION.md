@@ -26,3 +26,7 @@ For an existing collection of clean files, use python -m frameforge.editor.edito
 ## Reusable details
 
 Use crystal.fracture with the glass transform, the same radius and seed throughout. Increase level as damage accumulates. Use crystal.slivers with elapsed seconds from impact and a floor height. For a grasp, animate the open_hand mapping on the actor with side keys -1 and 1. In streets.city, set signal to 0 for red, 1 for amber or 2 for green. Check the signal against the vehicle's path.
+
+## Fast motion test
+
+`python -m frameforge.pipeline.fast module:function START END --output test.mp4` draws a film function on every processor core at 480x270 and 10 fps. Use it to judge movement, camera and timing before any full render. Add `--audio mix.wav` for sound, and `--full` for final picture quality. `FRAMEFORGE_DRAFT=1` turns on the same draft picture for any other script. Always make the final render without it.

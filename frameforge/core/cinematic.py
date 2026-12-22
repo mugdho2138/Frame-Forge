@@ -26,12 +26,31 @@ class Mesh:
         self.rows = np.asarray(rows, "f4")
         self.tris = np.asarray(tris, "i4")
         self.skin = skin
+        self.rigid = None
+        if skin and len(self.rows) and self.rows[:, 17:21].max(1).min() > 0.999:
+            # Every point follows exactly one bone: keep points of a bone together, so posing is a few block products.
+            b = self.rows[np.arange(len(self.rows)), 13 + self.rows[:, 17:21].argmax(1)].astype(int)
+            o = np.argsort(b, kind="stable")
+            back = np.empty(len(o), "i4"); back[o] = np.arange(len(o), dtype="i4")
+            self.rows, self.tris, b = self.rows[o], back[self.tris], b[o]
+            u, a = np.unique(b, return_index=True)
+            self.rigid = list(zip(u.tolist(), a.tolist(), [*a[1:].tolist(), len(b)]))
         lo, hi = self.rows[:, :3].min(0), self.rows[:, :3].max(0)
         # Group triangles by material so each group runs its own compact shader.
         kd = np.rint(self.rows[self.tris[:, 0], 10]).astype(int)
-        o = np.argsort(kd, kind="stable")
-        self.tris, kd = self.tris[o], kd[o]
+        # Inside a group the widest triangles come first, so a prefix of the buffer is a level of detail.
+        q = self.rows[self.tris][:, :, :3]
+        e = np.stack([q[:, 1] - q[:, 0], q[:, 2] - q[:, 1], q[:, 0] - q[:, 2]], 1)
+        wide = np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1) / np.maximum(1e-9, np.linalg.norm(e, axis=2).max(1))
+        o = np.lexsort((-wide, kd))
+        self.tris, kd, wide = self.tris[o], kd[o], wide[o]
         self.ranges = {int(k): (int(np.searchsorted(kd, k)), int((kd == k).sum())) for k in np.unique(kd)}
+        self.thin = {k: -wide[a : a + n] for k, (a, n) in self.ranges.items()}
+        # Finely tessellated things (a blade, a face, a rope) are made only of thin triangles. A material group
+        # therefore always keeps most of its surface, however far away it is.
+        area = 0.5 * np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)[o]
+        self.cover = {k: np.cumsum(area[a : a + n]) / max(1e-12, area[a : a + n].sum()) for k, (a, n) in self.ranges.items()}
+        self.cells = None
         if skin:
             r = self.rows
             comb = np.array([0, -0.55, -0.8], "f4")
@@ -41,6 +60,18 @@ class Mesh:
         self.c, self.r = (lo + hi) / 2, float(np.linalg.norm(hi - lo) / 2)
         Mesh.count += 1
         self.id = Mesh.count
+
+    def upto(self, kind, width, keep=0.995):
+        """How many leading triangles to draw: all that are at least this wide (metres), and never less than keep of the surface."""
+        n = int(np.searchsorted(self.thin[kind], -width, "right"))
+        return max(n, min(len(self.thin[kind]), int(np.searchsorted(self.cover[kind], keep)) + 1))
+
+    def parts(self):
+        """Large still meshes are cut into cells once, so each lens and shadow window only pays for what it covers."""
+        if self.cells is None:
+            q = split(self, max(2.0, self.r / 6)) if not self.skin and len(self.tris) > 8000 and self.r > 2.5 else [self]
+            self.cells = q, np.array([x.c for x in q]), np.array([x.r for x in q])
+        return self.cells
 
 
 # horizon, zenith, sun glow, low haze, ambient from above, ambient from below
@@ -55,8 +86,10 @@ class Part:
     def __init__(self, va, first, count):
         self.va, self.first, self.count = va, first, count
 
-    def render(self):
-        self.va.render(vertices=self.count, first=self.first)
+    def render(self, n=None):
+        n = self.count if n is None else min(self.count, 3 * n)
+        if n:
+            self.va.render(vertices=n, first=self.first)
 
 
 class Film(Stage):
@@ -105,6 +138,27 @@ class Film(Stage):
     def draw(self, mesh, m=None, bones=None, tint=(1, 1, 1), shells=0, blow=(0, 0, 0), shadow=True, glass=False, fade=0.0):
         if fade < 0.999:
             self.items.append((mesh, np.eye(4) if m is None else m, bones, tint, shells, blow, shadow, glass, fade))
+
+
+def cloud_noise():
+    """The cloud texture takes seconds to build and never changes, so it is kept on disk between runs."""
+    root = Path(os.environ.get("FRAMEFORGE_CACHE", Path.home() / ".cache" / "frameforge"))
+    f = root / "noise3-64-v1.npy"
+    try:
+        a = np.load(f, allow_pickle=False)
+        if a.shape == (64, 64, 64, 4) and a.dtype == np.uint8:
+            return a
+    except (OSError, ValueError):
+        pass
+    a = noise3()
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        tmp = root / f"noise3-{os.getpid()}.npy"
+        np.save(tmp, a)
+        os.replace(tmp, f)
+    except OSError:
+        pass
+    return a
 
 
 def noise3(n=64):
@@ -192,7 +246,16 @@ def rounded_cube():
 
 class Cinematic:
     def __init__(self, ctx, W, H, quality=None):
-        """quality scales internal shading (0.5 to 1). The grade and output stay at native size."""
+        """quality scales internal shading (0.5 to 1). The grade and output stay at native size.
+
+        FRAMEFORGE_DRAFT=1 is the fast look at motion: smaller shadow maps, no edge multisampling and coarser
+        level of detail. Camera, acting, light and timing are the same as in the final picture.
+        """
+        self.draft = os.environ.get("FRAMEFORGE_DRAFT", "0") not in ("", "0")
+        # Triangles thinner than this many pixels / shadow texels are skipped.
+        self.lod, self.lod_shadow = (0.8, 1.2) if self.draft else (0.08, 0.25)
+        self.keep = 0.93 if self.draft else 0.995
+        self.SM = 1024 if self.draft else 2048
         q = float(quality or os.environ.get("FRAMEFORGE_QUALITY", 0) or 1)
         if not 0.5 <= q <= 1:
             raise ValueError("quality must be 0.5 to 1")
@@ -224,18 +287,19 @@ class Cinematic:
             fragment_shader=com + (SH / "cine_sky.frag").read_text(),
         )
         self.skyv = c.vertex_array(self.skyp, [])
-        self.nz = c.texture3d((64, 64, 64), 4, noise3().tobytes())
+        self.nz = c.texture3d((64, 64, 64), 4, cloud_noise().tobytes())
         self.nz.build_mipmaps()
         self.nz.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
-        self.sm = c.depth_texture((2048, 2048))
+        self.sm = c.depth_texture((self.SM, self.SM))
         self.sm.repeat_x = self.sm.repeat_y = False
         self.sf = c.framebuffer([], self.sm)
-        self.sm2 = c.depth_texture((2048, 2048))
+        self.sm2 = c.depth_texture((self.SM, self.SM))
         self.sm2.repeat_x = self.sm2.repeat_y = False
         self.sf2 = c.framebuffer([], self.sm2)
         self.atl = c.texture((1, 1), 3, b"\xff\xff\xff")
         self.atl_id = None
-        self.ms = c.framebuffer([c.renderbuffer((W, H), 4, samples=4, dtype="f2")], c.depth_renderbuffer((W, H), samples=4))
+        n = int(os.environ.get("FRAMEFORGE_SAMPLES", 0 if self.draft else 4))
+        self.ms = c.framebuffer([c.renderbuffer((W, H), 4, samples=n, dtype="f2")], c.depth_renderbuffer((W, H), samples=n))
 
         def tex(k, n=4):
             t = c.texture((max(1, W // k), max(1, H // k)), n, dtype="f2")
@@ -270,17 +334,20 @@ class Cinematic:
                 self.put(self.p[key][1], **self.common[1])
         return self.p[key]
 
-    def vao(self, mesh, key, shadow):
-        k = (mesh.id, key, shadow)
+    def vao(self, mesh, key, shadow, who=0):
+        """who numbers the characters of one frame that share a skinned mesh: each keeps its own pose."""
+        k = (mesh.id, key, shadow, who)
         if k not in self.gpu:
             if mesh.id not in self.gpu:
                 if mesh.skin:
-                    self.gpu[mesh.id] = self.c.buffer(reserve=len(mesh.rows) * 36, dynamic=True), self.c.buffer(mesh.tris.tobytes()), self.c.buffer(mesh.fixed.tobytes())
+                    self.gpu[mesh.id] = None, self.c.buffer(mesh.tris.tobytes()), self.c.buffer(mesh.fixed.tobytes())
                 else:
                     self.gpu[mesh.id] = self.c.buffer(mesh.rows.tobytes()), self.c.buffer(mesh.tris.tobytes())
             vb, ib = self.gpu[mesh.id][:2]
             if mesh.skin:
-                buf = [(vb, "3f 3f 3f", "v", "n", "o"), (self.gpu[mesh.id][2], "3f 4f 3f", "c", "m", "bind")]
+                if (mesh.id, who) not in self.gpu:
+                    self.gpu[mesh.id, who] = self.c.buffer(reserve=len(mesh.rows) * 36, dynamic=True)
+                buf = [(self.gpu[mesh.id, who], "3f 3f 3f", "v", "n", "o"), (self.gpu[mesh.id][2], "3f 4f 3f", "c", "m", "bind")]
             else:
                 buf = [(vb, "3f 3f 3f 4f", "v", "n", "c", "m")]
             first, count = mesh.ranges[key[1]] if key[1] in mesh.ranges else (0, len(mesh.tris))
@@ -288,18 +355,25 @@ class Cinematic:
             self.gpu[k] = Part(va, first * 3, count * 3)
         return self.gpu[k]
 
-    def skin(self, mesh, bones):
-        """One linear-blend pass per frame, shared by shadow, coat base and every fur layer."""
-        self.vao(mesh, ("skin", 0), 1)
+    def skin(self, mesh, bones, who=0):
+        """One linear-blend pass per character and frame, shared by shadow, coat base and every fur layer."""
+        self.vao(mesh, ("skin", next(iter(mesh.ranges))), 1, who)
         B = np.asarray(bones, "f4")
-        M = np.einsum("nk,nkij->nij", mesh.bw, B[mesh.bi][:, :, :3], optimize=True)
         r = mesh.rows
         out = np.empty((len(r), 9), "f4")
-        R = M[:, :, :3]
-        out[:, :3] = np.einsum("nij,nj->ni", R, r[:, :3]) + M[:, :, 3]
-        out[:, 3:6] = np.einsum("nij,nj->ni", R, r[:, 3:6])
-        out[:, 6:9] = np.einsum("nij,nj->ni", R, mesh.comb)
-        self.gpu[mesh.id][0].write(out.tobytes())
+        if mesh.rigid:
+            for b, i, j in mesh.rigid:
+                R = B[b, :3, :3].T
+                out[i:j, :3] = r[i:j, :3] @ R + B[b, :3, 3]
+                out[i:j, 3:6] = r[i:j, 3:6] @ R
+                out[i:j, 6:9] = mesh.comb[i:j] @ R
+        else:
+            M = np.einsum("nk,nkij->nij", mesh.bw, B[mesh.bi][:, :, :3], optimize=True)
+            R = M[:, :, :3]
+            out[:, :3] = np.einsum("nij,nj->ni", R, r[:, :3]) + M[:, :, 3]
+            out[:, 3:6] = np.einsum("nij,nj->ni", R, r[:, 3:6])
+            out[:, 6:9] = np.einsum("nij,nj->ni", R, mesh.comb)
+        self.gpu[mesh.id, who].write(out.tobytes())
 
     @staticmethod
     def put(p, **kw):
@@ -337,7 +411,7 @@ class Cinematic:
         def sun_view(sc, sr, D):
             lv = view(sc + s.sun * D, sc)
             # Snap the light window to whole texels: no crawling shadow edges.
-            tx = 2 * sr / 2048
+            tx = 2 * sr / self.SM
             for i in (0, 1):
                 lv[i, 3] = round(lv[i, 3] / tx) * tx
             return np.diag([1 / sr, 1 / sr, -1 / (1.5 * D), 1]) @ T(0, 0, D) @ lv
@@ -378,57 +452,82 @@ class Cinematic:
             self.box.write(rows.tobytes())
         planes = [(vp[3] + k * vp[i]) for i in (0, 1) for k in (1, -1)] + [vp[3] + vp[2]]
 
-        def seen(mesh, m):
-            ctr = m[:3, :3] @ mesh.c + m[:3, 3]
-            r = mesh.r * np.linalg.norm(m[:3, 0])
-            off, off2 = ctr - sc, ctr - sc2
-            if s.sun_range > 60:  # long light column: measure across the sun axis
-                off, off2 = off - s.sun * (off @ s.sun), off2 - s.sun * (off2 @ s.sun)
-            return all(p[:3] @ ctr + p[3] > -r * np.linalg.norm(p[:3]) for p in planes), np.linalg.norm(off) - r, ctr, np.linalg.norm(off2) - r, r
-
-        info = [seen(i[0], i[1]) for i in s.items]
+        # Cut large still meshes into cells, then test every piece against the lens and both shadow windows at once.
+        items, ctr, rad, who, crowd = [], [], [], [], {}
         for it in s.items:
-            if it[0].skin:
-                self.skin(it[0], it[2])
+            mesh, m = it[0], it[1]
+            k = np.linalg.norm(m[:3, :3], axis=0).max()
+            q, cc, cr = mesh.parts() if not (it[4] or it[7] or it[8]) else ([mesh], mesh.c[None], np.array([mesh.r]))
+            items += [(x, *it[1:]) for x in q] if len(q) > 1 else [it]
+            n = crowd.get(mesh.id, 0) if mesh.skin else 0
+            crowd[mesh.id] = n + 1
+            who += [n] * len(q)
+            ctr.append(cc @ m[:3, :3].T + m[:3, 3])
+            rad.append(np.stack([cr * k, np.full(len(cr), k)], 1))
+        if items:
+            ctr, rad = np.concatenate(ctr), np.concatenate(rad)
+            def off(q):
+                d = ctr - q
+                if s.sun_range > 60:  # long light column: measure across the sun axis
+                    d = d - (d @ s.sun)[:, None] * s.sun
+                return np.linalg.norm(d, axis=1) - rad[:, 0]
+            vis = np.all([ctr @ p[:3] + p[3] > -rad[:, 0] * np.linalg.norm(p[:3]) for p in planes], 0)
+            o1, o2, away = off(sc), off(sc2), np.linalg.norm(ctr - eye, axis=1)
+            info = list(zip(vis.tolist(), o1.tolist(), ctr, o2.tolist(), rad[:, 0].tolist()))
+            # Width in metres (model units) of one skipped sliver, at the nearest point of each piece.
+            lod = (self.lod * 2 / (f * H) * np.maximum(near, away - rad[:, 0]) / rad[:, 1]).tolist()
+        else:
+            info, away, lod = [], np.zeros(0), []
+        casts = lambda it, inf, R, col_: it[6] and not it[7] and it[8] <= 0.5 and inf[col_] <= R * 1.5 and not (col_ == 3 and inf[4] < R * 0.004)
+        for it, inf, n in zip(items, info, who):
+            if it[0].skin and (inf[0] or casts(it, inf, sr, 1) or (sr2 and casts(it, inf, sr2, 3))):
+                self.skin(it[0], it[2], n)
         c.enable_only(gl.DEPTH_TEST)
         for fb, tx_, R, col_ in [(self.sf, self.sm, sr, 1)] + ([(self.sf2, self.sm2, sr2, 3)] if sr2 else []):
             fb.use()
             fb.clear(depth=1.0)
-            for it, inf in zip(s.items, info):
-                mesh, m, bones, tint, shells, blow, shadow, glass, fade = it
-                if not shadow or glass or fade > 0.5 or inf[col_] > R * 1.5 or (col_ == 3 and inf[4] < R * 0.004):
+            for j, (it, inf) in enumerate(zip(items, info)):
+                mesh, m = it[:2]
+                if not casts(it, inf, R, col_):
                     continue
+                w_ = self.lod_shadow * 2 * R / self.SM / rad[j, 1]
                 for kind in mesh.ranges:
                     key = ("skin" if mesh.skin else "mesh", kind)
+                    n = mesh.upto(kind, w_, self.keep)
+                    if not n:
+                        continue
                     pr = self.program(key)[1]
                     put(pr, model=m, vp=lvp if col_ == 1 else lvp2)
-                    self.vao(mesh, key, 1).render()
+                    self.vao(mesh, key, 1, who[j]).render(n)
             if len(rows) and col_ == 1:
                 put(self.p["box"][1], vp=lvp)
                 self.boxv[1].render(instances=len(rows))
             tx_.compare_func = "<="
         self.ms.use()
         self.ms.clear(0, 0, 0, FAR, depth=1.0)
-        order = sorted(range(len(info)), key=lambda i: np.linalg.norm(info[i][2] - eye))
+        order = np.argsort(away, kind="stable").tolist()
         for i in order:
-            mesh, m, bones, tint, shells, blow, shadow, glass, fade = s.items[i]
+            mesh, m, bones, tint, shells, blow, shadow, glass, fade = items[i]
             if glass or fade > 0 or not info[i][0]:
                 continue
             for kind in mesh.ranges:
                 key = ("fur" if shells else "skin" if mesh.skin else "mesh", kind)
+                n = None if shells else mesh.upto(kind, lod[i], self.keep)
+                if n == 0:
+                    continue
                 p = self.program(key)[0]
                 put(p, model=m, tint=tint, blow=blow)
-                va = self.vao(mesh, key, 0)
+                va = self.vao(mesh, key, 0, who[i])
                 if shells:
                     # Strand layers follow on-screen coat depth. Outermost first: hidden layers fail the depth test early.
                     px = 0.03 * f * H / 2 / max(0.3, np.linalg.norm(info[i][2] - eye) - 0.3)
-                    n = int(np.clip(round(px * 0.40), 5, shells))
+                    layers = int(np.clip(round(px * 0.40), 5, shells))
                     c.enable(gl.CULL_FACE)
-                    for k in range(n, 0, -1):
-                        put(p, shell=k / n)
+                    for k in range(layers, 0, -1):
+                        put(p, shell=k / layers)
                         va.render()
                 put(p, shell=0.0)
-                va.render()
+                va.render(n)
                 if shells:
                     c.disable(gl.CULL_FACE)
         if len(rows):
@@ -438,15 +537,15 @@ class Cinematic:
         c.depth_func = "<="
         self.skyv.render(vertices=3)
         c.depth_func = "<"
-        soft = [i for i in order[::-1] if s.items[i][8] > 0 and not s.items[i][7] and info[i][0]]
+        soft = [i for i in order[::-1] if items[i][8] > 0 and not items[i][7] and info[i][0]]
         if soft:  # dissolving objects: depth first, then one clean blended layer
             def each(**kw):
                 for i in soft:
-                    mesh, m, bones, tint, *_, fade = s.items[i]
+                    mesh, m, bones, tint, *_, fade = items[i]
                     for kind in mesh.ranges:
                         key = ("skin" if mesh.skin else "mesh", kind)
                         put(self.program(key)[0], model=m, tint=tint, fade=kw.get("fade", fade))
-                        self.vao(mesh, key, 0).render()
+                        self.vao(mesh, key, 0, who[i]).render()
                         put(self.program(key)[0], fade=0.0)
             self.ms.color_mask = False, False, False, False
             self.ms.use()
@@ -460,22 +559,22 @@ class Cinematic:
             c.disable(gl.BLEND)
             self.ms.color_mask = False, False, False, True
             self.ms.use()
-            soft = [i for i in soft if s.items[i][8] < 0.5]
+            soft = [i for i in soft if items[i][8] < 0.5]
             each(fade=0.0)
             self.ms.color_mask = True, True, True, True
             self.ms.use()
             c.depth_func = "<"
-        if any(i[7] for i in s.items):
+        if any(i[7] for i in items):
             c.enable(gl.BLEND)
             c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE
             self.ms.depth_mask = False
             for i in order[::-1]:
-                mesh, m, bones, tint, *_, glass, fade = s.items[i]
+                mesh, m, bones, tint, *_, glass, fade = items[i]
                 if glass and info[i][0]:
                     for kind in mesh.ranges:
                         key = ("mesh", kind)
                         put(self.program(key)[0], model=m, tint=tint, fade=fade)
-                        self.vao(mesh, key, 0).render()
+                        self.vao(mesh, key, 0, who[i]).render()
                         put(self.program(key)[0], fade=0.0)
             self.ms.depth_mask = True
             c.disable(gl.BLEND)
