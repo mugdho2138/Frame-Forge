@@ -23,6 +23,12 @@ E_ = dict(
  weak=dict(brow=(1, 0, -1, -1), top=1, mouth='part'))
 MO = dict(line=['nnnnnn'], flat=['nnnnnn'], part=['dddd'], shake=['.dddd.', '.dddd.'], grit=['.nnnnnn.', 'n......n'], hurt=['..nnnnn', 'nn.....'], scream=['.dddd.', '.dddd.'], wail=['.nnnn.', 'n....n'])
 def feel(n, mood, look=(0, 0), blood=(), tears=0, sweat=0, dirt=0, cold=0, shut=0, bruise=0):
+    # Pose and breathing change each frame. Reuse only identical face geometry.
+    return _face_mesh(n, mood, tuple(look), tuple(map(tuple, blood)), tears, sweat, dirt, cold, shut, bruise)
+
+
+@lru_cache(maxsize=128)
+def _face_mesh(n, mood, look, blood, tears, sweat, dirt, cold, shut, bruise):
     """Square pixels that sit on the engine face. blood: list of (column, row, length) in half pixels, column from the middle."""
     tr, e = traits(n), {**dict(up=0, dn=0, top=0, low=0, small=0), **E_[mood]}; b = Build(); h = PX/2; s = tr['s']; K_ = dict(bevel=0); rows = 2*PX + (.012 if tr['soft'] > .3 else 0); z0 = .2135
     def px(i, j, c, w=1, t=1, z=z0, kind=PIXEL, **k): b.box(V((i + w/2)*h, .2255 + (j + t/2)*h, z), V(w*h, t*h, .0045), c, kind=kind, **{**(dict(extra=.16, aux=1/PX, rough=.8) if kind == PIXEL else {}), **K_, **k})

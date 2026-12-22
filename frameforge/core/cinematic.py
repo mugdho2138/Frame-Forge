@@ -5,6 +5,7 @@ contact occlusion, volumetric clouds and lens blur. Voxel characters drawn with 
 share the same light. World units are metres. Older stages never enter this path.
 """
 import numpy as np, moderngl as gl, os
+import weakref
 from math import tan, pi
 from pathlib import Path
 from functools import lru_cache
@@ -81,8 +82,10 @@ class Mesh:
         """Large still meshes are cut into cells once, so each lens and shadow window only pays for what it covers."""
         if self.cells is None:
             q = split(self, max(2.0, self.r / 6)) if not self.skin and len(self.tris) > 8000 and self.r > 2.5 else [self]
-            self.cells = q, np.array([x.c for x in q]), np.array([x.r for x in q])
-        return self.cells
+            # An unsplit mesh must not keep itself and its GPU buffers alive.
+            self.cells = (None if q[0] is self else q), np.array([x.c for x in q]), np.array([x.r for x in q])
+        q, centers, radii = self.cells
+        return (q if q is not None else [self]), centers, radii
 
 
 # horizon, zenith, sun glow, low haze, ambient from above, ambient from below
@@ -335,6 +338,12 @@ class Cinematic:
         self.b1, self.b1f = tex(4)
         self.out = c.simple_framebuffer((self.OW, self.OH))
         self.gpu = {}
+        self._owners = {}
+        self._expired = []
+        self._pose = None
+        self._gpu_pose = os.getenv("FRAMEFORGE_GPU_POSE", "1") != "0" and not any(
+            x in c.info["GL_RENDERER"].lower() for x in ("llvmpipe", "softpipe", "swiftshader", "swrast")
+        )
         cv, cf = rounded_cube()
         self.cube = c.buffer(cv.tobytes()), c.buffer(cf.tobytes())
         self.box = c.buffer(reserve=19 * 4 * 6000)
@@ -352,11 +361,55 @@ class Cinematic:
                 self.put(self.p[key][1], **self.common[1])
         return self.p[key]
 
+    def _collect(self):
+        # Weak references only enqueue IDs. GL deletion must run on the render thread.
+        if not self._expired:
+            return
+        dead = {self._expired.pop() for _ in range(len(self._expired))}
+        for mid in dead:
+            self._owners.pop(mid, None)
+        for key in list(self.gpu):
+            if (key[0] if isinstance(key, tuple) else key) in dead:
+                obj = self.gpu.pop(key)
+                for resource in obj if isinstance(obj, tuple) else (obj,):
+                    if resource is not None:
+                        (resource.va if isinstance(resource, Part) else resource).release()
+
+    def _pose_rigid(self, mesh, bones, who):
+        # Transform each vertex once. Reuse the result in both sun maps, colour and fur.
+        if self._pose is None:
+            self._pose = self.c.program(vertex_shader="""#version 330
+in vec3 pos, normal, curl;
+in float joint;
+uniform mat4 bones[64];
+out vec3 point, norm, strand;
+void main() {
+    mat4 m = bones[int(joint)];
+    point = (m * vec4(pos, 1.)).xyz;
+    norm = mat3(m) * normal;
+    strand = mat3(m) * curl;
+}
+""", varyings=["point", "norm", "strand"])
+            self._palette = np.zeros((64, 4, 4), "f4")
+        key = (mesh.id, "pose")
+        if key not in self.gpu:
+            rows = np.empty((len(mesh.rows), 10), "f4")
+            rows[:, :6], rows[:, 6:9] = mesh.rows[:, :6], mesh.comb
+            for b, i, j in mesh.rigid:
+                rows[i:j, 9] = b
+            buf = self.c.buffer(rows)
+            va = self.c.vertex_array(self._pose, [(buf, "3f 3f 3f 1f", "pos", "normal", "curl", "joint")])
+            self.gpu[key] = va, buf
+        self._palette[:len(bones)] = bones.transpose(0, 2, 1)
+        self._pose["bones"].write(self._palette)
+        self.gpu[key][0].transform(self.gpu[mesh.id, who], mode=gl.POINTS, vertices=len(mesh.rows))
+
     def vao(self, mesh, key, shadow, who=0):
         """who numbers the characters of one frame that share a skinned mesh: each keeps its own pose."""
         k = (mesh.id, key, shadow, who)
         if k not in self.gpu:
             if mesh.id not in self.gpu:
+                self._owners[mesh.id] = weakref.ref(mesh, lambda _, mid=mesh.id, queue=self._expired: queue.append(mid))
                 if mesh.skin:
                     self.gpu[mesh.id] = None, self.c.buffer(mesh.tris.tobytes()), self.c.buffer(mesh.fixed.tobytes())
                 else:
@@ -377,6 +430,9 @@ class Cinematic:
         """One linear-blend pass per character and frame, shared by shadow, coat base and every fur layer."""
         self.vao(mesh, ("skin", next(iter(mesh.ranges))), 1, who)
         B = np.asarray(bones, "f4")
+        if (self._gpu_pose and mesh.rigid and B.shape[1:] == (4, 4)
+                and 0 <= mesh.rigid[0][0] and mesh.rigid[-1][0] < len(B) <= 64):
+            return self._pose_rigid(mesh, B, who)
         r = mesh.rows
         out = np.empty((len(r), 9), "f4")
         if mesh.rigid:
@@ -391,7 +447,7 @@ class Cinematic:
             out[:, :3] = np.einsum("nij,nj->ni", R, r[:, :3]) + M[:, :, 3]
             out[:, 3:6] = np.einsum("nij,nj->ni", R, r[:, 3:6])
             out[:, 6:9] = np.einsum("nij,nj->ni", R, mesh.comb)
-        self.gpu[mesh.id, who].write(out.tobytes())
+        self.gpu[mesh.id, who].write(out)
 
     @staticmethod
     def put(p, **kw):
@@ -413,6 +469,7 @@ class Cinematic:
                 return out
             target.write(out)
             return
+        self._collect()
         c, W, H, put = self.c, self.W, self.H, self.put
         eye, tgt, fov = s.cam[:3]
         focus = s.cam[3] if len(s.cam) > 3 else np.linalg.norm(eye - tgt)
@@ -498,6 +555,7 @@ class Cinematic:
         def casts(it, inf, column):
             return it[6] and not it[7] and it[8] <= 0.5 and inf[column]
 
+        self.sf.use()  # Transform feedback needs a complete framebuffer on headless GL.
         for it, inf, n in zip(items, info, who):
             if it[0].skin and (inf[0] or casts(it, inf, 1) or casts(it, inf, 2)):
                 self.skin(it[0], it[2], n)
@@ -505,19 +563,31 @@ class Cinematic:
         for fb, tx_, R, col_ in [(self.sf, self.sm, sr, 1)] + ([(self.sf2, self.sm2, sr2, 2)] if sr2 else []):
             fb.use()
             fb.clear(depth=1.0)
+            configured = set()
             for j, (it, inf) in enumerate(zip(items, info)):
                 mesh, m = it[:2]
                 if not casts(it, inf, col_):
                     continue
                 w_ = self.lod_shadow * 2 * R / self.SM / rad[j, 1]
-                for kind in mesh.ranges:
-                    key = ("skin" if mesh.skin else "mesh", kind)
+                # Depth uses identical vertex math for all materials except wind (KIND 1).
+                # Merge contiguous prefixes only. Never draw a gap left by the LOD cutoff.
+                runs = []
+                for kind, (first, _) in mesh.ranges.items():
                     n = mesh.upto(kind, w_, self.keep)
                     if not n:
                         continue
+                    if runs and kind != 1 and runs[-1][0] != 1 and runs[-1][1] + runs[-1][2] == first:
+                        runs[-1][2] += n
+                    else:
+                        runs.append([kind, first, n])
+                for kind, first, n in runs:
+                    key = ("skin" if mesh.skin else "mesh", kind)
                     pr = self.program(key)[1]
-                    put(pr, model=m, vp=lvp if col_ == 1 else lvp2)
-                    self.vao(mesh, key, 1, who[j]).render(n)
+                    if key not in configured:
+                        put(pr, vp=lvp if col_ == 1 else lvp2)
+                        configured.add(key)
+                    pr["model"].write(np.asarray(m.T, "f4").tobytes())
+                    self.vao(mesh, key, 1, who[j]).va.render(vertices=3 * n, first=3 * first)
             if len(rows) and col_ == 1:
                 put(self.p["box"][1], vp=lvp)
                 self.boxv[1].render(instances=len(rows))

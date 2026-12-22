@@ -37,6 +37,14 @@ mkdir -p out && python sound.py   # the sound mix, in out/sound.wav
 
 The name intros use the font Noto Serif CJK Bold. New temporary voices (`voices.py`) need `kokoro-onnx` and its two model files.
 
+### Direct 1080p video
+
+From the same folder, use `python plate.py out/battle.mp4 --start 31 --frames 30 --fps 30` for a one-second battle benchmark. For the first minute use `python plate.py out/opening.mp4 --start 0 --frames 1800 --fps 30`. Pick a fresh filename for each run.
+
+This exports a silent clean plate with the opening fades and dawn transition. Add titles and sound separately. It renders at native 1920 × 1080 with the engine's normal multisampling. The stills script uses a separate 2× supersampled path. Leave FRAMEFORGE_DRAFT, FRAMEFORGE_SAMPLES and FRAMEFORGE_QUALITY unset for standard output. The timer reports setup and encoding as well as throughput after the first frame. Long shots amortize set construction and shader compilation.
+
+On hardware OpenGL, rigid characters with up to 64 bones can use GPU transform feedback. Set FRAMEFORGE_GPU_POSE=0 before starting Python to compare with CPU posing. Weighted meshes still use CPU skinning.
+
 ## Rights
 
 The engine is MIT licensed. The story, characters, pictures, videos and film code in this folder are not. See [LICENSE.md](LICENSE.md).
