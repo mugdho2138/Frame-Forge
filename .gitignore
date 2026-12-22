@@ -19,3 +19,10 @@ private/
 .DS_Store
 audit.json
 .shot-cache/
+
+# Films the owner has chosen to publish
+!films/**/*.png
+!films/**/*.jpg
+!films/**/*.mp4
+!films/**/*.wav
+films/**/out/

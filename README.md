@@ -71,6 +71,10 @@ python -m frameforge.examples.voxfinch_banner banner.png --review crops.jpg
 
 </details>
 
+## Films
+
+[The Broken Samurai](films/the_broken_samurai) is a block-style samurai film in progress: story, characters, render sheets, motion tests and scene code. It contains spoilers and has its own rights note.
+
 ## What you can build
 
 | System | Capabilities |
@@ -187,3 +191,5 @@ FrameForge provides procedural rendering, authoring tools and checks. It still n
 ## License
 
 Original engine code and documentation are available under the [MIT License](LICENSE). Bundled Montserrat fonts retain their [SIL Open Font License](fonts/OFL.txt). Third-party dependencies retain their own licenses. Demo footage is provided for viewing; independent rights in external assets remain with their owners.
+
+The `films` folder is not covered by this licence. Each film has its own rights note.
