@@ -135,7 +135,7 @@ def camera():
     )
 
 
-def scene(t, *_):
+def scene(t, *_, exposure=1 / 60):
     s = Film()
     s.t = t
     B, M = body(t), root(t)
@@ -162,8 +162,8 @@ def scene(t, *_):
     crown = U[:3, 3]
     cover = [(tuple(crown), 0.57 * props.FIT, 0.24 * props.FIT)]
     w = WIND(t)
-    weather.rain(s, t, (0, 0, face_[2] + 0.2), n=4200, half=(4.2, 3.4, 5.5), mm=2.0, wind=w * 0.8, covers=cover)
-    weather.drips(s, t, rim, every=2.6)
+    weather.rain(s, t, (0, 0, face_[2] + 0.2), n=4200, half=(4.2, 3.4, 5.5), mm=2.0, wind=w * 0.8, covers=cover, shutter=exposure)
+    weather.drips(s, t, rim, every=2.6, shutter=exposure)
     return s
 
 
@@ -172,9 +172,11 @@ def Tilt(i, t):
     return T(0, 0, 0, 0.03 * sin(2.3 * t + i), 0, 0.022 * w + 0.03 * sin(2.6 * t + 1.7 * i))
 
 
-def main(out, width=960, x=24):
+def main(out, width=960, x=None):
     from frameforge.core.engine import Renderer, Image
     import subprocess as sp
+    if x is None:
+        x = 60 if out.endswith(".mp4") else SECONDS / 2
     W = int(width)
     H = W * 9 // 16 // 2 * 2
     r = Renderer(W, H)
@@ -185,7 +187,7 @@ def main(out, width=960, x=24):
     p = sp.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-vf", "vflip", "-c:v", "libx264", "-crf", "17", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=sp.PIPE)
     prev = None
     for i in range(int(SECONDS * fps)):
-        s = scene(i / fps)
+        s = scene(i / fps, exposure=0.5 / fps)
         s.prev, s.shutter = prev, 0.5
         prev = s.cam[:3]
         p.stdin.write(r.frame(s))

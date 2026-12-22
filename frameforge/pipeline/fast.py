@@ -43,8 +43,10 @@ def render(scene, start, end, output, fps=10, size=(480, 270), workers=None, aud
         if any(codes):
             raise RuntimeError("a render worker failed; its message is above")
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}", "-r", str(fps), "-i", "-"]
+        # The selected picture range owns the timeline, even after narration ends.
         if audio:
-            cmd += ["-ss", str(start), "-i", str(audio), "-c:a", "aac", "-b:a", "128k", "-shortest"]
+            cmd += ["-ss", str(start), "-i", str(audio), "-c:a", "aac", "-b:a", "128k",
+                    "-af", f"apad,atrim=duration={n / fps}"]
         enc = subprocess.Popen([*cmd, "-c:v", "libx264", "-crf", "21", "-preset", "fast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)], stdin=subprocess.PIPE)
         for i in range(n):
             enc.stdin.write((Path(folder) / f"{i:06d}.rgb").read_bytes())

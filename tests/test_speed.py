@@ -56,6 +56,17 @@ class Speed(unittest.TestCase):
             subprocess.run([sys.executable, "-m", "frameforge.pipeline.fast", "tiny_film:scene", "0", "0.4", "--size", "96x64", "--output", "t.mp4"], cwd=d, env=env, check=True, stdout=subprocess.DEVNULL)
             self.assertGreater(Path(d, "t.mp4").stat().st_size, 500)
 
+            # A 0.2 second voice track must leave the final 1.8 seconds of action intact.
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+                            "anullsrc", "-t", "0.2", "short.wav"], cwd=d, check=True)
+            subprocess.run([sys.executable, "-m", "frameforge.pipeline.fast", "tiny_film:scene",
+                            "0", "2", "--size", "96x64", "--workers", "1", "--audio",
+                            "short.wav", "--output", "tail.mp4"], cwd=d, env=env, check=True)
+            frames = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                                              "-show_entries", "stream=nb_frames", "-of",
+                                              "csv=p=0", "tail.mp4"], cwd=d)
+            self.assertEqual(int(frames), 20)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -31,13 +31,25 @@ class Move:
             self.aim = CubicSpline(t, [np.asarray(x[2], float) for x in k], bc_type="clamped")
         else:
             off = CubicSpline(t, [np.zeros(3) if x[2] is None else np.asarray(x[2], float) for x in k], bc_type="clamped")
-            g = np.arange(self.t0, self.t1 + 2 / fps, 1 / fps)
-            p, v = np.asarray(subject(g[0]), float), np.zeros(3)
-            out, w = [], 2 / max(lag, 1e-3)
-            for x in g:  # critically damped: late, smooth, no overshoot
-                v = v + (w * w * (np.asarray(subject(x), float) - p) - 2 * w * v) / fps
-                p = p + v / fps
-                out.append(p.copy())
+            if not np.isfinite(fps) or fps <= 0 or not np.isfinite(lag) or lag < 0:
+                raise ValueError("tracking needs positive fps and nonnegative lag")
+            steps = int(np.ceil((self.t1 - self.t0) * fps))
+            g = np.linspace(self.t0, self.t1, steps + 1)
+            targets = np.array([np.array(subject(x), float) for x in g])
+            out = targets.copy()
+            if lag > 0:
+                # Exact critically damped response over each linear segment.
+                # Unlike explicit integration this stays stable even for lag < dt.
+                tau = lag / 2
+                v = np.zeros(3)
+                for i, dt in enumerate(np.diff(g)):
+                    speed = (targets[i + 1] - targets[i]) / dt
+                    error = out[i] - targets[i] + 2 * tau * speed
+                    q = dt / tau if tau > dt / 750 else 750.0
+                    decay = np.exp(-q)
+                    out[i + 1] = targets[i + 1] - 2 * tau * speed + decay * (
+                        (1 + q) * error + dt * (v - speed))
+                    v = speed + decay * ((1 - q) * (v - speed) - q * q * error / dt)
             follow = CubicSpline(g, out)
             self.aim = lambda x: follow(x) + off(x)
 
