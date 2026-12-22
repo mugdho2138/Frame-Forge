@@ -7,10 +7,22 @@ For vertical stories, see [Shorts direction and physical review](SHORTS.md) for 
 ## 1. Lock the story before building scenes
 
 - Read the complete script. Identify the question the audience will ask, what the character wants, the obstacle, the turning point and the answer. Flag unclear wording and causal gaps rather than inventing contradictory scenes.
-- Use the actual voice track's timings when available (including pauses); do not squeeze action into an arbitrary runtime. Rewrite or retime narration if the action cannot be understood at normal speed.
+- Use the actual voice track's timings when available (including pauses); do not squeeze action into an arbitrary runtime. First simplify the staging, trim redundant coverage or move the camera earlier. If the approved dialogue or runtime must change, flag the exact conflict for the author.
 - Split every line into **visible events**, not just a location. "He opened the box and found a broken watch" needs the opening, the reveal, the fracture and his reaction. A shot of him already holding the watch is insufficient.
 - Make the first image meaningful before the voice explains it. Use distinct staging for the hook and the main setup. A flash-forward can show the consequence first, followed by a clearly signaled return to the beginning. A continuous opening is acceptable if motivated.
 - Plan escalating information, emotion or stakes. Change location when the action requires it; vary scale, composition and perspective within a location. Do not confuse more rendered frames with more narrative beats.
+
+### Approved plans and local repairs
+
+Before approval, tell the story back in three sentences. Who wants what? What choice changes the outcome? What visible consequence answers the opening question? If removing a shot changes none of those answers, explain its emotional purpose or consider trimming it. Do not add exposition to cover unclear staging.
+
+For long-form projects add `"format": "longform"` and `"require_approval": true` to the private plan. In each important sequence map the actual event IDs in the top-level `beats` list, for example `[{"id":"gate","cause":"heard_knock","action":"opened_gate","reaction":"recognized_child"}]`. Give a silent reaction its own evidence window and a timing_reason if it follows speech. Avoid character cards over dialogue or during a reveal. Use a close shot of the hand when contact matters, then stay on the person whose decision changes. Name what motivates each camera move.
+
+Only after the author approves, run `python -m frameforge.cinema.story plan.json --freeze` once. Keep plan.approved.json beside plan.json. For subsequent changes run `python -m frameforge.cinema.story plan.json`. This compares dialogue, speaker IDs, timing, runtime, story question, resolution and beat order against the snapshot. It reports changed cut IDs. Check adjoining eyelines and prop states. For an approved rewrite, preserve the original and give the new plan a separate filename. A snapshot is a workflow check, not access control. Standalone film scripts bypass this check unless they call check_file before production.
+
+For long-form subtitles, use measured speech cues with natural phrase breaks. Optionally put `"captions": [{"start":0,"stop":32,"text":"The street vanished"},{"start":32,"stop":60,"text":"under water."}]` on the matching cue in the example plan. Times are absolute output frames, stop exclusive. Use `python -m frameforge.cinema.story plan.json --srt dialogue.srt` to write a separate track. Fix warnings at measured pauses. Never accelerate speech to fit the captions. Caption changes alone can use the existing clean footage.
+
+These commands never render. They check declarations only. When video production is requested, inspect real motion and audio separately.
 
 ## 2. Direct each scene, then each cut
 
@@ -66,7 +78,7 @@ The preflight rejects incomplete script coverage, unmapped events, timeline gaps
 
 ## 5. Approve the animatic, not the expensive render
 
-1. Render the low-resolution draft with narration and captions: `python -m frameforge project.json --draft --review --output animatic.mp4`. Use placeholder geometry for unknown sets first if needed. Keep exact timing; use fast mode only for additional preview, not final review.
+1. When a video or motion test is requested, render the low-resolution draft with narration and captions: `python -m frameforge project.json --draft --review --output animatic.mp4`. Use placeholder geometry for unknown sets first if needed. Keep exact timing; use fast mode only for additional preview, not final review.
 2. Read the **actual** encoded edit's review sheets. Inspect each event at its mapped output time, including before/after contact, reveal and transitions; extract extra frames where needed. Watch the entire animatic at normal speed. Ask an uninformed reviewer to explain the story without reading the script; unclear cause/action means revise.
 3. Review in separate passes: story (missing/misleading events, hook and payoff), cinema (geography, pacing, staging, silhouettes, motion), realism (scale, support/contact, weather, mechanics), continuity (props, wardrobe, direction, time), editorial (voice, captions, cut rhythm). Silence the voice once to check the visual story. Fix the earliest underlying problem, not each symptom.
 4. Only after the cut is understandable, refine materials, set dressing, lights and animation. Render changed takes using the existing cache. Watch the finished encoded movie and inspect problem frames. Do not call structural checks a human or visual review. Record unresolved failures and do not mark the result ready if major story events are missing.

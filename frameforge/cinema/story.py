@@ -147,6 +147,8 @@ def validate(plan, manifest=None):
         raise ValueError("Story preflight failed:\n- " + "\n- ".join(errors))
     from frameforge.cinema.causality import check_rules
     check_rules(plan)
+    from frameforge.cinema.editorial import direction
+    warnings.extend(direction(plan))
     return warnings
 
 
@@ -158,9 +160,19 @@ def report(plan):
                      for s in plan["shots"])
 
 
-def check_file(path, manifest=None, *, verbose=False):
+def check_file(path, manifest=None, *, verbose=False, freeze=False, srt=None):
     plan = json.loads(Path(path).read_text(encoding="utf8"))
     warnings = validate(plan, manifest)
+    from frameforge.cinema.editorial import review, subtitles
+    if srt or plan.get("format") == "longform":
+        captions, notes = subtitles(plan)
+        warnings.extend(notes)
+    if srt and (Path(srt).suffix.lower() != ".srt" or Path(srt).exists()):
+        raise ValueError("Use a new .srt filename")
+    warnings.extend(review(path, plan, freeze=freeze))
+    if srt:
+        with Path(srt).open("x", encoding="utf8") as out:
+            out.write(captions)
     print(f'Story plan: {len(plan["shots"])} cuts, {len(plan["cues"])} cues, '
           f'{plan["frames"]/plan["fps"]:.2f}s. Structural checks passed.')
     for warning in warnings:
@@ -174,9 +186,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan")
     parser.add_argument("--manifest")
+    parser.add_argument("--freeze", action="store_true", help="snapshot a user-approved plan once")
+    parser.add_argument("--srt", help="write a new phrase subtitle file without rendering")
     args = parser.parse_args()
     try:
         manifest = json.loads(Path(args.manifest).read_text(encoding="utf8")) if args.manifest else None
-        check_file(args.plan, manifest, verbose=True)
+        check_file(args.plan, manifest, verbose=True, freeze=args.freeze, srt=args.srt)
     except (ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"{exc}\n")

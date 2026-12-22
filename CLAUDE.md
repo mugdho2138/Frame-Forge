@@ -1,1 +1,7 @@
 For any new Voxfinch film read docs/BLOCK_CINEMA.md first: it is the house style, with the real-object rule and the flow rule. Start with docs/ASSISTANTS.md and AGENTS.md. Use production.py for new films. Inspect the exported MP4 and review sheets before reporting completion.
+
+## Editing and feedback
+
+For an engine repair, planning request or critique, stay in text and code. Do not start an animatic, frame sheet or render unless the user asks for an output that needs it. Keep updates short.
+
+For a long-form film, follow docs/STORY_DIRECTION.md and use the approved plan check in frameforge.cinema.story. Preserve the approved story, dialogue, speaking pace, runtime and ending. When a shot is confusing, first fix the visible cause, viewpoint, performance or reaction inside its time budget. Do not extend the film or rewrite its script to solve a camera problem. Give the cut ID and the smallest fix. Use phrase captions for long-form films and keep the Shorts caption style separate.
