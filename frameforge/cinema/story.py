@@ -145,6 +145,8 @@ def validate(plan, manifest=None):
         require(expected == actual, "planned cuts differ from manifest IDs, length, source trim or reverse")
     if errors:
         raise ValueError("Story preflight failed:\n- " + "\n- ".join(errors))
+    from frameforge.cinema.causality import check_rules
+    check_rules(plan)
     return warnings
 
 

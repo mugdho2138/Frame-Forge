@@ -1,4 +1,5 @@
 """Film kit: camera, acting and character helpers shared by cinematic films."""
+from functools import lru_cache
 import numpy as np
 from math import sin
 from frameforge.core.engine import V, T, E, Stage, unit
@@ -32,6 +33,20 @@ def acting(t, *rows, who="milo", **kw):
     return a
 
 
+@lru_cache(maxsize=32)
+def _iris_mesh(look):
+    """Convert the legacy triangle packet to a reusable head-local mesh."""
+    from frameforge.characters.iris_face import sculpt
+    from frameforge.core.modeling import Build, VOX
+    stage = Stage()
+    sculpt(stage, np.eye(4), look)
+    points = np.array(stage.data)[:, :12].reshape(-1, 3, 4)[:, :, :3]
+    normals = np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0])
+    return Build().add(points, np.repeat(normals, 3, axis=0),
+                       np.arange(points.size // 3).reshape(-1, 3),
+                       look.skin, kind=VOX).mesh()
+
+
 def actor(s, p, yaw, t, face, hands=None, **kw):
     """Draw a voxel character in metres; face comes from acting(). hands maps side to a world grip point. Returns the root matrix."""
     M = T(*p, 0, yaw) @ np.diag([K, K, K, 1.0])
@@ -42,6 +57,10 @@ def actor(s, p, yaw, t, face, hands=None, **kw):
     q.heads = []
     cast.person(q, t, (0, 0, 0), 0, mood=face, **kw)
     d = np.array(q.data)
+    if face["look"].face_model == "iris" and getattr(s, "cinematic", False):
+        # Legacy triangles store three positions, not a box transform.
+        d = d[d[:, 12] >= 0]
+        s.draw(_iris_mesh(face["look"]), M @ q.heads[0])
     A = np.tile(np.eye(4), (len(d), 1, 1))
     A[:, :3] = d[:, :12].reshape(-1, 3, 4)
     d[:, :12] = (M @ A)[:, :3].reshape(-1, 12)
@@ -67,3 +86,4 @@ def film(t, eye, tgt, fov, focus=None, ap=.006, sh=None, shake=1.0, **kw):
 
 
 breeze = lambda k=1.0: (lambda t, c: V(.55 + .3 * sin(t * 1.3) + .18 * sin(t * 2.9 + 1), .05 * sin(t * 2.1), .22 * sin(t * .9 + .5)) * k)
+

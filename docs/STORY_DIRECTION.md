@@ -2,6 +2,8 @@
 
 The director's job is not to illustrate words with a moving camera. It is to make the audience understand a sequence of events, choices and consequences. Keep the existing voxel character style; direct the surrounding world as a believable film.
 
+For vertical stories, see [Shorts direction and physical review](SHORTS.md) for optional checks on physical, mythical and absurd story rules.
+
 ## 1. Lock the story before building scenes
 
 - Read the complete script. Identify the question the audience will ask, what the character wants, the obstacle, the turning point and the answer. Flag unclear wording and causal gaps rather than inventing contradictory scenes.
