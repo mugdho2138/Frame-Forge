@@ -41,15 +41,18 @@ class Mesh:
         # Inside a group the widest triangles come first, so a prefix of the buffer is a level of detail.
         q = self.rows[self.tris][:, :, :3]
         e = np.stack([q[:, 1] - q[:, 0], q[:, 2] - q[:, 1], q[:, 0] - q[:, 2]], 1)
-        wide = np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1) / np.maximum(1e-9, np.linalg.norm(e, axis=2).max(1))
+        twice_area = np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)
+        wide = twice_area / np.maximum(1e-9, np.linalg.norm(e, axis=2).max(1))
         o = np.lexsort((-wide, kd))
         self.tris, kd, wide = self.tris[o], kd[o], wide[o]
         self.ranges = {int(k): (int(np.searchsorted(kd, k)), int((kd == k).sum())) for k in np.unique(kd)}
-        self.thin = {k: -wide[a : a + n] for k, (a, n) in self.ranges.items()}
+        # Match Python float cutoffs once. NumPy otherwise promotes the entire prefix table per lookup.
+        self.thin = {k: -wide[a : a + n].astype(np.float64) for k, (a, n) in self.ranges.items()}
         # Finely tessellated things (a blade, a face, a rope) are made only of thin triangles. A material group
         # therefore always keeps most of its surface, however far away it is.
-        area = 0.5 * np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)[o]
+        area = 0.5 * twice_area[o]
         self.cover = {k: np.cumsum(area[a : a + n]) / max(1e-12, area[a : a + n].sum()) for k, (a, n) in self.ranges.items()}
+        self._limits = {}  # One coverage threshold per material, refreshed when quality changes.
         self.cells = None
         if skin:
             r = self.rows
@@ -63,8 +66,16 @@ class Mesh:
 
     def upto(self, kind, width, keep=0.995):
         """How many leading triangles to draw: all that are at least this wide (metres), and never less than keep of the surface."""
-        n = int(np.searchsorted(self.thin[kind], -width, "right"))
-        return max(n, min(len(self.thin[kind]), int(np.searchsorted(self.cover[kind], keep)) + 1))
+        thin = self.thin[kind]
+        limit = self._limits.get(kind)
+        if limit is None or limit[0] != keep:
+            floor = min(len(thin), int(self.cover[kind].searchsorted(keep)) + 1)
+            self._limits[kind] = keep, floor
+        else:
+            floor = limit[1]
+        if floor == len(thin):
+            return floor
+        return max(floor, int(thin.searchsorted(-width, side="right")))
 
     def parts(self):
         """Large still meshes are cut into cells once, so each lens and shadow window only pays for what it covers."""
@@ -242,6 +253,13 @@ def rounded_cube():
         for i in range(3):
             tri(F[i], E[(i + 2) % 3], m); tri(F[i], m, E[(i + 1) % 3])
     return np.array(v, "f4"), np.array(f, "i4")
+
+
+def _shadow_hits(centers, radii, light_vp):
+    """Test spheres against the snapped orthographic volume, including distant casters."""
+    axes = light_vp[:3, :3]
+    dist = np.abs(centers @ axes.T + light_vp[:3, 3])
+    return np.all(dist <= 1.000001 + radii[:, None] * np.linalg.norm(axes, axis=1), axis=1)
 
 
 class Cinematic:
@@ -466,29 +484,30 @@ class Cinematic:
             rad.append(np.stack([cr * k, np.full(len(cr), k)], 1))
         if items:
             ctr, rad = np.concatenate(ctr), np.concatenate(rad)
-            def off(q):
-                d = ctr - q
-                if s.sun_range > 60:  # long light column: measure across the sun axis
-                    d = d - (d @ s.sun)[:, None] * s.sun
-                return np.linalg.norm(d, axis=1) - rad[:, 0]
             vis = np.all([ctr @ p[:3] + p[3] > -rad[:, 0] * np.linalg.norm(p[:3]) for p in planes], 0)
-            o1, o2, away = off(sc), off(sc2), np.linalg.norm(ctr - eye, axis=1)
-            info = list(zip(vis.tolist(), o1.tolist(), ctr, o2.tolist(), rad[:, 0].tolist()))
+            away = np.linalg.norm(ctr - eye, axis=1)
+            hit = _shadow_hits(ctr, rad[:, 0], lvp)
+            far_hit = (_shadow_hits(ctr, rad[:, 0], lvp2) & (rad[:, 0] >= sr2 * 0.004)
+                       if sr2 else np.zeros(len(items), dtype=bool))
+            info = list(zip(vis.tolist(), hit.tolist(), far_hit.tolist()))
             # Width in metres (model units) of one skipped sliver, at the nearest point of each piece.
             lod = (self.lod * 2 / (f * H) * np.maximum(near, away - rad[:, 0]) / rad[:, 1]).tolist()
         else:
             info, away, lod = [], np.zeros(0), []
-        casts = lambda it, inf, R, col_: it[6] and not it[7] and it[8] <= 0.5 and inf[col_] <= R * 1.5 and not (col_ == 3 and inf[4] < R * 0.004)
+
+        def casts(it, inf, column):
+            return it[6] and not it[7] and it[8] <= 0.5 and inf[column]
+
         for it, inf, n in zip(items, info, who):
-            if it[0].skin and (inf[0] or casts(it, inf, sr, 1) or (sr2 and casts(it, inf, sr2, 3))):
+            if it[0].skin and (inf[0] or casts(it, inf, 1) or casts(it, inf, 2)):
                 self.skin(it[0], it[2], n)
         c.enable_only(gl.DEPTH_TEST)
-        for fb, tx_, R, col_ in [(self.sf, self.sm, sr, 1)] + ([(self.sf2, self.sm2, sr2, 3)] if sr2 else []):
+        for fb, tx_, R, col_ in [(self.sf, self.sm, sr, 1)] + ([(self.sf2, self.sm2, sr2, 2)] if sr2 else []):
             fb.use()
             fb.clear(depth=1.0)
             for j, (it, inf) in enumerate(zip(items, info)):
                 mesh, m = it[:2]
-                if not casts(it, inf, R, col_):
+                if not casts(it, inf, col_):
                     continue
                 w_ = self.lod_shadow * 2 * R / self.SM / rad[j, 1]
                 for kind in mesh.ranges:
@@ -520,7 +539,7 @@ class Cinematic:
                 va = self.vao(mesh, key, 0, who[i])
                 if shells:
                     # Strand layers follow on-screen coat depth. Outermost first: hidden layers fail the depth test early.
-                    px = 0.03 * f * H / 2 / max(0.3, np.linalg.norm(info[i][2] - eye) - 0.3)
+                    px = 0.03 * f * H / 2 / max(0.3, away[i] - 0.3)
                     layers = int(np.clip(round(px * 0.40), 5, shells))
                     c.enable(gl.CULL_FACE)
                     for k in range(layers, 0, -1):
@@ -630,8 +649,12 @@ def split(mesh, size=2.5):
     _, inv = np.unique(key, axis=0, return_inverse=True)
     inv = inv.ravel()
     out = []
-    for k in range(inv.max() + 1):
-        t = mesh.tris[inv == k]
+    # Group once, preserving original triangle order inside each cell.
+    order = inv.argsort(kind="stable")
+    start = 0
+    for end in np.bincount(inv).cumsum():
+        t = mesh.tris[order[start:end]]
+        start = end
         u, j = np.unique(t, return_inverse=True)
         out.append(Mesh(mesh.rows[u], j.reshape(-1, 3)))
     return out
