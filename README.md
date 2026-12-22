@@ -4,7 +4,7 @@
 
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.13.0-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.14.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
@@ -70,7 +70,7 @@ python -m frameforge.examples.voxfinch_banner banner.png --review crops.jpg
 | Characters | Custom voxel characters, hair, costumes, facial expressions, gaze, walk cycles and gestures |
 | Environments | Forests, waterfronts, interiors, streets, vehicles, weather and lighting presets |
 | Rendering | Instanced OpenGL geometry, reflections, shadows, atmosphere, bloom and depth of field |
-| Direction | Camera paths, hand contact, physical scale and continuity checks |
+| Direction | Timed script-to-shot planning, narration coverage, continuity preflight, camera paths and physical review |
 | Editing | Frame-accurate trims, reverse playback, audio mix and outlined single-word captions |
 | Performance | Static shadow reuse, GPU readback, shot caching and verified export reuse |
 | Cinematic path | Smooth and skinned meshes, shell fur, glass, volumetric clouds, moving sun shadows |
@@ -160,6 +160,7 @@ Give your assistant this repository URL and your script or voice track. Ask it t
 | --- | --- |
 | [Assistant workflow](docs/ASSISTANTS.md) | Setup, reusable prompt and efficient production |
 | [Production](docs/PRODUCTION.md) | Manifest fields, editing, cache and captions |
+| [Story direction](docs/STORY_DIRECTION.md) | Script-to-screen planning, hook/payoff, continuity and animatic approval |
 | [Direction](docs/DIRECTION.md) | Staging, camera, continuity and shot review |
 | [Cinematic path](docs/CINEMATIC.md) | Real-world objects, fur, clouds and render speed |
 | [Realism](docs/REALISM.md) | Reference research, physical scale and motion checks |

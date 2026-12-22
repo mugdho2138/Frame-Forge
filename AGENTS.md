@@ -3,6 +3,7 @@
 Start with [README.md](README.md), [docs/ASSISTANTS.md](docs/ASSISTANTS.md), [docs/REALISM.md](docs/REALISM.md) and [docs/DIRECTION.md](docs/DIRECTION.md).
 
 - Keep private productions, scripts, voice tracks, credentials, renders and caches outside the public repository. Keep one shared engine.
+- For new story films, follow [docs/STORY_DIRECTION.md](docs/STORY_DIRECTION.md) before writing scene code. Lock narration, map every event to timecoded visible action, direct a distinct hook and payoff, and validate a private story plan against the render manifest. Review the actual draft at normal speed before full-quality rendering.
 - Research real objects, physical behavior and set dimensions. Use consistent metric scale, characters, prop states and weather. For every narrated beat show setup, cause, action and reaction.
 - Use the frameforge package. Renderer/shaders are in core; character models and performances in characters; sets in environment; motion and physical checks in physics; camera checks in cinema; editing in editor; validation in quality; the runner in pipeline. Follow examples/cue_demo.py and examples/firefly.py within the package.
 - Use `python -m frameforge` and docs/PRODUCTION.md. Add real measured markers to new shots, run preflight, inspect actual review sheets and watch the edit at normal speed. Rerender only affected shots. Keep caches and seed stable. Distinguish automated checks, AI review and actual human review. Report unresolved issues.

@@ -1,0 +1,363 @@
+{
+  "fps": 30,
+  "frames": 360,
+  "script": "The street vanished under water. Ten minutes earlier, the rain was already rising. Water poured over the curb. Milo spotted a higher landing. He stepped up, away from the water. From there he watched the street disappear.",
+  "hook": {
+    "shot": "cut1",
+    "setup": "cut2",
+    "payoff": "cut6",
+    "question": "How did Milo reach the landing before the street disappeared?",
+    "resolution": "We see his decision and climb, then return to the flooded street."
+  },
+  "state_keys": [
+    "story_time",
+    "milo_position",
+    "water_state",
+    "costume"
+  ],
+  "research": [
+    {
+      "id": "flood",
+      "url": "https://www.weather.gov/safety/flood",
+      "observation": "Flooding can develop from heavy rainfall; show water collecting, rising and flowing through the terrain."
+    }
+  ],
+  "cues": [
+    {
+      "id": "line1",
+      "start": 0,
+      "stop": 60,
+      "text": "The street vanished under water.",
+      "events": [
+        {
+          "id": "event1",
+          "visible": "Wide view from the high landing: brown floodwater covers the street."
+        }
+      ]
+    },
+    {
+      "id": "line2",
+      "start": 60,
+      "stop": 120,
+      "text": "Ten minutes earlier, the rain was already rising.",
+      "events": [
+        {
+          "id": "event2",
+          "visible": "Rain beads on a window; water collects in the roadside gutter."
+        }
+      ]
+    },
+    {
+      "id": "line3",
+      "start": 120,
+      "stop": 180,
+      "text": "Water poured over the curb.",
+      "events": [
+        {
+          "id": "event3",
+          "visible": "Close on rising water overtopping the curb and flowing downhill."
+        }
+      ]
+    },
+    {
+      "id": "line4",
+      "start": 180,
+      "stop": 240,
+      "text": "Milo spotted a higher landing.",
+      "events": [
+        {
+          "id": "event4",
+          "visible": "Over Milo's shoulder, reveal the stairway and high landing."
+        }
+      ]
+    },
+    {
+      "id": "line5",
+      "start": 240,
+      "stop": 300,
+      "text": "He stepped up, away from the water.",
+      "events": [
+        {
+          "id": "event5",
+          "visible": "Side view of Milo climbing the stairs; shoes contact each tread."
+        }
+      ]
+    },
+    {
+      "id": "line6",
+      "start": 300,
+      "stop": 360,
+      "text": "From there he watched the street disappear.",
+      "events": [
+        {
+          "id": "event6",
+          "visible": "Wide reveal of Milo on the landing and the submerged road below."
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "cut1",
+      "take": "take1",
+      "start": 0,
+      "stop": 60,
+      "scene": "later_flood",
+      "location": "high landing",
+      "camera": "establishing wide",
+      "role": "hook",
+      "visual": "Wide view from the high landing: brown floodwater covers the street.",
+      "purpose": "Introduce the consequence",
+      "enter": {
+        "story_time": "later",
+        "milo_position": "high landing",
+        "water_state": "street submerged",
+        "costume": "navy coat"
+      },
+      "exit": {
+        "story_time": "later",
+        "milo_position": "high landing",
+        "water_state": "street submerged",
+        "costume": "navy coat"
+      },
+      "evidence": [
+        {
+          "event": "event1",
+          "start": 0,
+          "stop": 60
+        }
+      ],
+      "research": [
+        {
+          "ref": "flood",
+          "application": "Keep water moving downhill; preserve an explicit rising waterline, not floating blocks."
+        }
+      ]
+    },
+    {
+      "id": "cut2",
+      "take": "take2",
+      "start": 60,
+      "stop": 120,
+      "scene": "earlier_rain",
+      "location": "roadside",
+      "camera": "medium through window",
+      "role": "setup",
+      "visual": "Rain beads on a window; water collects in the roadside gutter.",
+      "purpose": "Establish the earlier conditions",
+      "enter": {
+        "story_time": "earlier",
+        "milo_position": "roadside",
+        "water_state": "gutter filling",
+        "costume": "navy coat"
+      },
+      "exit": {
+        "story_time": "earlier",
+        "milo_position": "roadside",
+        "water_state": "gutter filling",
+        "costume": "navy coat"
+      },
+      "evidence": [
+        {
+          "event": "event2",
+          "start": 60,
+          "stop": 120
+        }
+      ],
+      "research": [
+        {
+          "ref": "flood",
+          "application": "Keep water moving downhill; preserve an explicit rising waterline, not floating blocks."
+        }
+      ],
+      "transition": {
+        "kind": "flashback",
+        "resets": [
+          "story_time",
+          "milo_position",
+          "water_state"
+        ],
+        "reason": "Dissolve into earlier rain with a '10 minutes earlier' title."
+      }
+    },
+    {
+      "id": "cut3",
+      "take": "take3",
+      "start": 120,
+      "stop": 180,
+      "scene": "earlier_curb",
+      "location": "roadside",
+      "camera": "low detail insert",
+      "role": "escalation",
+      "visual": "Close on rising water overtopping the curb and flowing downhill.",
+      "purpose": "Show how the threat develops",
+      "enter": {
+        "story_time": "earlier",
+        "milo_position": "roadside",
+        "water_state": "curb overtopped",
+        "costume": "navy coat"
+      },
+      "exit": {
+        "story_time": "earlier",
+        "milo_position": "roadside",
+        "water_state": "curb overtopped",
+        "costume": "navy coat"
+      },
+      "evidence": [
+        {
+          "event": "event3",
+          "start": 120,
+          "stop": 180
+        }
+      ],
+      "research": [
+        {
+          "ref": "flood",
+          "application": "Keep water moving downhill; preserve an explicit rising waterline, not floating blocks."
+        }
+      ],
+      "transition": {
+        "kind": "motivated cut",
+        "resets": [
+          "water_state"
+        ],
+        "reason": "Match the gutter direction; show water rising past the curb."
+      }
+    },
+    {
+      "id": "cut4",
+      "take": "take4",
+      "start": 180,
+      "stop": 240,
+      "scene": "earlier_stairs",
+      "location": "stair base",
+      "camera": "over shoulder",
+      "role": "decision",
+      "visual": "Over Milo's shoulder, reveal the stairway and high landing.",
+      "purpose": "Reveal Milo's choice",
+      "enter": {
+        "story_time": "earlier",
+        "milo_position": "stair base",
+        "water_state": "curb overtopped",
+        "costume": "navy coat"
+      },
+      "exit": {
+        "story_time": "earlier",
+        "milo_position": "stair base",
+        "water_state": "curb overtopped",
+        "costume": "navy coat"
+      },
+      "evidence": [
+        {
+          "event": "event4",
+          "start": 180,
+          "stop": 240
+        }
+      ],
+      "research": [
+        {
+          "ref": "flood",
+          "application": "Keep water moving downhill; preserve an explicit rising waterline, not floating blocks."
+        }
+      ],
+      "transition": {
+        "kind": "motivated cut",
+        "resets": [
+          "milo_position"
+        ],
+        "reason": "Follow Milo's look to the adjacent steps."
+      }
+    },
+    {
+      "id": "cut5",
+      "take": "take5",
+      "start": 240,
+      "stop": 300,
+      "scene": "earlier_stairs",
+      "location": "stairs",
+      "camera": "side tracking medium",
+      "role": "action",
+      "visual": "Side view of Milo climbing the stairs; shoes contact each tread.",
+      "purpose": "Show the choice being carried out",
+      "enter": {
+        "story_time": "earlier",
+        "milo_position": "stairs",
+        "water_state": "water rising",
+        "costume": "navy coat"
+      },
+      "exit": {
+        "story_time": "earlier",
+        "milo_position": "stairs",
+        "water_state": "water rising",
+        "costume": "navy coat"
+      },
+      "evidence": [
+        {
+          "event": "event5",
+          "start": 240,
+          "stop": 300
+        }
+      ],
+      "research": [
+        {
+          "ref": "flood",
+          "application": "Keep water moving downhill; preserve an explicit rising waterline, not floating blocks."
+        }
+      ],
+      "transition": {
+        "kind": "motivated cut",
+        "resets": [
+          "milo_position",
+          "water_state"
+        ],
+        "reason": "Cut on his first step; the landing remains visible."
+      }
+    },
+    {
+      "id": "cut6",
+      "take": "take6",
+      "start": 300,
+      "stop": 360,
+      "scene": "later_landing",
+      "location": "high landing",
+      "camera": "wide reveal",
+      "role": "payoff",
+      "visual": "Wide reveal of Milo on the landing and the submerged road below.",
+      "purpose": "Resolve the opening question",
+      "enter": {
+        "story_time": "later",
+        "milo_position": "high landing",
+        "water_state": "street submerged",
+        "costume": "navy coat"
+      },
+      "exit": {
+        "story_time": "later",
+        "milo_position": "high landing",
+        "water_state": "street submerged",
+        "costume": "navy coat"
+      },
+      "evidence": [
+        {
+          "event": "event6",
+          "start": 300,
+          "stop": 360
+        }
+      ],
+      "research": [
+        {
+          "ref": "flood",
+          "application": "Keep water moving downhill; preserve an explicit rising waterline, not floating blocks."
+        }
+      ],
+      "transition": {
+        "kind": "motivated cut",
+        "resets": [
+          "story_time",
+          "milo_position",
+          "water_state"
+        ],
+        "reason": "Match the last step to the later wide view; elapsed time established by rising water."
+      }
+    }
+  ]
+}

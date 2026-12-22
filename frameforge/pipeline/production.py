@@ -157,6 +157,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("project", nargs="?")
     ap.add_argument("--doctor", action="store_true")
+    ap.add_argument("--story-check", action="store_true", help="validate and print the timed story plan, without rendering")
     ap.add_argument("--review", action="store_true")
     ap.add_argument("--preflight", action="store_true")
     ap.add_argument(
@@ -185,6 +186,14 @@ if __name__ == "__main__":
     if args.rebuild:
         args.cache = str(Path(args.cache) / str(time.time_ns()))
     project = json.loads(Path(args.project).read_text(encoding="utf8"))
+    if project.get("story_plan"):
+        from frameforge.cinema.story import check_file
+        check_file(Path(args.project).resolve().parent / project["story_plan"],
+                   project, verbose=args.story_check)
+    elif args.story_check:
+        ap.error("project requires a story_plan path")
+    if args.story_check:
+        raise SystemExit()
     if args.fast:
         project = half_rate(project)
         os.environ.setdefault("FRAMEFORGE_QUALITY", "0.6")

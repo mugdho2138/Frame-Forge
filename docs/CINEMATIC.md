@@ -40,6 +40,7 @@ Voxel characters are drawn with `Stage.box` as before. `cinema/kit.py` scales th
 
 Render time costs no assistant usage. Reading source, printing logs and viewing images do. Do not read the engine or shaders to make a film.
 
+0. For narrative films, lock a timed [story direction plan](STORY_DIRECTION.md), then test the animatic before expensive lighting or layout refinement.
 1. Read this file and one shot in `examples/balloon_day.py` that resembles the one you need. Copy its structure.
 2. Write one module per scene in the private project. Import, do not redefine:
 
