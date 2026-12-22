@@ -4,10 +4,12 @@ from math import sin, cos, pi
 from frameforge.core.engine import V, T, I, unit, rgb
 from frameforge.core.cinematic import Mesh
 
-GEN, LEAF, LATEX, WINDOW, LAWN, PAINT, GLASS, METAL, STONE, SHINGLE, GLOSS, VOX, BOARD, GLOW, BARK, SIDING, PROP, ENAMEL = range(18)
+GEN, LEAF, LATEX, WINDOW, LAWN, PAINT, GLASS, METAL, STONE, SHINGLE, GLOSS, VOX, BOARD, GLOW, BARK, SIDING, PROP, ENAMEL, ATLAS, FACADE, WOOD, PUFF, CLOTH, STREET, BRUSHED, CARPET, SKIN, CEILING, CONCRETE, STEEL, PLY, HALO, VOXEL, WATER, PAPER = range(35)
 
 
 class Build:
+    fine = False  # set True for close-up work: bevels every part above 9 mm and closes thin ones
+
     def __init__(self):
         self.v, self.f, self.n = [], [], 0
 
@@ -108,7 +110,11 @@ class Build:
         global _cube
         if _cube is None:
             _cube = rounded_cube()
-        v, f = _cube if min(d) > 0.03 else _plain()
+        if Build.fine:  # closed corners on small parts too
+            v, f = _cube if min(d) > 0.009 and bevel else _plain()
+            r = r if v is _cube[0] else 0.0
+        else:
+            v, f = _cube if min(d) > 0.03 else _plain()
         q = np.sign(v[:, :3]) * (h - r) + v[:, 3:] * r + np.asarray(p, float)
         return self.add(q, v[:, 3:], f, c, m=m, **kw)
 

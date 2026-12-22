@@ -10,10 +10,10 @@ in vec3 o;uniform float shell;uniform vec3 blow;
 in vec4 a,b,d,paint;in vec3 size;
 #endif
 uniform mat4 vp,model;uniform float clock,gust;
-out vec3 P,N,C,L;out vec4 M;
+out vec3 P,N,C,L,L0N;out vec4 M;
 invariant gl_Position;
 void main(){
- L=v;C=c;M=m;
+ L=v;C=c;M=m;L0N=n;
 #ifdef BOX
  mat3 R=transpose(mat3(a.xyz,b.xyz,d.xyz));
  vec3 h=abs(size)*.5;float r=min(.028,min(h.x,min(h.y,h.z))*.55);

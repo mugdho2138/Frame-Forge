@@ -1,1 +1,1 @@
-Start with docs/ASSISTANTS.md and AGENTS.md. Use production.py for new films. Inspect the exported MP4 and review sheets before reporting completion.
+For any new Voxfinch film read docs/BLOCK_CINEMA.md first: it is the house style, with the real-object rule and the flow rule. Start with docs/ASSISTANTS.md and AGENTS.md. Use production.py for new films. Inspect the exported MP4 and review sheets before reporting completion.

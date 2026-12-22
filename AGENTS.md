@@ -2,6 +2,8 @@
 
 Start with [README.md](README.md), [docs/ASSISTANTS.md](docs/ASSISTANTS.md), [docs/REALISM.md](docs/REALISM.md) and [docs/DIRECTION.md](docs/DIRECTION.md).
 
+- **House style:** new Voxfinch films use the block-cinema kit in [docs/BLOCK_CINEMA.md](docs/BLOCK_CINEMA.md): block world, natural trees, detailed people, real props, flowing camera. Read it first and reuse it.
+- **Real-object rule:** look up every object the audience looks at, add it to `frameforge/physics/reference.py`, build its real mechanism and compare it with `python -m frameforge.quality.compare` before filming.
 - Keep private productions, scripts, voice tracks, credentials, renders and caches outside the public repository. Keep one shared engine.
 - For new story films, follow [docs/STORY_DIRECTION.md](docs/STORY_DIRECTION.md) before writing scene code. Lock narration, map every event to timecoded visible action, direct a distinct hook and payoff, and validate a private story plan against the render manifest. Review the actual draft at normal speed before full-quality rendering.
 - Research real objects, physical behavior and set dimensions. Use consistent metric scale, characters, prop states and weather. For every narrated beat show setup, cause, action and reaction.

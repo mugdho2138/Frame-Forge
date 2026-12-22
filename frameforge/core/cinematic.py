@@ -14,6 +14,8 @@ from frameforge.core.engine import Stage, V, T, view, unit
 SH = Path(__file__).with_name("shaders")
 FAR = 4000.0
 
+_LINEAR = ((np.arange(256) / 255.0) ** 2.2).astype("f4")
+
 
 class Mesh:
     """rows: position3 normal3 linear-colour3 material4(rough, kind, extra, aux) [bone4 weight4]"""
@@ -79,14 +81,30 @@ class Film(Stage):
         self.cloud_wind = (0.0, 0.0)
         self.lamps = []
         self.sky = DAY
+        self.unit = 1.0  # size of a "metre" for contact shade, fog and lamps: lets one take move between scales
+        self.sun_range = 60.0  # distance to the sun shadow camera; raise it for tall casters
+        self.shadow_far = None  # optional (centre, radius) of a second, wide shadow window
+        self.spot = None  # optional (point, inner radius, outer radius): confine the sun to a lamp cone
+        self.env = 0.0  # 1 tints reflections and the ground half of the sky with the current palette
+        self.lamp_spec = 0.0
+        self.storm = 0.0, 0.0, 0.0, 0.0  # hurricane sky: strength, rotation, sideways drift, lightning
+        self.night = 0.0  # share of lit windows for FACADE
+        self.morph = 1e6, 1.0  # STREET: radius of the city wave, softness
+        self.atlas = None  # RGB image array for ATLAS materials
+        self.prev = None  # camera of the previous frame, for motion blur
+        self.shutter = 0.0  # fraction of the frame interval the shutter is open
+        self.shafts = 0.0  # sunlit air: about 0.3 for clear haze, 1 for mist or smoke
+        self.tone = (1.0, 1.0, 1.0), (1.0, 1.0, 1.0), 1.0, 1.0  # shadow tint, highlight tint, contrast, saturation
+        self.exposures = None  # stages spread over one open shutter; the renderer averages them
 
     def draw_set(self, meshes, m=None, **kw):
         """Draw a spatially split set; pieces outside the lens are culled individually."""
         for q in meshes:
             self.draw(q, m, **kw)
 
-    def draw(self, mesh, m=None, bones=None, tint=(1, 1, 1), shells=0, blow=(0, 0, 0), shadow=True, glass=False):
-        self.items.append((mesh, np.eye(4) if m is None else m, bones, tint, shells, blow, shadow, glass))
+    def draw(self, mesh, m=None, bones=None, tint=(1, 1, 1), shells=0, blow=(0, 0, 0), shadow=True, glass=False, fade=0.0):
+        if fade < 0.999:
+            self.items.append((mesh, np.eye(4) if m is None else m, bones, tint, shells, blow, shadow, glass, fade))
 
 
 def noise3(n=64):
@@ -188,7 +206,7 @@ class Cinematic:
         post = (SH / "cine_post.frag").read_text()
 
         def prog(tag, kind):
-            d = "".join(f"#define {x}\n" for x in tag) + f"#define KIND {kind}\n#define LAMPS 2\n#define TAPS {8 if q >= 1 else 5}\n"
+            d = "".join(f"#define {x}\n" for x in tag) + f"#define KIND {kind}\n#define LAMPS 8\n#define TAPS {8 if q >= 1 else 5}\n"
             vs = vert.replace("#version 330\n", "#version 330\n" + d)
             fs = com + d + frag
             return c.program(vertex_shader=vs, fragment_shader=fs), c.program(vertex_shader=vs, fragment_shader="#version 330\nvoid main(){}")
@@ -198,12 +216,12 @@ class Cinematic:
         self.p["box"] = prog(["BOX"], 11)
         full = "#version 330\nout vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2-1,0,1);}"
         self.q = {}
-        for k in ["AO", "CLOUD", "COMB", "BRIGHT", "BLUR", "LENS", "FINAL"]:
+        for k in ["AO", "CLOUD", "SHAFT", "COMB", "MOTION", "BRIGHT", "BLUR", "LENS", "FINAL"]:
             pr = c.program(vertex_shader=full, fragment_shader=com + f"#define {k}\n" + post)
             self.q[k] = (pr, c.vertex_array(pr, []))
         self.skyp = c.program(
             vertex_shader="#version 330\nout vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2-1,.999999,1);}",
-            fragment_shader=com + "in vec2 uv;out vec4 o;uniform mat3 rays;void main(){vec3 d=normalize(rays*vec3(uv*2.-1.,1.));float s=dot(d,sun);o=vec4(skyc(d)+sunCol*smoothstep(.99985,.99995,s)*5.,4000.);}",
+            fragment_shader=com + (SH / "cine_sky.frag").read_text(),
         )
         self.skyv = c.vertex_array(self.skyp, [])
         self.nz = c.texture3d((64, 64, 64), 4, noise3().tobytes())
@@ -212,6 +230,11 @@ class Cinematic:
         self.sm = c.depth_texture((2048, 2048))
         self.sm.repeat_x = self.sm.repeat_y = False
         self.sf = c.framebuffer([], self.sm)
+        self.sm2 = c.depth_texture((2048, 2048))
+        self.sm2.repeat_x = self.sm2.repeat_y = False
+        self.sf2 = c.framebuffer([], self.sm2)
+        self.atl = c.texture((1, 1), 3, b"\xff\xff\xff")
+        self.atl_id = None
         self.ms = c.framebuffer([c.renderbuffer((W, H), 4, samples=4, dtype="f2")], c.depth_renderbuffer((W, H), samples=4))
 
         def tex(k, n=4):
@@ -221,8 +244,10 @@ class Cinematic:
 
         self.raw, self.rawf = tex(1)
         self.comb, self.combf = tex(1)
+        self.mb, self.mbf = tex(1)
         self.ao, self.aof = tex(2)
         self.cl, self.clf = tex(4)
+        self.shf, self.shff = tex(4)
         self.ln, self.lnf = tex(2)
         self.b0, self.b0f = tex(4)
         self.b1, self.b1f = tex(4)
@@ -287,6 +312,15 @@ class Cinematic:
                     p[k].write((a.swapaxes(-1, -2) if a.ndim >= 2 and a.shape[-1] == a.shape[-2] and k[:4] != "lamp" else a).tobytes())
 
     def frame(self, s, target=None):
+        if s.exposures:  # true motion blur for people and props: average in linear light
+            total = 0.0
+            for e in s.exposures:
+                total = total + _LINEAR[np.frombuffer(self.frame(e), "u1")]
+            out = np.clip((total / len(s.exposures)) ** (1 / 2.2) * 255 + 0.5, 0, 255).astype("u1").tobytes()
+            if target is None:
+                return out
+            target.write(out)
+            return
         c, W, H, put = self.c, self.W, self.H, self.put
         eye, tgt, fov = s.cam[:3]
         focus = s.cam[3] if len(s.cam) > 3 else np.linalg.norm(eye - tgt)
@@ -300,20 +334,34 @@ class Cinematic:
             vw = T(0, 0, 0, 0, 0, roll) @ vw
         vp = proj @ vw
         sc, sr = s.shadow
-        lv = view(sc + s.sun * 60, sc)
-        # Snap the light window to whole texels: no crawling shadow edges.
-        tx = 2 * sr / 2048
-        for i in (0, 1):
-            lv[i, 3] = round(lv[i, 3] / tx) * tx
-        lvp = np.diag([1 / sr, 1 / sr, -1 / 90, 1]) @ T(0, 0, 60) @ lv
+        def sun_view(sc, sr, D):
+            lv = view(sc + s.sun * D, sc)
+            # Snap the light window to whole texels: no crawling shadow edges.
+            tx = 2 * sr / 2048
+            for i in (0, 1):
+                lv[i, 3] = round(lv[i, 3] / tx) * tx
+            return np.diag([1 / sr, 1 / sr, -1 / (1.5 * D), 1]) @ T(0, 0, D) @ lv
+
+        D = float(s.sun_range)
+        lvp = sun_view(sc, sr, D)
+        sc2, sr2 = s.shadow_far or (sc, 0.0)
+        lvp2 = sun_view(sc2, sr2, D) if sr2 else lvp
         rays = np.linalg.inv(vw[:3, :3]) @ np.diag([W / (H * f), 1 / f, -1])
-        lp, lc = np.zeros((4, 4)), np.zeros((4, 3))
-        for i, (p, col) in enumerate(s.lamps[:2]):
-            lp[i] = [*p, 1]
+        lp, lc = np.zeros((8, 4)), np.zeros((8, 3))
+        for i, (p, col, *w) in enumerate(s.lamps[:8]):
+            lp[i] = [*p, 1 / (w[0] if w else 1) ** 2]
             lc[i] = col
-        base = dict(eye=eye, sun=s.sun, sunCol=s.sun_color, clock=float(s.t), gust=float(s.gust), **dict(zip(("skyH", "skyZ", "skyG", "skyL", "ambS", "ambD"), s.sky)))
+        sp = s.spot or (V(0, 0, 0), 1.0, 2.0)
+        if s.atlas is not None and self.atl_id != id(s.atlas):
+            self.atl_id = id(s.atlas)
+            h_, w_ = s.atlas.shape[:2]
+            self.atl = c.texture((w_, h_), 3, np.ascontiguousarray(s.atlas).tobytes(), alignment=1)
+            self.atl.build_mipmaps()
+            self.atl.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+            self.atl.anisotropy = 8.0
+        base = dict(eye=eye, sun=s.sun, sunCol=s.sun_color, clock=float(s.t), gust=float(s.gust), envK=float(s.env), **dict(zip(("skyH", "skyZ", "skyG", "skyL", "ambS", "ambD"), s.sky)))
         self.common = (
-            dict(vp=vp, lv=lvp, shadowR=float(sr), fogK=float(s.fog), ambK=float(s.ambient), lampP=lp[:2], lampC=lc[:2], aur=0.0, shell=0.0, sm=0, nz=1, **base),
+            dict(vp=vp, lv=lvp, shadowR=float(sr), fogK=float(s.fog), ambK=float(s.ambient), lampP=lp, lampC=lc, nL=max(2, len(s.lamps[:8])), lampS=float(s.lamp_spec), aur=0.0, shell=0.0, sm=0, nz=1, sm2=3, atl=2, lv2=lvp2, shadowR2=float(sr2), unit=float(s.unit), spotC=sp[0], spotR=(sp[1], sp[2]), spotK=float(s.spot is not None), night=float(s.night), morph=s.morph, fade=0.0, **base),
             dict(vp=lvp, shell=0.0, clock=float(s.t), gust=float(s.gust)),
         )
         for a, b in self.p.values():
@@ -321,6 +369,8 @@ class Cinematic:
             put(b, **self.common[1])
         self.sm.use(0)
         self.nz.use(1)
+        self.atl.use(2)
+        self.sm2.use(3)
         rows = np.asarray(s.data, "f4").reshape(-1, 19)
         if len(rows):
             if rows.nbytes > self.box.size:
@@ -331,32 +381,38 @@ class Cinematic:
         def seen(mesh, m):
             ctr = m[:3, :3] @ mesh.c + m[:3, 3]
             r = mesh.r * np.linalg.norm(m[:3, 0])
-            return all(p[:3] @ ctr + p[3] > -r * np.linalg.norm(p[:3]) for p in planes), np.linalg.norm(ctr - sc) - r, ctr
+            off, off2 = ctr - sc, ctr - sc2
+            if s.sun_range > 60:  # long light column: measure across the sun axis
+                off, off2 = off - s.sun * (off @ s.sun), off2 - s.sun * (off2 @ s.sun)
+            return all(p[:3] @ ctr + p[3] > -r * np.linalg.norm(p[:3]) for p in planes), np.linalg.norm(off) - r, ctr, np.linalg.norm(off2) - r, r
 
         info = [seen(i[0], i[1]) for i in s.items]
         for it in s.items:
             if it[0].skin:
                 self.skin(it[0], it[2])
         c.enable_only(gl.DEPTH_TEST)
-        self.sf.use()
-        self.sf.clear(depth=1.0)
-        for it, (vis, d, _) in zip(s.items, info):
-            mesh, m, bones, tint, shells, blow, shadow, glass = it
-            if not shadow or glass or d > sr * 1.5:
-                continue
-            for kind in mesh.ranges:
-                key = ("skin" if mesh.skin else "mesh", kind)
-                put(self.program(key)[1], model=m)
-                self.vao(mesh, key, 1).render()
-        if len(rows):
-            self.boxv[1].render(instances=len(rows))
-        self.sm.compare_func = "<="
+        for fb, tx_, R, col_ in [(self.sf, self.sm, sr, 1)] + ([(self.sf2, self.sm2, sr2, 3)] if sr2 else []):
+            fb.use()
+            fb.clear(depth=1.0)
+            for it, inf in zip(s.items, info):
+                mesh, m, bones, tint, shells, blow, shadow, glass, fade = it
+                if not shadow or glass or fade > 0.5 or inf[col_] > R * 1.5 or (col_ == 3 and inf[4] < R * 0.004):
+                    continue
+                for kind in mesh.ranges:
+                    key = ("skin" if mesh.skin else "mesh", kind)
+                    pr = self.program(key)[1]
+                    put(pr, model=m, vp=lvp if col_ == 1 else lvp2)
+                    self.vao(mesh, key, 1).render()
+            if len(rows) and col_ == 1:
+                put(self.p["box"][1], vp=lvp)
+                self.boxv[1].render(instances=len(rows))
+            tx_.compare_func = "<="
         self.ms.use()
         self.ms.clear(0, 0, 0, FAR, depth=1.0)
         order = sorted(range(len(info)), key=lambda i: np.linalg.norm(info[i][2] - eye))
         for i in order:
-            mesh, m, bones, tint, shells, blow, shadow, glass = s.items[i]
-            if glass or not info[i][0]:
+            mesh, m, bones, tint, shells, blow, shadow, glass, fade = s.items[i]
+            if glass or fade > 0 or not info[i][0]:
                 continue
             for kind in mesh.ranges:
                 key = ("fur" if shells else "skin" if mesh.skin else "mesh", kind)
@@ -378,21 +434,49 @@ class Cinematic:
         if len(rows):
             put(self.p["box"][0], tint=(1, 1, 1))
             self.boxv[0].render(instances=len(rows))
-        put(self.skyp, rays=rays, **base)
+        put(self.skyp, rays=rays, storm=s.storm, **base)
         c.depth_func = "<="
         self.skyv.render(vertices=3)
         c.depth_func = "<"
+        soft = [i for i in order[::-1] if s.items[i][8] > 0 and not s.items[i][7] and info[i][0]]
+        if soft:  # dissolving objects: depth first, then one clean blended layer
+            def each(**kw):
+                for i in soft:
+                    mesh, m, bones, tint, *_, fade = s.items[i]
+                    for kind in mesh.ranges:
+                        key = ("skin" if mesh.skin else "mesh", kind)
+                        put(self.program(key)[0], model=m, tint=tint, fade=kw.get("fade", fade))
+                        self.vao(mesh, key, 0).render()
+                        put(self.program(key)[0], fade=0.0)
+            self.ms.color_mask = False, False, False, False
+            self.ms.use()
+            each()
+            self.ms.color_mask = True, True, True, True
+            self.ms.use()
+            c.depth_func = "<="
+            c.enable(gl.BLEND)
+            c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE
+            each()
+            c.disable(gl.BLEND)
+            self.ms.color_mask = False, False, False, True
+            self.ms.use()
+            soft = [i for i in soft if s.items[i][8] < 0.5]
+            each(fade=0.0)
+            self.ms.color_mask = True, True, True, True
+            self.ms.use()
+            c.depth_func = "<"
         if any(i[7] for i in s.items):
             c.enable(gl.BLEND)
             c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE
             self.ms.depth_mask = False
             for i in order[::-1]:
-                mesh, m, bones, tint, *_ , glass = s.items[i]
+                mesh, m, bones, tint, *_, glass, fade = s.items[i]
                 if glass and info[i][0]:
                     for kind in mesh.ranges:
                         key = ("mesh", kind)
-                        put(self.program(key)[0], model=m, tint=tint)
+                        put(self.program(key)[0], model=m, tint=tint, fade=fade)
                         self.vao(mesh, key, 0).render()
+                        put(self.program(key)[0], fade=0.0)
             self.ms.depth_mask = True
             c.disable(gl.BLEND)
         c.copy_framebuffer(self.rawf, self.ms)
@@ -413,15 +497,27 @@ class Cinematic:
         fb = self.aof
         p, va = self.q["AO"]
         fb.use(); self.raw.use(0)
-        put(p, raw=0, rays=krays, px=(1 / W, 1 / H), **base)
+        put(p, raw=0, rays=krays, px=(1 / W, 1 / H), unit=float(s.unit), **base)
         va.render(vertices=3)
         go("CLOUD", self.clf, dict(raw=self.raw, nz=self.nz), cbase=float(cb), ctop=float(ct), cover=float(cov), cwind=s.cloud_wind, far=FAR, cq=int(s.cloud_steps))
-        go("COMB", self.combf, dict(raw=self.raw, ao=self.ao, cl=self.cl))
-        go("BRIGHT", self.b0f, dict(raw=self.comb))
+        if s.shafts:
+            go("SHAFT", self.shff, dict(raw=self.raw, smap=self.sm), lv=lvp, shaft=float(s.shafts), unit=float(s.unit))
+        go("COMB", self.combf, dict(raw=self.raw, ao=self.ao, cl=self.cl, sh=self.shf), shaft=float(s.shafts))
+        comb = self.comb
+        if s.shutter and s.prev is not None:
+            pe, pt, pf = s.prev[:3]
+            pv = view(pe, pt)
+            pr_ = s.prev[4] if len(s.prev) > 4 else 0
+            if pr_:
+                pv = T(0, 0, 0, 0, 0, pr_) @ pv
+            g_ = 1 / tan(pf * pi / 360)
+            go("MOTION", self.mbf, dict(raw=self.comb), pvp=np.array([[g_ * H / W, 0, 0, 0], [0, g_, 0, 0], [0, 0, -1, 0], [0, 0, -1, 0]]) @ pv, shut=float(s.shutter))
+            comb = self.mb
+        go("BRIGHT", self.b0f, dict(raw=comb))
         go("BLUR", self.b1f, dict(raw=self.b0), dir=(4 / W, 0))
         go("BLUR", self.b0f, dict(raw=self.b1), dir=(0, 4 / H))
-        go("LENS", self.lnf, dict(raw=self.comb), focus=float(focus), apert=float(s.aperture))
-        go("FINAL", self.out, dict(raw=self.comb, bl=self.b0, ln=self.ln), focus=float(focus), apert=float(s.aperture), expo=float(s.exp))
+        go("LENS", self.lnf, dict(raw=comb), focus=float(focus), apert=float(s.aperture))
+        go("FINAL", self.out, dict(raw=comb, bl=self.b0, ln=self.ln), focus=float(focus), apert=float(s.aperture), expo=float(s.exp), toneLo=s.tone[0], toneHi=s.tone[1], toneK=(s.tone[2], s.tone[3]))
         if target is not None:
             self.out.read_into(target, components=3, alignment=1)
             return

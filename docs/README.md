@@ -3,6 +3,7 @@
 | Guide | What it covers |
 | --- | --- |
 | [Assistant workflow](ASSISTANTS.md) | Setup, shared assistant prompt and production workflow |
+| [Block cinema](BLOCK_CINEMA.md) | House style: block world, natural trees, real props, weather, flowing camera |
 | [Production](PRODUCTION.md) | Project manifests, shot cache, editing and export |
 | [Story direction](STORY_DIRECTION.md) | Narration-to-shot planning, continuity, research and animatic review |
 | [Direction](DIRECTION.md) | Shot planning, framing, animation and continuity |

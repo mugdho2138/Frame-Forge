@@ -4,12 +4,20 @@
 
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.14.0-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.15.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
 
 FrameForge is a lightweight, code-driven animation framework for short films, storytelling, educational animations and vertical video. Build reusable characters and detailed 3D sets, direct shots in Python, and render a finished edit with narration, sound and captions. Use it with Codex, Claude Code, Muse, Gemini or any assistant that can execute code.
+
+## House style: block cinema
+
+<p align="center"><a href="docs/media/rain-lane.jpg"><img src="docs/media/rain-lane.jpg" width="820" alt="A man walks through a rainy block village under a red paper umbrella"></a></p>
+
+A block world filmed like a real movie: natural trees, detailed people, props built from their real mechanisms, real rain, and a camera that flows. [Style guide](docs/BLOCK_CINEMA.md) · [Scene source](frameforge/examples/rain_lane.py)
+
+![Light moods: golden, noon, snow and moonlight](docs/media/block-looks.jpg)
 
 ## Showcase
 
