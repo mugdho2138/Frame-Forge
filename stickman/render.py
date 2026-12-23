@@ -337,6 +337,7 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
 
     def use_set(self, s):
         if self.set is s:
+            self.resky(s.mood)
             return
         c, m = self.c, s.mood
         if not s.baked:
@@ -344,8 +345,8 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
         self.set = s
         self.sun = norm(m.sun)
         self.lvS = ortho(self.sun, s.centre, s.radius, s.radius * 2.2)
-        sk = (surface.sky(self.sun, m.sky_horizon, m.sky_zenith, m.sky_glow, m.cloud, m.cloud_lit, m.cloud_shade) * 255).astype("u1")
-        self.sky = c.texture((sk.shape[1], sk.shape[0]), 3, sk.tobytes(), alignment=1); self.sky.repeat_y = False
+        self.skies = {}
+        sk = self.resky(m)
         a = s.atlas if s.atlas is not None else np.full((2, 2, 4), 255, "u1")
         self.atl = c.texture((a.shape[1], a.shape[0]), 4, np.ascontiguousarray(a).tobytes())
         self.atl.build_mipmaps(); self.atl.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); self.atl.anisotropy = 1.0 if self.soft else 8.0
@@ -413,6 +414,16 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
         va = self.c.vertex_array(p, [(b, "3f 2f", "v", "uv")], skip_errors=True)
         va.render(gl.TRIANGLE_STRIP)
         va.release(); b.release()
+
+    def resky(self, m):
+        """The sky picture of a mood. A film may change the sky colours of its mood while it runs (evening into night)."""
+        key = (m.sky_horizon, m.sky_zenith, m.sky_glow, m.cloud, m.cloud_lit, m.cloud_shade)
+        if key not in self.skies:
+            sk = (surface.sky(self.sun, *key) * 255).astype("u1")
+            t = self.c.texture((sk.shape[1], sk.shape[0]), 3, sk.tobytes(), alignment=1); t.repeat_y = False
+            self.skies[key] = t, sk
+        self.sky, sk = self.skies[key]
+        return sk
 
     def shared(self, eye, F):
         m = self.set.mood

@@ -4,7 +4,7 @@
 
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.17.0-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.18.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
@@ -18,6 +18,14 @@ FrameForge is a lightweight, code-driven animation framework for short films, st
 A block world filmed like a real movie: natural trees, detailed people, props built from their real mechanisms, real rain, and a camera that flows. [Style guide](docs/BLOCK_CINEMA.md) · [Scene source](frameforge/examples/rain_lane.py)
 
 ![Light moods: golden, noon, snow and moonlight](docs/media/block-looks.jpg)
+
+## Stickman films
+
+<p align="center"><a href="stickman/README.md"><img src="stickman/media/scenes.jpg" width="820" alt="Inked stick characters in a colourful 3D street, filmed vertically"></a></p>
+
+Flat inked people in a detailed 3D world, made for vertical story films. Characters come from a small JSON file, lips follow a voice recording, and captions work in English, Hindi and Bangla. A two-core computer without a graphics card is enough. [Start here](stickman/README.md) · [Make your own characters](stickman/CHARACTERS.md) · [Render speed](stickman/SPEED.md)
+
+![The 18 ready characters](stickman/media/cast.jpg)
 
 ## Showcase
 
@@ -175,7 +183,7 @@ Give your assistant this repository URL and your script or voice track. Ask it t
 | [Story direction](docs/STORY_DIRECTION.md) | Script-to-screen planning, hook/payoff, continuity and animatic approval |
 | [Direction](docs/DIRECTION.md) | Staging, camera, continuity and shot review |
 | [Cinematic path](docs/CINEMATIC.md) | Real-world objects, fur, clouds and render speed |
-| [Stickman films](stickman/README.md) | Ink characters in a real 3D street: your own characters, English, Hindi, Bangla, fast render |
+| [Stickman films](stickman/README.md) | Ink characters in a real 3D world: 18 ready characters or your own, lip sync from a voice file, motion blur, English, Hindi, Bangla, fast render without a graphics card |
 | [Realism](docs/REALISM.md) | Reference research, physical scale and motion checks |
 | [Migration](docs/MIGRATION.md) | Running existing projects after v0.11 |
 | [Development history](docs/HISTORY.md) | Previous releases and technical notes |

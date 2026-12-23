@@ -1,5 +1,5 @@
 #version 330
-in vec3 P,N,C;in vec2 U;flat in vec3 M;in float A;out vec4 frag;
+in vec3 P,N,C;in vec2 U;flat in vec3 M;in float A,G;out vec4 frag;
 uniform sampler2DArray arr;uniform sampler2D atlas,env;uniform sampler2DShadow still,live;
 uniform mat4 lvS,lvL;uniform vec3 eye,sun,sunCol,skyCol,gndCol,fogCol,tint;uniform float fogK,expo,lit;
 #if LAMPS
@@ -53,7 +53,7 @@ void main(){
 #if LAMPS
  for(int i=0;i<LAMPS;i++){vec3 u=lampP[i].xyz-P;float d2=dot(u,u);col+=alb*lampC[i]*max(0.,dot(normalize(u),n)*.75+.25)/(.15+d2)*max(0.,1.-d2*lampP[i].w);}
 #endif
- col+=C*t.rgb*M.z*lit;
+ col+=C*t.rgb*G*lit;
  float fg=1.-exp(-fogK*max(0.,z-6.));col=mix(col,fogCol,fg);
  float a=clamp(log2(z*8.)/13.,0.,1.);
 #if KIND==3

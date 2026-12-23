@@ -3,6 +3,10 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.18 · Stickman people, voice and evening light
+
+New body proportions with straight legs and flat feet. New clothes (open shirt, hoodie, suit, pyjama, jersey, kameez) and hair (curly, messy, pony, braid), shoes, lipstick and lashes, all from JSON. `Voice` finds every word in a recording and moves the lips. Camera and moving things blur by their own speed without smearing onto a nearer person. The sky can change during a film, and long films need much less memory. See [the guide](../stickman/README.md).
+
 ## v0.17 · Stickman films
 
 [A folder of its own](../stickman/README.md) for ink characters in a real 3D world: characters from JSON, your own drawings on them, a street kit with English, Hindi and Bangla shop boards, shaped lettering, and a separate fast renderer that uses every processor core or the graphics card. `python -m stickman speed` times the choices on your computer and keeps the best. Other paths are unchanged.

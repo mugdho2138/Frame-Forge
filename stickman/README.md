@@ -74,6 +74,18 @@ It follows punctuation, so write the lines as they are spoken. Change the record
 
 Motion blur is on in every film. The camera and everything that travels blur by their own movement, and what the camera follows stays sharp.
 
+## Evening into night
+
+The light of a set can change while the film runs. Give the set a new mood in `world()` and the sky picture, fog and sky light follow it. Each new sky is made once and kept, so move in steps, about 14 from dusk to night, not on every frame:
+
+```python
+def world(kit, t):
+    q = round(min(1, t / 10) * 14) / 14                                      # dusk to night in ten seconds
+    w = kit["world"]
+    w.mood = replace(w.mood, sky_zenith=tuple(a + (b - a) * q for a, b in zip(DUSK, NIGHT)))
+    return w
+```
+
 ## More
 
 - [Make your own characters](CHARACTERS.md)

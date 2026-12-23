@@ -34,7 +34,7 @@ void main(){
  { // An open shutter: average along the way each thing travels. What stands still on the screen stays sharp and leaves no smear.
   vec4 q=was*vec4(eye+normalize(ray)*z,1.);vec2 vb=q.w>.01?(uv-(q.xy/q.w*.5+.5))*shut:vec2(0),vc=vb,d;
 #ifdef THINGS
-  vec4 m=texture(vel,uv);if(m.a>.5&&abs(m.z-z)<.07*z+.05)vc=m.xy*shut;
+  vec4 m=texture(vel,uv);if(m.a>.5&&abs(m.z-z)<.022*z+.02)vc=m.xy*shut;
   vec2 vt=texture(tile,uv).xy*shut;d=dot(vt/px,vt/px)>dot(vc/px,vc/px)?vt:vc;
 #else
   d=vc;
@@ -45,7 +45,7 @@ void main(){
    for(int i=0;i<SHUT;i++){
     float k=(float(i)+.5)/float(SHUT)-.5,far=abs(k)*l;vec2 p=uv+d*k;vec4 t=texture(pic,p);float y=dist(t.a),other=length(vb/px)*.5;
 #ifdef THINGS
-    vec4 e=texture(vel,p);if(e.a>.5&&abs(e.z-y)<.07*y+.05)other=length(e.xy*shut/px)*.5;
+    vec4 e=texture(vel,p);if(e.a>.5&&abs(e.z-y)<.022*y+.02)other=length(e.xy*shut/px)*.5;
 #else
     // Without a motion picture nothing moves by itself: the way follows from the distance alone.
     if(y<z*.93){vec4 g=was*vec4(eye+normalize(ray)*y,1.);other=length((uv-(g.xy/g.w*.5+.5))*shut/px)*.5;}

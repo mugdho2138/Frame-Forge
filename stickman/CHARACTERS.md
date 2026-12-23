@@ -4,24 +4,29 @@ Characters are plain text. Open `characters/examples.json`, copy a block, change
 
 ```json
 {
-  "rosa": {"skin": "e8b98c", "hair": "5a2d1a", "style": "bun", "wear": "tee", "top": "d8352a"},
+  "mia": {"skin": "e8b98c", "hair": "5a2d1a", "style": "bun", "wear": "tee", "top": "d8352a"},
   "grandpa": {"like": "chacha", "top": "8fb4d8"}
 }
 ```
 
-See the result: `python -m stickman sheet --only rosa,grandpa --output sheet.png`. Use the name in a film: `s.person("rosa", ...)`.
+See the result: `python -m stickman sheet --only mia,grandpa --output sheet.png`. Use the name in a film: `s.person("mia", ...)`.
 
 | Entry | Values |
 | --- | --- |
 | `like` | Start from an existing character and change only what you list |
 | `skin`, `hair`, `beard_color`, `hat_color` | Colour, such as `f4b183` |
-| `style` | short, bald, spiky, bun, long, none |
-| `wear` | tee, shirt, police, panjabi (long tunic), saree, genji (vest) |
+| `style` | short, bald, spiky, messy, curly, bun, long, pony, braid, none |
+| `wear` | tee, shirt, layers (open shirt over a tee), hoodie, jersey, suit, pyjama, police, panjabi (long tunic), kameez (tunic with a scarf), saree, genji (vest) |
 | `top` | Colour of the clothes |
+| `trim` | Second colour: tie, checks, hoodie cords, border |
+| `shoes` | Colour, or empty for plain ink feet |
 | `low` | none, or lungi (wrapped skirt) with `low_color` and `low_line` |
 | `scarf` | Colour, or empty for none |
 | `hat` | empty, cap, police, tupi |
 | `beard` | empty, moustache, full, stubble |
+| `lashes` | `true` draws a woman: lashes, fine brows and a waist |
+| `lips` | Lipstick colour, or empty |
+| `streak` | Lighter strands in long, pony or braided hair |
 | `glasses` | empty, round, dark |
 | `belly` | 0.9 slim, 1 normal, 1.45 big |
 | `size` | 0.7 for a child, 1 for a grown person |

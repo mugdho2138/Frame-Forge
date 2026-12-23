@@ -16,6 +16,7 @@ except ImportError:
     import cairocffi as cr
 
 INK = "2a1c1a"
+HIP, TORSO, HEAD, LEG = 0.655, 0.56, 0.90, 0.72  # metres and head scale: head, body and legs share the height about 30 : 31 : 39
 WIDE, TALL, FOOT = 2.6, 2.7, 0.22  # picture size in metres and the space under the feet
 
 
@@ -38,6 +39,11 @@ class Look:
     glasses: str = ""  # round, dark
     belly: float = 1.0
     size: float = 1.0
+    trim: str = "c8322f"  # tie, orna or border
+    lashes: bool = False  # drawn as a woman: lashes, fine brows, waist
+    lips: str = ""  # lipstick
+    shoes: str = ""  # colour of the shoes; empty leaves them in ink
+    streak: str = ""  # lighter strands in the hair
     extra: tuple = ()  # names of your own drawings, see extra()
 
 
@@ -52,7 +58,7 @@ CAST = dict(
 )
 
 
-CHOICES = dict(style="short bald spiky bun long none", wear="genji shirt panjabi police saree tee", low="lungi none", hat="tupi police cap", beard="moustache full stubble", glasses="round dark")
+CHOICES = dict(style="short bald spiky bun long pony braid curly messy none", wear="genji shirt panjabi police saree tee suit kameez jersey pyjama layers hoodie", low="lungi none", hat="tupi police cap", beard="moustache full stubble", glasses="round dark")
 
 
 def look(name, row):
@@ -69,7 +75,7 @@ def look(name, row):
             raise ValueError(f"{name}: unknown entry {k!r}; use {', '.join(sorted(names - {'name'}))} or like")
         if k in CHOICES and v and v not in CHOICES[k].split():
             raise ValueError(f"{name}: {k} cannot be {v!r}; choose {CHOICES[k].replace(' ', ', ')}")
-        if k in ("skin", "hair", "top", "low_color", "low_line", "scarf", "hat_color", "beard_color") and v:
+        if k in ("skin", "hair", "top", "low_color", "low_line", "scarf", "trim", "lips", "shoes", "streak", "hat_color", "beard_color") and v:
             v = row[k] = str(v).lstrip("#").lower()
             if len(v) != 6 or any(c not in "0123456789abcdef" for c in v):
                 raise ValueError(f"{name}: {k} must be a colour like f4b183")
@@ -123,12 +129,12 @@ class Pose:
     nod: float = 0.0  # -1 down, 1 up
     roll: float = 0.0
     squash: float = 0.0
-    hl: tuple = (-0.33, -0.44)  # hands from the middle of the shoulders
-    hr: tuple = (0.33, -0.44)
+    hl: tuple = (-0.29, -0.50)  # hands from the middle of the shoulders
+    hr: tuple = (0.29, -0.50)
     el: float = 0.0  # elbow side; 0 picks the natural one, outward and down
     er: float = 0.0
-    fl: tuple = (-0.13, 0.0)
-    fr: tuple = (0.13, 0.0)
+    fl: tuple = (-0.085, 0.0)
+    fr: tuple = (0.085, 0.0)
     kl: float = -0.4
     kr: float = 0.4
     brow: float = 0.0  # -1 angry, 1 worried
@@ -208,7 +214,7 @@ def pedal(turn, front=True, base=Pose()):
     f = lambda a: ((0.02 if front else 0.10) + 0.13 * sin(a) * (0 if front else 1), 0.02 + 0.155 * cos(a))
     a, b = f(turn), f(turn + pi)
     if front:
-        return replace(base, fl=(-0.15, a[1]), fr=(0.15, b[1]), kl=-0.7, kr=0.7, hl=(-0.33, -0.28), hr=(0.33, -0.28), y=0.012 * sin(2 * turn), lean=0.035 * sin(turn), roll=-0.03 * sin(turn))
+        return replace(base, fl=(-0.15, a[1]), fr=(0.15, b[1]), kl=-0.7, kr=0.7, hl=(-0.33, -0.28), hr=(0.33, -0.28), y=0.012 * sin(2 * turn) - 0.12, lean=0.035 * sin(turn), roll=-0.03 * sin(turn))
     return replace(base, fl=a, fr=b, kl=0.9, kr=0.9, hl=(0.42, -0.16), hr=(0.46, -0.18), lean=0.18 + 0.03 * sin(2 * turn), turn=0.85)
 
 
@@ -289,7 +295,7 @@ def limb(a, b, length, bend):
     return ((a[0] + b[0]) / 2 + uy * h, (a[1] + b[1]) / 2 - ux * h), b
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=80)
 def draw(look, pose, px=900):
     p = Pen(px)
     figure(p, look, pose)
@@ -300,31 +306,42 @@ def figure(p, L, P):
     k = p.k
     k.save(); k.scale(L.size, L.size)
     o = 0.036  # outline
-    hip = np.array([P.x, 0.52 + P.y])
+    hip = np.array([P.x, HIP + P.y])
     up = np.array([sin(P.lean), cos(P.lean)])
     side = np.array([up[1], -up[0]])
-    tall, fat = 0.50 * (1 - P.squash), 0.215 * L.belly * (1 + 0.6 * P.squash)
+    tall, fat = TORSO * (1 - P.squash), 0.196 * L.belly * (1 + 0.6 * P.squash)
     B = lambda x, y: tuple(hip + side * x + up * y)
     sho = np.array(B(0, tall * 0.80))
-    head = np.array(B(P.turn * 0.03, tall + 0.215))
-    robe = L.wear in ("panjabi", "saree")
+    head = np.array(B(P.turn * 0.03, tall + 0.190))
+    robe = L.wear in ("panjabi", "saree", "kameez")
+    _back(p, L, P, head, o)
 
     def leg(f, bend, dx):
         a = B(dx, 0.06)
-        j, e = limb(a, (f[0] + P.x * 0, f[1] + 0.035), 0.60, bend)
-        p.curve([a, j, e]); p.ink(0.050)
-        s = 1 if P.turn >= -0.15 else -1
-        k.move_to(e[0] - s * 0.015, e[1] - 0.008); k.line_to(e[0] + s * 0.095, e[1] - 0.014); p.ink(0.062)
+        q = (f[0], f[1] + 0.035)
+        d = hypot(q[0] - a[0], q[1] - a[1])
+        # A leg that carries weight is straight; only a lifted foot or a crouch bends the knee.
+        j, e = limb(a, q, LEG if f[1] > 0.02 or P.y < -0.06 else max(0.30, d * 1.0035), bend)
+        p.curve([a, j, e]); p.ink(0.044)
+        # A flat foot: level sole, toes to the side the body faces, or outwards when it faces us.
+        s = (1 if P.turn > 0 else -1) if abs(P.turn) > 0.22 else (1 if dx > 0 else -1)
+        y = e[1] - 0.034
+        if L.shoes:
+            k.move_to(e[0] - s * 0.036, y); k.line_to(e[0] - s * 0.036, y + 0.052); k.line_to(e[0] + s * 0.024, y + 0.052); k.curve_to(e[0] + s * 0.05, y + 0.044, e[0] + s * 0.104, y + 0.044, e[0] + s * 0.104, y); k.close_path()
+            k.set_source_rgb(*_rgb(L.shoes)); k.fill_preserve(); p.ink(0.022); k.move_to(e[0] - s * 0.036, y); k.line_to(e[0] + s * 0.104, y); p.ink(0.022)
+        else:
+            k.move_to(e[0] - s * 0.012, y + 0.018); k.line_to(e[0] + s * 0.080, y + 0.018); p.ink(0.046)
 
     def arm(h, bend, s):
         a = tuple(sho + side * s * fat * 0.80)
         q = tuple(np.array(sho) + h)
         if not bend:
-            bend = max((-1, 1), key=lambda b: (lambda j: s * j[0] - 0.55 * j[1])(limb(a, q, 0.62, b)[0]))
-        j, e = limb(a, q, 0.62, bend)
-        if L.wear in ("shirt", "police", "tee", "panjabi", "saree"):
-            m = tuple((np.array(a) * 0.45 + np.array(j) * 0.55)) if L.wear != "panjabi" else tuple(np.array(j) * 0.35 + np.array(e) * 0.65)
-            q = [a, m] if L.wear != "panjabi" else [a, j, m]
+            bend = max((-1, 1), key=lambda b: (lambda j: s * j[0] - 0.55 * j[1])(limb(a, q, 0.66, b)[0]))
+        j, e = limb(a, q, 0.66, bend)
+        if L.wear != "genji":
+            full = L.wear in ("panjabi", "suit", "pyjama")
+            m = tuple((np.array(a) * 0.45 + np.array(j) * 0.55)) if not full else tuple(np.array(j) * 0.35 + np.array(e) * 0.65)
+            q = [a, m] if not full else [a, j, m]
             p.curve([a, j, e]); p.ink(0.046)
             p.curve(q); p.ink(0.125)
             p.curve(q); k.set_source_rgb(*_shade(L.top if L.wear != "saree" else L.low_color, 0.93)); k.set_line_width(0.125 - 1.5 * o); k.stroke()
@@ -334,13 +351,15 @@ def figure(p, L, P):
         return e
 
     far = arm(P.hl, P.el, -1)
-    leg(P.fl, P.kl, -0.085); leg(P.fr, P.kr, 0.085)
+    leg(P.fl, P.kl, -0.075); leg(P.fr, P.kr, 0.075)
 
     # clothes below the belt move with the feet
     if L.low == "lungi" or robe:
-        y0 = 0.17 if L.low == "lungi" and not robe else (0.10 if L.wear == "saree" else 0.30)
+        y0 = 0.20 if L.low == "lungi" and not robe else (0.10 if L.wear == "saree" else 0.36)
         a, b = min(P.fl[0], P.fr[0]) - 0.085, max(P.fl[0], P.fr[0]) + 0.085
         a, b = min(a, P.x - fat * 0.98), max(b, P.x + fat * 0.98)
+        if L.wear == "kameez":  # flares out
+            a, b = P.x - fat * 1.36, P.x + fat * 1.36
         up_ = max(P.fl[1], P.fr[1]) * 0.5
         col = L.low_color if not robe or L.wear == "saree" else L.top
         q = [B(-fat * 0.96, 0.16), (a, y0 + up_ * 0.3), ((a + b) / 2, y0 - 0.025), (b, y0 + up_), B(fat * 0.96, 0.16)]
@@ -358,6 +377,11 @@ def figure(p, L, P):
             for i in range(6):
                 y = y0 + 0.02 + i * 0.075
                 k.move_to(a - 0.1, y); k.curve_to(a, y - 0.02, b, y - 0.02, b + 0.1, y); p.ink(0.011, L.low_line, 0.75)
+        elif L.wear == "kameez":
+            k.move_to(a - 0.1, y0 + 0.040); k.curve_to(a, y0 + 0.012, b, y0 + 0.012, b + 0.1, y0 + 0.040 + up_); p.ink(0.034, L.trim)
+            for i in range(9):
+                u = i / 8
+                p.oval(a + (b - a) * u, y0 + 0.085 - 0.018 * sin(pi * u), 0.009, 0.013); k.set_source_rgb(*_rgb(L.trim)); k.fill()
         elif L.wear == "saree":
             k.move_to(a - 0.1, y0 + 0.035); k.curve_to(a, y0 + 0.01, b, y0 + 0.01, b + 0.1, y0 + 0.035 + up_); p.ink(0.05, L.top)
         fold = (a + b) / 2 + 0.05 * (1 if P.turn > 0 else -1)
@@ -366,8 +390,10 @@ def figure(p, L, P):
         skirt(); p.ink(o)
 
     # body: a bean
+    waist, low = (0.80, 1.0) if L.lashes else (0.97, 1.0)
+
     def bean():
-        p.curve([B(-fat, 0.12), B(-fat * 0.96, tall * 0.50), B(-fat * 0.70, tall * 0.88), B(0, tall * 1.0), B(fat * 0.70, tall * 0.88), B(fat * 0.96, tall * 0.50), B(fat, 0.12), B(fat * 0.62, 0.0), B(0, -0.022), B(-fat * 0.62, 0.0)], True)
+        p.curve([B(-fat * low, 0.13), B(-fat * waist, tall * 0.52), B(-fat * 0.80, tall * 0.86), B(-fat * 0.35, tall * 0.985), B(fat * 0.35, tall * 0.985), B(fat * 0.80, tall * 0.86), B(fat * waist, tall * 0.52), B(fat * low, 0.13), B(fat * 0.80, 0.022), B(0, -0.012), B(-fat * 0.80, 0.022)], True)
     base = L.skin if L.wear == "genji" else L.top
     bean(); p.soft(base, *B(-fat, 0), *B(fat, tall)); k.fill()
     k.save(); bean(); k.clip()
@@ -404,6 +430,58 @@ def figure(p, L, P):
     elif L.wear == "tee":
         k.move_to(*B(-0.09 + mid, tall * 1.02)); k.curve_to(*B(-0.05 + mid, tall * 0.84), *B(0.05 + mid, tall * 0.84), *B(0.09 + mid, tall * 1.02)); k.set_source_rgb(*_rgb(L.skin)); k.fill_preserve(); p.ink(0.013)
         line((-fat * 1.2, tall * 0.40), (fat * 1.2, tall * 0.40), w=0.09, c="fff6dc", a=1)
+    elif L.wear == "jersey":
+        k.move_to(*B(-0.10 + mid, tall * 1.04)); k.line_to(*B(mid, tall * 0.80)); k.line_to(*B(0.10 + mid, tall * 1.04)); k.close_path(); k.set_source_rgb(*_rgb(L.skin)); k.fill_preserve(); p.ink(0.022, L.trim)
+        p.oval(*B(mid, tall * 0.40), 0.098, 0.098); k.set_source_rgb(*_rgb(L.trim)); k.fill()
+        for x in (-0.88, 0.88):
+            line((x * fat, -0.05), (x * fat * 0.92, tall * 0.7), w=0.028, c=L.trim, a=1)
+    elif L.wear == "layers":  # open shirt over a plain tee
+        k.move_to(*B(mid - 0.085, tall * 1.1)); k.line_to(*B(mid - 0.060, -0.1)); k.line_to(*B(mid + 0.075, -0.1)); k.line_to(*B(mid + 0.085, tall * 1.1)); k.close_path(); k.set_source_rgb(0.97, 0.96, 0.93); k.fill()
+        for y in (0.20, 0.42, 0.64):  # checks
+            line((-fat * 1.2, tall * y), (mid - 0.075, tall * y), w=0.016, c=L.trim, a=0.75); line((mid + 0.085, tall * y), (fat * 1.2, tall * y), w=0.016, c=L.trim, a=0.75)
+        for x in (-0.72, 0.80):
+            line((x * fat, -0.05), (x * fat, tall), w=0.016, c=L.trim, a=0.75)
+        for q in (-1, 1):
+            line((mid + q * 0.075, -0.05), (mid + q * 0.085, tall * 0.80), w=0.016)
+            k.move_to(*B(mid + q * 0.055, tall * 1.04)); k.line_to(*B(mid + q * 0.165, tall * 0.88)); k.line_to(*B(mid + q * 0.095, tall * 0.70)); k.close_path(); k.set_source_rgb(*_shade(L.top, 1.12)); k.fill_preserve(); p.ink(0.014)
+        k.move_to(*B(mid - 0.055, tall * 0.98)); k.curve_to(*B(mid - 0.03, tall * 0.72), *B(mid + 0.03, tall * 0.72), *B(mid + 0.055, tall * 0.98)); p.ink(0.012, "c9a24a")
+    elif L.wear == "hoodie":
+        k.move_to(*B(-0.105, tall * 0.10)); k.line_to(*B(-0.075, tall * 0.34)); k.line_to(*B(0.075, tall * 0.34)); k.line_to(*B(0.105, tall * 0.10)); k.close_path(); k.set_source_rgb(*_shade(L.top, 0.88)); k.fill_preserve(); p.ink(0.014)
+        line((-fat * 1.2, 0.035), (fat * 1.2, 0.035), w=0.016, a=0.7)
+        p.curve([B(-0.175, tall * 0.95), B(-0.10, tall * 0.74), B(0.10, tall * 0.74), B(0.175, tall * 0.95)]); p.ink(0.090); p.curve([B(-0.175, tall * 0.95), B(-0.10, tall * 0.74), B(0.10, tall * 0.74), B(0.175, tall * 0.95)]); p.ink(0.060, L.top)
+        for q in (-1, 1):
+            line((mid + q * 0.035, tall * 0.72), (mid + q * 0.045, tall * (0.50 if q > 0 else 0.44)), w=0.016, c="fbf4e4", a=1); p.oval(*B(mid + q * 0.045, tall * (0.49 if q > 0 else 0.43)), 0.011, 0.016); k.set_source_rgb(*_rgb(L.trim)); k.fill()
+    elif L.wear == "pyjama":
+        for i, (x, y) in enumerate(((-0.62, 0.20), (0.55, 0.14), (-0.30, 0.42), (0.62, 0.46), (-0.60, 0.68), (0.30, 0.70), (0.10, 0.28))):  # moons and stars
+            c = B(x * fat, tall * y)
+            if i % 2:
+                p.oval(*c, 0.026, 0.026); k.set_source_rgb(*_rgb(L.trim)); k.fill(); p.oval(c[0] + 0.012, c[1] + 0.007, 0.021, 0.021); k.set_source_rgb(*_rgb(L.top)); k.fill()
+            else:
+                for n in range(10):
+                    r = 0.024 if n % 2 == 0 else 0.010; t = pi / 2 + n * pi / 5
+                    (k.line_to if n else k.move_to)(c[0] + r * cos(t), c[1] + r * sin(t))
+                k.close_path(); k.set_source_rgb(*_rgb(L.trim)); k.fill()
+        for y in (0.18, 0.42, 0.66):
+            p.oval(*B(mid, tall * y), 0.012, 0.012); k.set_source_rgb(1, 1, 1); k.fill_preserve(); p.ink(0.006)
+        for q in (-1, 1):
+            k.move_to(*B(mid, tall * 0.74)); k.line_to(*B(mid + q * 0.13, tall * 0.84)); k.line_to(*B(mid + q * 0.09, tall * 1.04)); k.close_path(); k.set_source_rgb(*_shade(L.top, 1.1)); k.fill_preserve(); p.ink(0.012)
+    elif L.wear == "kameez":
+        k.move_to(*B(-0.085 + mid, tall * 1.04)); k.curve_to(*B(-0.05 + mid, tall * 0.80), *B(0.05 + mid, tall * 0.80), *B(0.085 + mid, tall * 1.04)); k.set_source_rgb(*_rgb(L.skin)); k.fill_preserve(); p.ink(0.024, L.trim)
+        line((mid, tall * 0.30), (mid, tall * 0.80), w=0.040, c=L.trim, a=1); line((mid, tall * 0.32), (mid, tall * 0.80), w=0.022, c=L.top, a=1)
+        for y in (0.36, 0.46, 0.56, 0.66):
+            p.oval(*B(mid, tall * y), 0.009, 0.009); k.set_source_rgb(*_rgb(L.trim)); k.fill()
+        for q in (-1, 1):
+            for y in (0.40, 0.54):
+                p.oval(*B(mid + q * 0.045, tall * y), 0.014, 0.008, q * 0.7); k.set_source_rgb(*_rgb(L.trim)); k.fill()
+    elif L.wear == "suit":
+        k.move_to(*B(mid - 0.105, tall * 1.06)); k.line_to(*B(mid, tall * 0.22)); k.line_to(*B(mid + 0.105, tall * 1.06)); k.close_path(); k.set_source_rgb(0.98, 0.98, 0.96); k.fill_preserve(); p.ink(0.010)
+        k.move_to(*B(mid - 0.026, tall * 0.86)); k.line_to(*B(mid + 0.026, tall * 0.86)); k.line_to(*B(mid + 0.046, tall * 0.44)); k.line_to(*B(mid + 0.004, tall * 0.34)); k.line_to(*B(mid - 0.040, tall * 0.44)); k.close_path(); k.set_source_rgb(*_rgb(L.trim)); k.fill_preserve(); p.ink(0.012)
+        for y in (0.50, 0.62, 0.74):
+            line((mid - 0.040, tall * (y - 0.04)), (mid + 0.036, tall * (y + 0.05)), w=0.012, c="f6e9c8", a=0.9)
+        p.oval(*B(mid, tall * 0.88), 0.034, 0.028); k.set_source_rgb(*_shade(L.trim, 0.85)); k.fill_preserve(); p.ink(0.012)
+        for q in (-1, 1):  # lapels
+            k.move_to(*B(mid + q * 0.10, tall * 1.06)); k.line_to(*B(mid + q * 0.165, tall * 0.70)); k.line_to(*B(mid + q * 0.115, tall * 0.64)); k.line_to(*B(mid, tall * 0.20)); k.line_to(*B(mid + q * 0.055, tall * 0.66)); k.close_path(); k.set_source_rgb(*_shade(L.top, 1.35)); k.fill_preserve(); p.ink(0.013)
+        p.oval(*B(mid + 0.02, tall * 0.10), 0.013, 0.013); k.set_source_rgb(*_rgb("e2b23c")); k.fill()
     # contact shade under the head
     g = cr.LinearGradient(*B(0, tall * 0.62), *B(0, tall)); g.add_color_stop_rgba(0, 0.12, 0.06, 0.12, 0); g.add_color_stop_rgba(1, 0.12, 0.06, 0.12, 0.34)
     k.set_source(g); bean(); k.fill()
@@ -426,13 +504,46 @@ def figure(p, L, P):
             cloth([B(a_ * s * 0.115, tall * 0.98), B(a_ * s * 0.150, tall * 0.74), B(a_ * s * 0.135, tall * (0.98 - b_))], 0.088)
         cloth([B(-0.19, tall * 0.93), B(-0.10, tall * 0.845), B(0.10, tall * 0.845), B(0.19, tall * 0.93)], 0.075)
 
+    if L.wear == "kameez":  # orna: a soft loop in front, both ends behind
+        for w_, c in ((0.092, INK), (0.062, L.trim)):
+            k.set_line_cap(cr.LINE_CAP_ROUND); p.curve([B(-0.185, tall * 0.92), B(-0.13, tall * 0.74), B(0.0, tall * 0.64), B(0.13, tall * 0.74), B(0.185, tall * 0.92)]); p.ink(w_, c)
+        p.curve([B(-0.17, tall * 0.88), B(-0.12, tall * 0.745), B(0.0, tall * 0.655), B(0.12, tall * 0.745), B(0.17, tall * 0.88)]); p.ink(0.008, "ffffff", 0.45)
+    if L.style == "braid":
+        s = -1 if P.turn >= 0 else 1
+        q = [head + (s * 0.20, -0.20), np.array(B(s * 0.165, tall * 0.62)), np.array(B(s * 0.150, tall * 0.16))]
+        for i in range(8):
+            u = i / 7
+            c = (q[0] * (1 - u) ** 2 + 2 * u * (1 - u) * q[1] + q[2] * u * u)
+            p.oval(*c, 0.058 - 0.022 * u, 0.046 - 0.012 * u, 0.5 * (-1) ** i); p.soft(L.hair, c[0] - 0.05, c[1] - 0.04, c[0] + 0.05, c[1] + 0.05, 0.85, 1.9); k.fill_preserve(); p.ink(0.018)
+        p.oval(*(q[2] + (0, 0.02)), 0.034, 0.020); k.set_source_rgb(*_rgb(L.trim)); k.fill_preserve(); p.ink(0.012)
+        p.oval(*(q[2] + (0, -0.040)), 0.026, 0.044); k.set_source_rgb(*_rgb(L.hair)); k.fill_preserve(); p.ink(0.014)
+
     if P.front:
         e = arm(P.hr, P.er, 1); prop(p, P.prop, e, P)
-    k.save(); k.translate(*head); k.rotate(-P.lean * 0.6 - P.roll)
+    k.save(); k.translate(*head); k.rotate(-P.lean * 0.6 - P.roll); k.scale(HEAD, HEAD)
     face(p, L, P, o)
     k.restore()
     if not P.front:
         e = arm(P.hr, P.er, 1); prop(p, P.prop, e, P)
+    k.restore()
+
+
+def _back(p, L, P, head, o):
+    """Hair that hangs behind the body."""
+    k, s = p.k, -1 if P.turn >= 0 else 1
+    if L.style not in ("long", "pony"):
+        return
+    k.save(); k.translate(*head); k.rotate(-P.roll * 0.6); k.scale(HEAD, HEAD)
+    if L.style == "long":
+        p.curve([(0, 0.335), (0.26, 0.26), (0.375, 0.03), (0.350, -0.18), (0.405, -0.36), (0.365, -0.54), (0.385, -0.68), (0.26, -0.735), (0.10, -0.66), (-0.10, -0.66), (-0.26, -0.735), (-0.385, -0.68), (-0.365, -0.54), (-0.405, -0.36), (-0.350, -0.18), (-0.375, 0.03), (-0.26, 0.26)], True)
+    else:
+        p.curve([(s * 0.20, 0.17), (s * 0.40, 0.25), (s * 0.56, 0.08), (s * 0.55, -0.20), (s * 0.47, -0.42), (s * 0.41, -0.18), (s * 0.35, 0.00), (s * 0.24, 0.06)], True)
+    p.soft(L.hair, -0.3, -0.5, 0.2, 0.3, 0.75, 1.7); k.fill_preserve(); p.ink(o)
+    if L.style == "long":
+        for x in (-0.345, -0.285, 0.285, 0.345):
+            k.move_to(x, 0.0); k.curve_to(x * 0.93, -0.2, x * 1.16, -0.36, x * 1.0, -0.52); k.curve_to(x * 0.98, -0.58, x * 1.06, -0.62, x * 0.96, -0.68); p.ink(0.012, L.streak or "ffffff", 0.75 if L.streak else 0.15)
+    else:
+        p.oval(s * 0.315, 0.165, 0.040, 0.055, s * 0.5); k.set_source_rgb(*_rgb(L.trim)); k.fill_preserve(); p.ink(0.014)
     k.restore()
 
 
@@ -470,7 +581,7 @@ def face(p, L, P, o):
         p.oval(x if ear is None else (rx * 0.97 * (-1 if T > 0 else 1)), -0.015, 0.048, 0.064); k.set_source_rgb(*_shade(L.skin, 0.90)); k.fill_preserve(); p.ink(o * 0.85)
         if ear is not None:
             break
-    if L.style in ("bun", "long"):
+    if L.style == "bun":
         s = -1 if T >= 0 else 1
         p.oval(s * rx * 0.95, -0.03, 0.105, 0.115); p.soft(L.hair, -0.2, -0.2, 0.2, 0.2, 0.8, 1.5); k.fill_preserve(); p.ink(o)
     skull()
@@ -488,11 +599,11 @@ def face(p, L, P, o):
         r = np.random.default_rng(3)
         for a, b in zip(r.uniform(-0.9, 0.9, 60), r.uniform(-0.98, -0.45, 60)):
             p.oval(a * rx * 0.9 + fx * 0.3, b * ry, 0.0045, 0.0045); k.set_source_rgba(*_rgb(INK), 0.55); k.fill()
-    if L.style in ("short", "spiky", "bun", "long"):
+    if L.style not in ("bald", "none"):
         s = 1 if T >= 0 else -1
         def hair():
             k.move_to(-rx * 1.2 * s, -0.05); k.curve_to(-rx * 0.98 * s, 0.03, -rx * 0.86 * s, 0.05, -rx * 0.80 * s, 0.115)
-            if L.style in ("bun", "long"):
+            if L.style in ("bun", "long", "pony", "braid"):
                 k.curve_to(-rx * 0.3 * s, 0.13, (fx + 0.0), 0.17, fx + 0.02 * s, 0.235); k.curve_to(fx + 0.10 * s, 0.16, rx * 0.8 * s, 0.12, rx * 1.1 * s, 0.02)
             else:
                 k.curve_to(-rx * 0.45 * s, 0.150, -0.02 * s, 0.135, 0.09 * s, 0.170); k.curve_to(rx * 0.60 * s, 0.155, rx * 0.80 * s, 0.135, rx * 1.06 * s, 0.055)
@@ -507,6 +618,25 @@ def face(p, L, P, o):
             x = rx * 0.86 * a; y = ry * (1 - (a * 0.86) ** 2) ** 0.5
             k.move_to(x - 0.055, y - 0.03); k.line_to(x + 0.035 + 0.06 * a, y + 0.10 - 0.03 * abs(a)); k.line_to(x + 0.06, y - 0.03); p.soft(L.hair, x, y, x, y + 0.1, 0.9, 1.7); k.fill_preserve(); p.ink(0.022)
 
+    if L.style == "curly":
+        for a in np.linspace(-1.12, 1.12, 9):
+            x, y = rx * 0.94 * sin(a), ry * 0.98 * cos(a) + 0.02
+            p.oval(x, y, 0.074, 0.070); p.soft(L.hair, x - 0.05, y - 0.06, x + 0.05, y + 0.06, 0.85, 1.9); k.fill_preserve(); p.ink(0.022)
+        for a in np.linspace(-0.80, 0.80, 6):
+            x, y = rx * 0.74 * sin(a), ry * 0.62 * cos(a) + 0.035
+            p.oval(x, y, 0.066, 0.058); p.soft(L.hair, x - 0.05, y - 0.06, x + 0.05, y + 0.06, 0.95, 1.9); k.fill(); k.arc(x, y, 0.050, 0.4, 2.6); p.ink(0.010, "ffffff", 0.16)
+    if L.style == "messy":
+        for a, h, d in ((-0.80, 0.09, -0.06), (-0.42, 0.13, -0.05), (-0.05, 0.15, 0.03), (0.30, 0.12, 0.07), (0.68, 0.09, 0.08)):
+            x = rx * 0.86 * a; y = ry * (1 - (a * 0.86) ** 2) ** 0.5
+            k.move_to(x - 0.05, y - 0.03); k.curve_to(x - 0.03, y + h * 0.5, x + d * 0.4, y + h * 0.9, x + d, y + h); k.curve_to(x + d * 0.6 + 0.02, y + h * 0.5, x + 0.05, y + 0.02, x + 0.055, y - 0.03); p.soft(L.hair, x, y, x, y + 0.1, 0.9, 1.7); k.fill_preserve(); p.ink(0.022)
+
+    if L.style in ("long", "pony", "braid"):  # soft locks beside the cheeks
+        for s in (-1, 1):
+            n = 0.40 if L.style == "long" else 0.22
+            k.move_to(s * 0.235, 0.165); k.curve_to(s * 0.330, 0.08, s * 0.335, -0.06, s * 0.300, -0.06 - n * 0.45); k.curve_to(s * 0.275, -0.06 - n * 0.75, s * 0.345, -0.06 - n * 0.8, s * 0.310, -0.06 - n)
+            k.curve_to(s * 0.255, -0.06 - n * 0.85, s * 0.225, -0.06 - n * 0.55, s * 0.262, -0.09); k.curve_to(s * 0.285, 0.0, s * 0.262, 0.08, s * 0.165, 0.155); k.close_path(); p.soft(L.hair, s * 0.3 - 0.06, -0.3, s * 0.3 + 0.06, 0.15, 0.85, 1.8); k.fill_preserve(); p.ink(0.018)
+            k.move_to(s * 0.290, 0.05); k.curve_to(s * 0.312, -0.02, s * 0.290, -0.06 - n * 0.3, s * 0.283, -0.06 - n * 0.6); p.ink(0.010, L.streak or "ffffff", 0.7 if L.streak else 0.16)
+
     # eyes
     ex, ey = 0.094 * w, fy + 0.030
     for s in (-1, 1):
@@ -518,9 +648,11 @@ def face(p, L, P, o):
         if P.eyes == "shut" or P.lids > 0.92:
             k.move_to(x - 0.036, ey); k.curve_to(x - 0.018, ey - 0.018, x + 0.018, ey - 0.018, x + 0.036, ey); p.ink(0.017); continue
         a, b = (0.060, 0.068) if wide else (0.047 * near, 0.056)
+        if L.lashes:
+            a, b = a * 1.10, b * 1.12
         k.save(); p.oval(x, ey, a, b); k.set_source_rgb(1, 1, 1); k.fill_preserve(); k.clip()
         gx, gy = x + P.gaze[0] * a * 0.5 + T * 0.012, ey + P.gaze[1] * b * 0.5
-        r = 0.017 if wide else 0.030
+        r = (0.017 if wide else 0.030) * (1.28 if L.lashes and not wide else 1)
         p.oval(gx, gy, r, r * 1.15); k.set_source_rgb(*_rgb(INK)); k.fill()
         p.oval(gx + 0.009, gy + 0.012, r * 0.32, r * 0.32); k.set_source_rgb(1, 1, 1); k.fill()
         lid = b * (1 - 2 * P.lids)
@@ -531,10 +663,23 @@ def face(p, L, P, o):
         k.restore(); p.oval(x, ey, a, b); p.ink(0.015)
         if P.tear:
             p.oval(x + s * 0.03, ey - 0.075 - 0.03 * P.tear, 0.020, 0.030); k.set_source_rgb(*_rgb("8fd4f5")); k.fill_preserve(); p.ink(0.009)
+    if L.lashes:  # one soft lid line with a wing, and three lashes
+        for s in (-1, 1):
+            x = fx + s * ex
+            q = 1.25 if P.eyes == "wide" else 1.0
+            if P.eyes in ("shut", "happy") or P.lids > 0.92:
+                y = ey - (0.0 if P.eyes == "happy" else 0.006)
+                for u, v, du, dv in ((0.040, 0.0, 0.026, -0.016), (0.028, -0.010, 0.018, -0.024)):
+                    k.move_to(x + s * u, y + v); k.line_to(x + s * (u + du), y + v + dv); p.ink(0.012)
+                continue
+            y = ey + max(0.004, 0.058 * (1 - 1.7 * P.lids)) * q
+            k.move_to(x - s * 0.050 * q, ey + (y - ey) * 0.45); k.curve_to(x - s * 0.028, y + 0.012, x + s * 0.026, y + 0.012, x + s * 0.052 * q, ey + (y - ey) * 0.50); k.curve_to(x + s * 0.064 * q, ey + (y - ey) * 0.62, x + s * 0.070 * q, y * 0.5 + ey * 0.5 + 0.016, x + s * 0.080 * q, y * 0.6 + ey * 0.4 + 0.026); p.ink(0.020)
+            for u, du, dv in ((0.022, 0.012, 0.024), (0.040, 0.020, 0.022)):
+                k.move_to(x + s * u * q, y + 0.004); k.line_to(x + s * (u + du) * q, y + 0.004 + dv); p.ink(0.011)
     for s in (-1, 1):  # brows
         x, y = fx + s * ex, ey + 0.083 + 0.042 * P.lift + (0.016 if P.eyes == "wide" else 0)
         d = 0.040 * P.brow * s
-        k.move_to(x - 0.050, y + d * 1.0 - 0.004); k.curve_to(x - 0.018, y + d * 0.4 + 0.014, x + 0.018, y - d * 0.4 + 0.014, x + 0.050, y - d * 1.0 - 0.004); p.ink(0.024, L.hair if L.style != "bald" else "8d8a84")
+        k.move_to(x - 0.050, y + d * 1.0 - 0.004); k.curve_to(x - 0.018, y + d * 0.4 + 0.014, x + 0.018, y - d * 0.4 + 0.014, x + 0.050, y - d * 1.0 - 0.004); p.ink(0.024 if not L.lashes else 0.016, L.hair if L.style != "bald" else "8d8a84")
     if L.glasses == "round":
         for s in (-1, 1):
             p.oval(fx + s * ex, ey, 0.076, 0.078); k.set_source_rgba(0.80, 0.92, 1, 0.20); k.fill_preserve(); p.ink(0.013, "5a4632")
@@ -547,7 +692,7 @@ def face(p, L, P, o):
     # nose and mouth
     nx = fx + T * 0.040
     k.move_to(nx - 0.013, fy - 0.030); k.curve_to(nx + 0.020 * (1 if T >= 0 else -1), fy - 0.050, nx + 0.016, fy - 0.062, nx - 0.012, fy - 0.058); p.ink(0.014)
-    mouth(p, P.mouth, fx + T * 0.020, fy - 0.140, w, P.open)
+    mouth(p, P.mouth, fx + T * 0.020, fy - 0.140, w, P.open, L.lips)
     if L.beard in ("moustache", "full"):
         x, y = fx + T * 0.03, fy - 0.093
         def mo():
@@ -565,8 +710,13 @@ def face(p, L, P, o):
     _extras("head", p, L, P)
 
 
-def mouth(p, m, x, y, w, open=1.0):
+def mouth(p, m, x, y, w, open=1.0, lips=""):
     k = p.k
+    if lips and m in ("flat", "m", "smile", "sad"):
+        d = dict(flat=0.0, m=0.0, smile=0.017, sad=-0.014)[m]; a = 0.044 * w + (0.008 if m == "smile" else 0)
+        k.move_to(x - a, y + d); k.curve_to(x - a * 0.5, y + 0.016 - d * 0.2, x - 0.012, y + 0.024 - d * 0.4, x, y + 0.012 - d * 0.5); k.curve_to(x + 0.012, y + 0.024 - d * 0.4, x + a * 0.5, y + 0.016 - d * 0.2, x + a, y + d)
+        k.curve_to(x + a * 0.5, y - 0.026 - d * 0.9, x - a * 0.5, y - 0.026 - d * 0.9, x - a, y + d); k.close_path(); k.set_source_rgb(*_rgb(lips)); k.fill_preserve(); p.ink(0.009)
+        k.move_to(x - a, y + d); k.curve_to(x - a * 0.4, y - 0.004 - d * 0.8, x + a * 0.4, y - 0.004 - d * 0.8, x + a, y + d); p.ink(0.010); return
     if m in ("flat", "m"):
         k.move_to(x - 0.034 * w, y - 0.002); k.curve_to(x - 0.012, y + 0.006, x + 0.012, y + 0.006, x + 0.036 * w, y - 0.004); p.ink(0.016); return
     if m == "smile":
@@ -574,6 +724,7 @@ def mouth(p, m, x, y, w, open=1.0):
     if m == "sad":
         k.move_to(x - 0.050 * w, y - 0.022); k.curve_to(x - 0.025, y + 0.018, x + 0.025, y + 0.018, x + 0.050 * w, y - 0.022); p.ink(0.017); return
     a, b, top, teeth, tongue = dict(o=(0.028, 0.034, 1, 0, 0), a=(0.052, 0.048, 1, 1, 1), e=(0.058, 0.026, 1, 1, 0), grin=(0.088, 0.060, 0, 1, 1), teeth=(0.076, 0.030, 1, 2, 0), shout=(0.080, 0.078, 1, 1, 1))[m]
+    colour = lips
     a *= w * (0.86 + 0.14 * open)
     b *= 0.35 + 0.65 * open
 
@@ -592,7 +743,10 @@ def mouth(p, m, x, y, w, open=1.0):
             for i in range(-3, 4):
                 k.move_to(x + i * 0.022, y - 0.05); k.line_to(x + i * 0.022, y + 0.05); p.ink(0.006, INK, 0.6)
             k.move_to(x - 0.1, y); k.line_to(x + 0.1, y); p.ink(0.008)
-    k.restore(); lips(); p.ink(0.016)
+    k.restore()
+    if colour:
+        lips(); p.ink(0.030); lips(); p.ink(0.016, colour); return
+    lips(); p.ink(0.016)
 
 
 def hat(p, L, T, rx, ry, o):
