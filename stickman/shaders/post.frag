@@ -3,7 +3,7 @@ in vec2 uv;out vec4 o;uniform sampler2D pic,soft,glow;uniform vec2 px;
 uniform float focus,lens,bloom,ink,vig,shut;uniform vec3 lo,hi;uniform float con,sat;uniform mat4 was;uniform vec3 eye;
 // A processor runs both sides of every branch, so what a frame does not use is left out when the shader is built.
 #if PASS==2
-in vec3 ray;
+in vec3 ray;uniform sampler2D vel,tile;
 #endif
 #if PASS==0
 uniform float k; // quarter-size copy, with highlights in alpha
@@ -31,10 +31,28 @@ void main(){
  r=smooth_(r);
 #endif
 #ifdef SHUT
- {
-  vec4 q=was*vec4(eye+normalize(ray)*z,1.);
-  if(q.w>.01){vec2 v=(uv-(q.xy/q.w*.5+.5))*shut;/* the followed subject stays sharp */v*=smoothstep(.10,.32,abs(1.-focus/z));float l=length(v/px);
-   if(l>1.2){v*=min(1.,40./l);r=vec3(0.);for(int i=0;i<6;i++)r+=texture(pic,uv+v*((float(i)+.5)/6.-.5)).rgb;r/=6.;}}}
+ { // An open shutter: average along the way each thing travels. What stands still on the screen stays sharp and leaves no smear.
+  vec4 q=was*vec4(eye+normalize(ray)*z,1.);vec2 vb=q.w>.01?(uv-(q.xy/q.w*.5+.5))*shut:vec2(0),vc=vb,d;
+#ifdef THINGS
+  vec4 m=texture(vel,uv);if(m.a>.5&&abs(m.z-z)<.07*z+.05)vc=m.xy*shut;
+  vec2 vt=texture(tile,uv).xy*shut;d=dot(vt/px,vt/px)>dot(vc/px,vc/px)?vt:vc;
+#else
+  d=vc;
+#endif
+  float l=length(d/px);
+  if(l>1.2){
+   d*=min(1.,48./l);l=min(l,48.);float own=length(vc/px)*.5;vec3 a=r*.5;float w=.5;
+   for(int i=0;i<SHUT;i++){
+    float k=(float(i)+.5)/float(SHUT)-.5,far=abs(k)*l;vec2 p=uv+d*k;vec4 t=texture(pic,p);float y=dist(t.a),other=length(vb/px)*.5;
+#ifdef THINGS
+    vec4 e=texture(vel,p);if(e.a>.5&&abs(e.z-y)<.07*y+.05)other=length(e.xy*shut/px)*.5;
+#else
+    // Without a motion picture nothing moves by itself: the way follows from the distance alone.
+    if(y<z*.93){vec4 g=was*vec4(eye+normalize(ray)*y,1.);other=length((uv-(g.xy/g.w*.5+.5))*shut/px)*.5;}
+#endif
+    float A=clamp(other-far+1.,0.,1.),B=clamp(own-far+1.,0.,1.),g=y<z*.93?A:y>z*1.07?B:max(A,B);
+    a+=t.rgb*g;w+=g;}
+   r=a/w;}}
 #endif
 #ifdef LENS
  {float b=clamp(abs(1.-focus/z)*lens*(z<focus?.8:1.)-.08,0.,1.);if(b>0.)r=mix(r,texture(soft,uv).rgb,b);}

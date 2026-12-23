@@ -1,9 +1,10 @@
 import unittest
+from unittest.mock import patch
 from dataclasses import replace
 from math import pi
 import numpy as np
 from frameforge.cinema.flow import bumps
-from stickman import extras, stick, vehicles, words  # noqa: F401
+from stickman import extras, stick, vehicles, voice, words  # noqa: F401
 from stickman.geom import Shape, mat
 from stickman.lettering import Atlas, letters, shape
 from stickman.render import Card, ClipRenderer, Frame, NIGHT, Set, V
@@ -56,6 +57,23 @@ class Letters(unittest.TestCase):
     def test_unknown_script_is_named(self):
         with self.assertRaisesRegex(ValueError, "no font"):
             shape("\u4f60", 60)
+
+
+class Speech(unittest.TestCase):
+    def test_lips_close_on_labials_and_open_on_vowels(self):
+        for w in ("মামা", "mama", "मामा"):
+            self.assertEqual([m for m, _ in voice.sounds(w)][:4], ["m", "a", "m", "a"], w)
+
+    def test_words_follow_the_pauses(self):
+        rate, r = voice.RATE, np.random.default_rng(1)
+        x = np.zeros(int(rate * 4.0), "f4")
+        for a, b in ((0.5, 1.3), (1.9, 3.4)):
+            x[int(a * rate):int(b * rate)] = r.normal(0, 0.2, int(b * rate) - int(a * rate))
+        with patch.object(voice, "load", return_value=x):
+            v = voice.Voice("x", ["One two.", "Three four five six."])
+        self.assertTrue(np.allclose(v.lines, [(0.5, 1.3), (1.9, 3.4)], atol=0.06), v.lines)
+        self.assertIsNone(v.lips(1.6))
+        self.assertIsNotNone(v.lips(0.9))
 
 
 class Characters(unittest.TestCase):
@@ -116,6 +134,15 @@ class Picture(unittest.TestCase):
         b = self.shot()
         g["e"] = e
         self.assertLess(np.abs(a - b).max(), 3)
+
+    def test_followed_person_stays_sharp_and_a_passing_one_blurs(self):
+        pic = stick.draw(stick.CAST["mama"], stick.Pose(), 400)
+        card = lambda x: Card(pic, (x, 0, 0), (stick.WIDE, stick.TALL), stick.FOOT, name="mama", shadow=False)
+        still = self.shot(cards=[card(0)])
+        same = self.shot(cards=[card(0)], prev=self.cam, shutter=0.5, past=Frame(self.cam, cards=[card(0)]))
+        gone = self.shot(cards=[card(0)], prev=self.cam, shutter=0.5, past=Frame(self.cam, cards=[card(-0.4)]))
+        self.assertTrue((same == still).all())
+        self.assertGreater((np.abs(gone - still).max(2) > 30).mean(), 0.02)
 
     def test_still_camera_has_no_blur(self):
         self.assertTrue((self.shot(prev=self.cam, shutter=0.45) == self.shot()).all())

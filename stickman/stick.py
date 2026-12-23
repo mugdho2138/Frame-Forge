@@ -95,6 +95,17 @@ def extra(name, on="head"):
     return keep
 
 
+PROPS = {}
+
+
+def hold(name):
+    """Teach the rig a thing for the right hand: @hold("lamp") def lamp(p, x, y, P): ... (x, y) is the hand."""
+    def keep(f):
+        PROPS[name] = f
+        return f
+    return keep
+
+
 def _extras(on, p, L, P):
     for name in L.extra:
         if name not in EXTRAS:
@@ -126,9 +137,10 @@ class Pose:
     gaze: tuple = (0.0, 0.0)
     eyes: str = "dot"  # dot, wide, happy, shut
     mouth: str = "flat"  # flat, smile, grin, sad, o, a, e, m, teeth, shout
+    open: float = 1.0  # how far a speaking mouth opens
     sweat: float = 0.0
     tear: float = 0.0
-    prop: str = ""  # cup, phone, bag in the right hand
+    prop: str = ""  # cup, phone, bag or one of your own (see hold) in the right hand
     front: bool = True  # right arm in front of the body
 
 
@@ -415,18 +427,20 @@ def figure(p, L, P):
         cloth([B(-0.19, tall * 0.93), B(-0.10, tall * 0.845), B(0.10, tall * 0.845), B(0.19, tall * 0.93)], 0.075)
 
     if P.front:
-        e = arm(P.hr, P.er, 1); prop(p, P.prop, e)
+        e = arm(P.hr, P.er, 1); prop(p, P.prop, e, P)
     k.save(); k.translate(*head); k.rotate(-P.lean * 0.6 - P.roll)
     face(p, L, P, o)
     k.restore()
     if not P.front:
-        e = arm(P.hr, P.er, 1); prop(p, P.prop, e)
+        e = arm(P.hr, P.er, 1); prop(p, P.prop, e, P)
     k.restore()
 
 
-def prop(p, name, e):
+def prop(p, name, e, P):
     k = p.k
     x, y = e
+    if name in PROPS:
+        k.save(); PROPS[name](p, x, y, P); k.restore(); return
     if name == "cup":
         def cup():
             k.move_to(x - 0.040, y + 0.095); k.line_to(x - 0.030, y - 0.02); k.line_to(x + 0.030, y - 0.02); k.line_to(x + 0.040, y + 0.095); k.close_path()
@@ -533,7 +547,7 @@ def face(p, L, P, o):
     # nose and mouth
     nx = fx + T * 0.040
     k.move_to(nx - 0.013, fy - 0.030); k.curve_to(nx + 0.020 * (1 if T >= 0 else -1), fy - 0.050, nx + 0.016, fy - 0.062, nx - 0.012, fy - 0.058); p.ink(0.014)
-    mouth(p, P.mouth, fx + T * 0.020, fy - 0.140, w)
+    mouth(p, P.mouth, fx + T * 0.020, fy - 0.140, w, P.open)
     if L.beard in ("moustache", "full"):
         x, y = fx + T * 0.03, fy - 0.093
         def mo():
@@ -551,7 +565,7 @@ def face(p, L, P, o):
     _extras("head", p, L, P)
 
 
-def mouth(p, m, x, y, w):
+def mouth(p, m, x, y, w, open=1.0):
     k = p.k
     if m in ("flat", "m"):
         k.move_to(x - 0.034 * w, y - 0.002); k.curve_to(x - 0.012, y + 0.006, x + 0.012, y + 0.006, x + 0.036 * w, y - 0.004); p.ink(0.016); return
@@ -560,7 +574,8 @@ def mouth(p, m, x, y, w):
     if m == "sad":
         k.move_to(x - 0.050 * w, y - 0.022); k.curve_to(x - 0.025, y + 0.018, x + 0.025, y + 0.018, x + 0.050 * w, y - 0.022); p.ink(0.017); return
     a, b, top, teeth, tongue = dict(o=(0.028, 0.034, 1, 0, 0), a=(0.052, 0.048, 1, 1, 1), e=(0.058, 0.026, 1, 1, 0), grin=(0.088, 0.060, 0, 1, 1), teeth=(0.076, 0.030, 1, 2, 0), shout=(0.080, 0.078, 1, 1, 1))[m]
-    a *= w
+    a *= w * (0.86 + 0.14 * open)
+    b *= 0.35 + 0.65 * open
 
     def lips():
         if top:

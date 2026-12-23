@@ -1,7 +1,6 @@
 """Films on every processor core or on the graphics card, whichever this computer has.
 
-A film module has SECONDS, load() -> anything, world(kit, t) -> Set, frame(kit, t) -> Frame and, for camera blur,
-camera(kit, t). The film is cut into short pieces. Workers take the next free piece until none is left, so a heavy
+A film module has SECONDS, load() -> anything, world(kit, t) -> Set and frame(kit, t) -> Frame . The film is cut into short pieces. Workers take the next free piece until none is left, so a heavy
 shot never keeps the other cores waiting, and a render that was stopped goes on where it was.
 """
 import hashlib, importlib, inspect, json, os, pickle, shutil, subprocess, sys, time
@@ -51,10 +50,15 @@ def tuned():
         return {}
 
 
-def draw(mod, kit, R, t, fps=30, shutter=0.45):
+def draw(mod, kit, R, t, fps=30, shutter=0.5):
+    """One picture. The frame before it says how everything moved, which gives the blur of an open shutter."""
     F = mod.frame(kit, t)
-    if shutter and F.prev is None and hasattr(mod, "camera") and t > 0:
-        F.prev, F.shutter = mod.camera(kit, max(0, t - 1 / fps)), shutter
+    if shutter and t > 0 and F.past is None:
+        last = getattr(R, "taken", None)
+        F.past = last[1] if last and abs(last[0] + 1 / fps - t) < 1e-6 else mod.frame(kit, max(0, t - 1 / fps))
+        F.past.past = None
+        F.prev, F.shutter = F.past.cam, shutter
+    R.taken = t, F
     return R.frame(F, mod.world(kit, t))
 
 
@@ -77,7 +81,7 @@ def worker(a):
         enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{a.size[0]}x{a.size[1]}", "-r", str(a.fps), "-i", "-", *COLOUR,
                                 "-threads", "1", "-c:v", "libx264", "-preset", "superfast", "-crf", "24" if a.test else "17", "-pix_fmt", "yuv420p", "-bf", "0", str(part)], stdin=subprocess.PIPE)
         for j in range(x, y):
-            enc.stdin.write(draw(mod, kit, R, a.start + j / a.fps, a.fps, 0 if a.test else 0.45))
+            enc.stdin.write(draw(mod, kit, R, a.start + j / a.fps, a.fps, 0.5))
             if first is None:
                 first = time.time()
                 (d / f"{os.getpid()}.ready").write_text(str(first))

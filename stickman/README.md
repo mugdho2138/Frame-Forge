@@ -60,6 +60,20 @@ s.person("maya", stick.walk(h), (5 - h, 0, -9.0))                          # wal
 
 `Pose` holds hands (`hl`, `hr`), feet, `turn`, `lean`, `brow`, `lids`, `gaze`, `eyes` (dot, wide, happy, shut), `mouth` (flat, smile, grin, sad, o, a, e, m, teeth, shout), `sweat`, `tear` and `prop` (cup, phone, bag). `films/dhaka_lane.py` is a longer example with traffic, a tea stall and falling petals.
 
+## Let the voice lead
+
+`Voice` finds when each word is spoken and moves the lips, from the recording and its text alone:
+
+```python
+v = Voice("voice.mp3", ["He lost his phone.", "Maya found it!"])
+start, end = v.lines[1]                              # put poses and camera keys on these times
+s.person("maya", pose, at, lips=v.lips(t))           # None while nobody speaks
+```
+
+It follows punctuation, so write the lines as they are spoken. Change the recording and a film built on these times follows it.
+
+Motion blur is on in every film. The camera and everything that travels blur by their own movement, and what the camera follows stays sharp.
+
 ## More
 
 - [Make your own characters](CHARACTERS.md)

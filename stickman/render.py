@@ -65,6 +65,7 @@ class Card:
     shadow: bool = True
     tilt: float = 0.0
     contact: float = 0.42  # radius of the soft shade under it
+    name: str = None  # finds the same drawing in the frame before, for motion blur
 
 
 @dataclass
@@ -77,6 +78,7 @@ class Frame:
     lamps: list = field(default_factory=list)  # (position, linear rgb, reach); four at most
     overlay: tuple = None  # (rgba premultiplied, centre y from top 0..1, width share)
     prev: tuple = None  # the previous frame's cam, for camera blur
+    past: object = None  # the whole previous Frame, for the blur of what moves
     shutter: float = 0.0
     lens: float = 0.0  # background blur; 0.3 is gentle, 1 is a portrait lens
     focus: float = None
@@ -173,6 +175,15 @@ void main(){vec3 d=normalize(rays*vec3(uv*2.-1.,1.));vec2 q=vec2(atan(d.x,-d.z)*
                                fragment_shader="#version 330\nin vec2 Q;in vec4 C;out vec4 o;void main(){float r=dot(Q,Q);if(r>1.)discard;float a=C.a*(1.-r)*(1.-r*.4);o=vec4(C.rgb*a,a);}")
         self.quad2 = c.program(vertex_shader="#version 330\nin vec2 v;in vec2 q;out vec2 Q;void main(){Q=q;gl_Position=vec4(v,0,1);}",
                                fragment_shader="#version 330\nin vec2 Q;out vec4 o;uniform sampler2D pic;uniform float k;void main(){o=texture(pic,Q)*k;}")
+        # How far each moving thing went on the screen since the frame before, and its distance.
+        vel = "#version 330\nin vec3 v;in vec2 uv;out vec4 A,B;out vec3 P;out vec2 U;uniform mat4 vp,pvp,model,pmodel;void main(){U=uv;vec4 p=model*vec4(v,1.);P=p.xyz;A=vp*p;B=pvp*(pmodel*vec4(WAS,1.));gl_Position=A;}"
+        see = "#version 330\nin vec4 A,B;in vec3 P;in vec2 U;out vec4 o;uniform vec3 eye;uniform sampler2D pic;void main(){CUT o=vec4((A.xy/A.w-B.xy/max(B.w,.01))*.5,length(P-eye),1.);}"
+        self.velp = c.program(vertex_shader=vel.replace("WAS", "v"), fragment_shader=see.replace("CUT", ""))
+        self.velc = c.program(vertex_shader=vel.replace("in vec2 uv", "in vec2 uv;in vec3 w").replace("WAS", "w"), fragment_shader=see.replace("CUT", "if(texture(pic,U).a<.5)discard;"))
+        self.tilep = c.program(vertex_shader=full.replace("DEPTH", "0"), fragment_shader="""#version 330
+in vec2 uv;out vec4 o;uniform sampler2D vel;uniform vec2 r;
+void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,uv+(vec2(i&7,i>>3)/3.5-1.)*r);float l=dot(t.xy,t.xy)*t.a;if(l>m){m=l;b=t.xy;}}o=vec4(b,0.,1.);}""")
+        self.tileva = c.vertex_array(self.tilep, [])
         self.empty = [c.vertex_array(p, []) for p in self.post] + [c.vertex_array(self.skyp, [])]  # two small passes, then the sky
         L = surface.layers()
         self.arr = c.texture_array((L.shape[2], L.shape[1], len(L)), 4, L.tobytes())
@@ -196,6 +207,9 @@ void main(){vec3 d=normalize(rays*vec3(uv*2.-1.,1.));vec2 q=vec2(atan(d.x,-d.z)*
         q = W // 4, H // 4
         self.small, self.b0, self.b1, self.b2, self.b3 = tex(*q), tex(*q), tex(*q), tex(W // 8, H // 8), tex(W // 8, H // 8)
         self.out, self.outf = tex(W, H)
+        f = lambda w, h, d: (lambda t: (setattr(t, "filter", (gl.NEAREST, gl.NEAREST)), setattr(t, "repeat_x", False), setattr(t, "repeat_y", False), (t, c.framebuffer([t], c.depth_renderbuffer((w, h)) if d else None)))[3])(c.texture((w, h), 4, dtype="f2"))
+        self.vel, self.velf = f(W // 2, H // 2, True)
+        self.tile, self.tilef = f(max(1, W // 16), max(1, H // 16), False)
         self.gpu, self.pics, self.set, self.stats = {}, {}, None, {}
 
     @staticmethod
@@ -218,9 +232,9 @@ void main(){vec3 d=normalize(rays*vec3(uv*2.-1.,1.));vec2 q=vec2(atan(d.x,-d.z)*
 
     def finish(self, **on):
         """The last pass, built with only the effects this frame uses."""
-        k = tuple(x for x, y in on.items() if y)
+        k = tuple((x, y) for x, y in on.items() if y)
         if k not in self.last[2]:
-            p = self.c.program(vertex_shader=self.last[0], fragment_shader="#version 330\n#define PASS 2\n" + "".join(f"#define {x}\n" for x in k) + self.last[1])
+            p = self.c.program(vertex_shader=self.last[0], fragment_shader="#version 330\n#define PASS 2\n" + "".join(f"#define {x} {int(y)}\n" for x, y in k) + self.last[1])
             self.last[2][k] = p, self.c.vertex_array(p, [])
         return self.last[2][k]
 
@@ -556,12 +570,68 @@ void main(){vec3 d=normalize(rays*vec3(uv*2.-1.,1.));vec2 q=vec2(atan(d.x,-d.z)*
         go(1, self.small[0], self.b3[1], dir=(q[0] * 3.2, 0), bright=1.0); go(1, self.b3[0], self.b2[1], dir=(0, q[1] * 3.2), bright=0.0)
         self.b1[0].use(6); self.b2[0].use(7)
         focus = float(F.focus or np.linalg.norm(at - eye))
-        blur = F.shutter if F.prev is not None and self.moved(F, vp) * F.shutter > 1.2 else 0.0
-        p, va = self.finish(AA=self.aa, EXACT=(self.w, self.h) == (self.W, self.H), SHUT=blur, LENS=F.lens, INK=F.ink)
+        blur = F.shutter if F.prev is not None else 0.0
+        most = self.moved(F, vp) if blur else 0.0
+        far = self.motion(F, vp, eye) if blur and F.past is not None else 0.0
+        if max(most, far) * blur <= 1.2:
+            blur = 0.0
+        n = next((k for k in (6, 10, 16) if max(most, far) * blur < k * 3), 16)
+        p, va = self.finish(AA=self.aa, EXACT=(self.w, self.h) == (self.W, self.H), SHUT=n if blur else 0, THINGS=blur and far > 0, LENS=F.lens, INK=F.ink)
+        c.disable(gl.DEPTH_TEST)
         self.outf.use(); self.flat.use(0)
-        self.put(p, pic=0, soft=6, glow=7, px=(1 / self.w, 1 / self.h), focus=focus, lens=float(F.lens), bloom=m.bloom, ink=float(F.ink), vig=0.26,
+        if blur and far > 0:
+            self.vel.use(8); self.tile.use(9)
+        self.put(p, pic=0, soft=6, glow=7, vel=8, tile=9, px=(1 / self.w, 1 / self.h), focus=focus, lens=float(F.lens), bloom=m.bloom, ink=float(F.ink), vig=0.26,
                  shut=float(blur), was=self.view(F.prev, F.roll) if blur else np.eye(4), rays=self.R, eye=eye, lo=m.grade_lo, hi=m.grade_hi, con=m.contrast, sat=m.saturation)
         va.render(gl.TRIANGLES, vertices=3)
+
+    def motion(self, F, vp, eye):
+        """Draw what moved by itself into the motion picture. Returns the longest way on the screen in pixels."""
+        c, pvp = self.c, self.view(F.prev, F.roll)
+        old, count = {}, {}
+        for x in F.past.items:
+            k = id(x[0]); old.setdefault(k, []).append(x[1])
+        todo, most = [], 0.0
+
+        def way(p, q):
+            a, b = vp @ [*p, 1.0], pvp @ [*q, 1.0]
+            return 0.0 if min(a[3], b[3]) < 0.1 else float(np.hypot((a[0] / a[3] - b[0] / b[3]) * self.W / 2, (a[1] / a[3] - b[1] / b[3]) * self.H / 2))
+        for x in F.items:
+            k = id(x[0]); n = count.get(k, 0); count[k] = n + 1
+            M = x[1]
+            if n < len(old.get(k, ())) and not np.allclose(M, old[k][n], atol=1e-6) and np.abs(M[:3, 3] - old[k][n][:3, 3]).max() < 3 and seen(F.cam, M[:3, 3], x[0].r + 1, self.W / self.H):
+                o = x[0].c + x[0].r * 0.5
+                most = max(most, way(M[:3, :3] @ o + M[:3, 3], old[k][n][:3, :3] @ o + old[k][n][:3, 3]))
+                todo.append((x[0], M, old[k][n]))
+        was = {x.name: x for x in F.past.cards if x.name}
+        pairs = [(x, was[x.name]) for x in F.cards if x.name in was and not np.allclose(x.at, was[x.name].at, atol=1e-6) and np.abs(np.subtract(x.at, was[x.name].at)).max() < 3]
+        if not todo and not pairs:
+            return 0.0
+        self.velf.use(); self.velf.clear(0, 0, 0, 0, depth=1.0)
+        c.enable_only(gl.DEPTH_TEST)
+        for s, M, N in todo:
+            g = self.mesh(s)
+            self.put(self.velp, vp=vp, pvp=pvp, model=M, pmodel=N, eye=eye)
+            self.va(g, self.velp).render()
+        d = norm(np.cross(np.subtract(F.prev[1], F.prev[0]), (0, 1, 0)))
+        for x, y in pairs:
+            r = norm(self.right * (1, 0, 1)) if x.yaw is None else V(np.cos(x.yaw), 0, -np.sin(x.yaw))
+            q = d if y.yaw is None else V(np.cos(y.yaw), 0, -np.sin(y.yaw))
+            self.pic(x.pic).use(0)
+            u0, u1, v0, v1 = self.pics[id(x.pic)][2]
+            rows = []
+            for i, j, u, v in ((u0, v1, 0, 1), (u1, v1, 1, 1), (u0, v0, 0, 0), (u1, v0, 1, 0)):
+                rows.append([*(np.asarray(x.at, float) + r * x.size[0] * (i - 0.5) + V(0, x.size[1] * (1 - j) - x.foot, 0)), u, v, *(np.asarray(y.at, float) + q * y.size[0] * (i - 0.5) + V(0, y.size[1] * (1 - j) - y.foot, 0))])
+            most = max(most, way(rows[2][:3], rows[2][5:]))
+            b = c.buffer(np.array(rows, "f4").tobytes())
+            self.put(self.velc, vp=vp, pvp=pvp, model=np.eye(4), pmodel=np.eye(4), eye=eye, pic=0)
+            va = c.vertex_array(self.velc, [(b, "3f 2f 3f", "v", "uv", "w")]); va.render(gl.TRIANGLE_STRIP); va.release(); b.release()
+        c.disable(gl.DEPTH_TEST)
+        self.tilef.use(); self.vel.use(8)
+        k = min(48.0, max(16.0, most * F.shutter / 2 + 8))
+        self.put(self.tilep, vel=8, r=(k / self.W, k / self.H))
+        self.tileva.render(gl.TRIANGLES, vertices=3)
+        return most
 
     def moved(self, F, vp):
         """How far the picture travels since the previous frame, in pixels, at the point that travels most."""
