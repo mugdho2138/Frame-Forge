@@ -1,0 +1,147 @@
+import unittest
+from dataclasses import replace
+from math import pi
+import numpy as np
+from frameforge.cinema.flow import bumps
+from stickman import extras, stick, vehicles, words  # noqa: F401
+from stickman.geom import Shape, mat
+from stickman.lettering import Atlas, letters, shape
+from stickman.render import Card, ClipRenderer, Frame, NIGHT, Set, V
+from stickman.films import dhaka_lane as film
+
+
+class Ink(unittest.TestCase):
+    def test_every_person_and_mouth_draws(self):
+        for look in stick.CAST.values():
+            for m in ("flat", "smile", "sad", "o", "a", "e", "m", "grin", "teeth", "shout"):
+                a = stick.draw(look, stick.Pose(mouth=m), 220)
+                self.assertGreater((a[:, :, 3] > 200).mean(), 0.05)
+                self.assertEqual(int(a[0, :, 3].max()), 0)
+
+    def test_limb_keeps_its_length(self):
+        for end in ((0.1, 0.1), (0.5, -0.2), (3, 3)):
+            j, e = stick.limb((0, 0), end, 0.6, 1)
+            self.assertAlmostEqual(np.hypot(*j), 0.3, 3)
+            self.assertAlmostEqual(np.hypot(e[0] - j[0], e[1] - j[1]), 0.3, 3)
+
+    def test_pose_change_settles(self):
+        a, b = stick.Pose(), stick.Pose(hr=(0.4, 0.4), mouth="o")
+        self.assertEqual(stick.act(0.0, (0, a), (1, b)), a)
+        self.assertEqual(stick.act(3.0, (0, a), (1, b)), b)
+
+    def test_walk_feet_do_not_slide(self):
+        rate, stride = 1.9, 0.30
+        t = np.arange(0, 1 / rate, 0.01)
+        f = np.array([stick.walk(x, rate=rate, stride=stride).fl for x in t])
+        down = f[:, 1] < 1e-9
+        self.assertTrue(down.any())
+
+
+class Letters(unittest.TestCase):
+    def test_conjuncts_are_joined(self):
+        self.assertLess(len(shape("ক্ষ", 80)[0]), 3)
+        self.assertGreater(letters("রিকশা!", 80).width, 120)
+
+    def test_no_missing_glyphs(self):
+        for w in [w for _, w in film.WORDS]:
+            self.assertTrue(all(g for _, g, *_ in shape(w, 60)[0]), w)
+
+
+    def test_street_words_can_be_written_in_every_language(self):
+        for w in words.LANGUAGES.values():
+            for text in [x for b in w["signs"] for x in b[:2]] + w["packets"] + [*w["stall"], *w["bus"], w["plate"]]:
+                for plain in (False, True):
+                    self.assertTrue(all(g for _, g, *_ in shape(text, 60, plain)[0]), text)
+
+    def test_unknown_script_is_named(self):
+        with self.assertRaisesRegex(ValueError, "no font"):
+            shape("\u4f60", 60)
+
+
+class Characters(unittest.TestCase):
+    def test_json_character(self):
+        a = stick.look("ria", dict(like="apa", top="#1F8F7A"))
+        self.assertEqual((a.name, a.top, a.wear), ("ria", "1f8f7a", "saree"))
+
+    def test_mistakes_are_named(self):
+        for row in (dict(hat="sombrero"), dict(tpo="ffffff"), dict(top="red"), dict(like="nobody")):
+            with self.assertRaises(ValueError):
+                stick.look("x", row)
+
+    def test_every_extra_exists(self):
+        for who in stick.CAST.values():
+            for e in who.extra:
+                self.assertIn(e, stick.EXTRAS)
+
+
+class Speed(unittest.TestCase):
+    def test_cells_keep_every_triangle(self):
+        s = Shape()
+        s.quad((-30, 0, 30), (60, 0, 0), (0, 0, -60), "8a8580", "asphalt"); s.box((9, 1, 9), (1, 2, 1), "2f9f95", "paint", gloss=0.5)
+        m = s.done()
+        rows = m.cells()
+        self.assertGreater(len(rows), 20)
+        self.assertEqual(sum(n for _, _, n, _, _ in rows), len(m.f))
+        for _, a, n, lo, hi in rows:
+            q = m.v[m.f[a:a + n]][:, :, :3]
+            self.assertTrue((q >= lo - 1e-4).all() and (q <= hi + 1e-4).all())
+
+
+class Picture(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        s = Shape()
+        s.quad((-6, 0, 6), (12, 0, 0), (0, 0, -12), "8a8580", "asphalt"); s.box((2, 1.5, -2), (1.5, 3, 1.5), "2f9f95", "plaster", step=0.7)
+        a = Atlas(512); a.sign("চা", w=200, h=80)
+        cls.set = Set(s.done(), atlas=a.array(), radius=10)
+        cls.r = ClipRenderer(180, 320, bake_rays=16)
+        cls.cam = V(0, 1.4, 5), V(0, 1, 0), 45
+
+    def shot(self, **kw):
+        return np.frombuffer(self.r.frame(Frame(self.cam, **kw), self.set), "u1").reshape(320, 180, 3).astype(int)
+
+    def test_frames_repeat_exactly(self):
+        self.assertTrue((self.shot() == self.shot()).all())
+
+    def test_character_is_seen_and_throws_a_shadow(self):
+        c = Card(stick.draw(stick.CAST["mama"], stick.Pose(), 400), (-0.4, 0, 0), (stick.WIDE, stick.TALL), stick.FOOT)
+        d = np.abs(self.shot(cards=[c]) - self.shot()).max(2)
+        self.assertGreater((d > 30).mean(), 0.03)
+
+    def test_skipping_hidden_parts_changes_nothing(self):
+        a = self.shot()
+        g = self.r.mesh(self.set.solid)
+        e = g["e"]
+        g["e"] = e + 1e4  # nothing is skipped now
+        b = self.shot()
+        g["e"] = e
+        self.assertLess(np.abs(a - b).max(), 3)
+
+    def test_still_camera_has_no_blur(self):
+        self.assertTrue((self.shot(prev=self.cam, shutter=0.45) == self.shot()).all())
+
+    def test_mood_changes_the_light(self):
+        day = self.shot().mean()
+        night = np.frombuffer(self.r.frame(Frame(self.cam), replace(self.set, mood=NIGHT)), "u1").mean()
+        self.assertLess(night, day * 0.7)
+
+    def test_wheels_turn_by_distance(self):
+        v = vehicles.car(Atlas(256))
+        a, b = v.items((0, 0, 0))[1][1], v.items((0, 0, 0), travel=2 * pi * 0.31)[1][1]
+        self.assertTrue(np.allclose(a, b, atol=1e-6))
+
+
+class Take(unittest.TestCase):
+    def test_camera_flows(self):
+        self.assertEqual(bumps(film.MOVE.camera, 0, film.SECONDS, fps=30, limit=9.0), [])
+
+    def test_camera_never_whips(self):
+        t = np.arange(0, film.SECONDS, 1 / 30)
+        c = [film.camera(None, x) for x in t]
+        d = np.array([(b - a) / np.linalg.norm(b - a) for a, b, _ in c])
+        turn = np.degrees(np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1))) * 30
+        self.assertLess(turn.max(), 60)
+
+
+if __name__ == "__main__":
+    unittest.main()

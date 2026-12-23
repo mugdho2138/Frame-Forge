@@ -1,0 +1,9 @@
+{
+  "_read_me": "Each block is one character. Copy one, change the name and the values, save, then run: python -m stickman sheet --output sheet.png",
+  "alex": {"skin": "ffdcb8", "hair": "8a4b22", "style": "spiky", "wear": "tee", "top": "2f7fc4"},
+  "maya": {"skin": "c98d5e", "hair": "1d1512", "style": "long", "wear": "shirt", "top": "e76f8a", "belly": 0.92},
+  "sam": {"skin": "8a5a3a", "hair": "17120f", "style": "short", "wear": "tee", "top": "35a05a", "hat": "cap", "hat_color": "d8352a", "beard": "stubble"},
+  "dadaji": {"like": "chacha", "top": "f3d9a0", "beard_color": "f4f2ee"},
+  "didi": {"like": "apa", "top": "1f8f7a", "low_color": "f2d15c", "skin": "e8b98c"},
+  "king": {"skin": "f4c99a", "hair": "3a2417", "wear": "shirt", "top": "7a1f4b", "beard": "full", "beard_color": "3a2417", "belly": 1.3, "extra": ["crown"]}
+}

@@ -1,0 +1,65 @@
+# Stickman films
+
+Flat, inked cartoon people in a detailed 3D world, filmed by one flowing camera. For vertical story films such as YouTube Shorts, in English, Hindi, Bangla or any language you have a font for. No graphics card is needed.
+
+![The bundled characters](media/cast.jpg)
+
+![Scenes from the two bundled films](media/scenes.jpg)
+
+## Start
+
+**Windows:** download the repository, open the `stickman` folder and double-click `Setup.cmd`. It installs what is needed and times your computer. Then, in a terminal in this folder:
+
+```bat
+Render.cmd hello
+Render.cmd hello C:\path\to\voice.mp3
+```
+
+The film appears in `stickman\out`.
+
+**Any system**, from the repository folder, with Python 3.12 and FFmpeg:
+
+```sh
+pip install -r requirements.txt
+python -m stickman speed                                             # once: find the fastest settings here
+python -m stickman sheet --output cast.png                           # every character with its name
+python -m stickman new my_film                                       # copies films/hello.py
+python -m stickman strip stickman.films.my_film --output strip.jpg   # eight moments side by side
+python -m stickman test stickman.films.my_film --output test.mp4     # small and quick, to judge movement
+python -m stickman film stickman.films.my_film --output film.mp4 --audio voice.mp3
+```
+
+Look at the strip and the test first. Render the full film once they are right.
+
+## Make a film
+
+`films/hello.py` is a complete film in about 60 lines. A film has:
+
+| Part | What it says |
+| --- | --- |
+| `WORDS` | Each caption and the second it is spoken. Take the times from your voice recording. |
+| `build()` | The street, its light (`NOON`, `GOLDEN`, `NIGHT`) and the vehicles. Built once, then kept. |
+| `MOVE` | The camera: second, position, point it looks at, lens. It glides from key to key. |
+| `frame()` | Who stands where and in which pose at this second. |
+
+Metres everywhere, Y is up, the street runs along Z. A person is about 1.7 m tall. The pavement is 0.17 m high and starts at x = 4.4.
+
+```python
+happy = stick.Pose(turn=0.3, mouth="grin", eyes="happy", hr=(0.40, 0.25))
+s.person("alex", stick.act(h, (0, calm), (2.5, happy)), (1.0, 0, -9.0))   # changes pose at 2.5 s, with a small overshoot
+s.person("maya", stick.walk(h), (5 - h, 0, -9.0))                          # walks
+```
+
+`Pose` holds hands (`hl`, `hr`), feet, `turn`, `lean`, `brow`, `lids`, `gaze`, `eyes` (dot, wide, happy, shut), `mouth` (flat, smile, grin, sad, o, a, e, m, teeth, shout), `sweat`, `tear` and `prop` (cup, phone, bag). `films/dhaka_lane.py` is a longer example with traffic, a tea stall and falling petals.
+
+## More
+
+- [Make your own characters](CHARACTERS.md)
+- [Languages and fonts](LANGUAGES.md)
+- [Render speed](SPEED.md)
+
+## Limits
+
+One street set so far. Interiors need their own geometry. At most four lamps at once, and night scenes need lamps placed for each shot. The engine mixes no sound: give it a finished voice or mix with `--audio`.
+
+Fonts are under the SIL Open Font License, see `fonts/`. Code follows the repository [licence](../LICENSE).

@@ -26,3 +26,8 @@ audit.json
 !films/**/*.mp4
 !films/**/*.wav
 films/**/out/
+
+# Stickman films rendered on this computer
+stickman/out/
+*.parts/
+stickman/speed-report.txt

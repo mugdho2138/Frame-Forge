@@ -3,3 +3,6 @@ moderngl==5.13.0
 numpy==2.3.5
 pillow==13.0.0
 scipy==1.17.0
+uharfbuzz>=0.45
+pycairo>=1.26; sys_platform == "win32"
+cairocffi>=1.6; sys_platform != "win32"

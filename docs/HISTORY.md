@@ -3,6 +3,10 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.17 · Stickman films
+
+[A folder of its own](../stickman/README.md) for ink characters in a real 3D world: characters from JSON, your own drawings on them, a street kit with English, Hindi and Bangla shop boards, shaped lettering, and a separate fast renderer that uses every processor core or the graphics card. `python -m stickman speed` times the choices on your computer and keeps the best. Other paths are unchanged.
+
 ## v0.16 · Fast motion tests
 
 See a new minute in minutes, not in half an hour: `python -m frameforge.pipeline.fast my_film:scene 0 60 --output test.mp4`. The renderer now skips slivers thinner than a fraction of a pixel, cuts large sets into cells, poses rigid characters faster and keeps its cloud texture on disk. A fine object such as a blade always keeps most of its surface. Several characters can share one skinned mesh and each keeps its own pose. New PIXEL material and block costume helpers.

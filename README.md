@@ -4,7 +4,7 @@
 
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.16.0-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.17.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
@@ -175,6 +175,7 @@ Give your assistant this repository URL and your script or voice track. Ask it t
 | [Story direction](docs/STORY_DIRECTION.md) | Script-to-screen planning, hook/payoff, continuity and animatic approval |
 | [Direction](docs/DIRECTION.md) | Staging, camera, continuity and shot review |
 | [Cinematic path](docs/CINEMATIC.md) | Real-world objects, fur, clouds and render speed |
+| [Stickman films](stickman/README.md) | Ink characters in a real 3D street: your own characters, English, Hindi, Bangla, fast render |
 | [Realism](docs/REALISM.md) | Reference research, physical scale and motion checks |
 | [Migration](docs/MIGRATION.md) | Running existing projects after v0.11 |
 | [Development history](docs/HISTORY.md) | Previous releases and technical notes |

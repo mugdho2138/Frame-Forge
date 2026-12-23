@@ -8,6 +8,7 @@
 | [Story direction](STORY_DIRECTION.md) | Narration-to-shot planning, continuity, research and animatic review |
 | [Direction](DIRECTION.md) | Shot planning, framing, animation and continuity |
 | [Cinematic path](CINEMATIC.md) | Real-world objects, fur, clouds, fast mode and render speed |
+| [Stickman films](../stickman/README.md) | Ink characters in a 3D street, custom characters, any language, render speed |
 | [Realism](REALISM.md) | Research, metric scale, physical markers and review |
 | [Muse AI](MUSE.md) | Muse-specific starting point |
 | [Migration](MIGRATION.md) | Compatibility with older projects |
