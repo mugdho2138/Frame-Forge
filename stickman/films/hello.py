@@ -4,8 +4,8 @@
 """
 from dataclasses import replace
 import os
-from frameforge.cinema.flow import Move
 from stickman import dhaka, stick, vehicles
+from stickman.camera import Orbit
 from stickman.film import keep
 from stickman.render import GOLDEN
 from stickman.stage import Stage, talk
@@ -35,13 +35,15 @@ def world(kit, t):
     return kit["world"]
 
 
-# (second, camera position, point it looks at, lens in degrees). Metres; Y is up; the street runs along Z.
-MOVE = Move((0.0, (0.3, 5.2, 3.0), (0.6, 1.2, -9.0), 46), (1.8, (0.6, 1.6, -4.4), (1.0, 1.30, -9.0), 42),
-            (4.0, (1.0, 1.55, -3.6), (1.75, 1.20, -9.0), 42), (7.0, (1.3, 1.5, -4.2), (1.75, 1.22, -9.0), 40))
+# (second, point it circles, distance, heading, height angle, lens). It never cuts and never stands still.
+MOVE = Orbit((0.0, (0.8, 1.2, -9.0), 9.0, 16, 14, 46), (1.8, (1.0, 1.3, -9.0), 3.6, None, 5, 42),
+             (3.6, (1.5, 1.25, -9.0), 4.8, None, 5, 42), (5.2, (2.0, 1.3, -9.0), 3.8, None, 4, 41), (7.0, (2.1, 1.35, -9.0), 3.0, -20, 3, 39))
+# Who must be seen while the words are spoken. python -m stickman check looks whether it is true.
+SHOW = [(0.9, 3.4, "alex"), (3.8, 6.2, "maya")]
 
 
 def camera(kit, t):
-    return MOVE.camera(t)[:3]
+    return MOVE(t)
 
 
 def frame(kit, t):

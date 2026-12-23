@@ -58,7 +58,7 @@ CAST = dict(
 )
 
 
-CHOICES = dict(style="short bald spiky bun long pony braid curly messy none", wear="genji shirt panjabi police saree tee suit kameez jersey pyjama layers hoodie", low="lungi none", hat="tupi police cap", beard="moustache full stubble", glasses="round dark")
+CHOICES = dict(style="short bald spiky bun long pony braid curly messy none", wear="genji shirt panjabi police saree tee suit kameez jersey pyjama layers hoodie", low="lungi none", hat="tupi police cap", beard="moustache full chin stubble", glasses="round dark")
 
 
 def look(name, row):
@@ -594,7 +594,11 @@ def face(p, L, P, o):
         g.add_color_stop_rgba(0, 0.93, 0.42, 0.33, 0.34); g.add_color_stop_rgba(1, 0.93, 0.42, 0.33, 0)
         k.set_source(g); k.paint()
     if L.beard == "full":
-        p.curve([(-rx * 1.1, -0.02), (-rx * 0.72, -0.06), (fx - 0.12, fy - 0.075), (fx, fy - 0.055), (fx + 0.12, fy - 0.075), (rx * 0.72, -0.06), (rx * 1.1, -0.02), (rx, -0.4), (-rx, -0.4)], True); p.soft(L.beard_color, 0, -0.3, 0, 0, 0.82, 1.03); k.fill_preserve(); p.ink(0.016)
+        u = fx * 0.6
+        p.curve([(-rx * 1.1, 0.06), (-rx * 0.86, 0.02), (-rx * 0.70, -0.085), (u - 0.105, fy - 0.108), (u, fy - 0.088), (u + 0.105, fy - 0.108), (rx * 0.70, -0.085), (rx * 0.86, 0.02), (rx * 1.1, 0.06), (rx, -0.4), (-rx, -0.4)], True); p.soft(L.beard_color, 0, -0.3, 0, 0, 0.90, 1.03); k.fill_preserve(); p.ink(0.013, "a9a49a" if L.beard_color > "c" else INK)
+    if L.beard == "chin":  # only along the jaw: the whole face above it stays one colour
+        u = fx * 0.7
+        p.curve([(u - 0.235, -0.150), (u - 0.150, fy - 0.128), (u, fy - 0.112), (u + 0.150, fy - 0.128), (u + 0.235, -0.150), (0.26, -0.40), (-0.26, -0.40)], True); p.soft(L.beard_color, 0, -0.3, 0, 0, 0.94, 1.03); k.fill_preserve(); p.ink(0.012, "b8b2a6")
     if L.beard == "stubble":
         r = np.random.default_rng(3)
         for a, b in zip(r.uniform(-0.9, 0.9, 60), r.uniform(-0.98, -0.45, 60)):
@@ -693,7 +697,7 @@ def face(p, L, P, o):
     nx = fx + T * 0.040
     k.move_to(nx - 0.013, fy - 0.030); k.curve_to(nx + 0.020 * (1 if T >= 0 else -1), fy - 0.050, nx + 0.016, fy - 0.062, nx - 0.012, fy - 0.058); p.ink(0.014)
     mouth(p, P.mouth, fx + T * 0.020, fy - 0.140, w, P.open, L.lips)
-    if L.beard in ("moustache", "full"):
+    if L.beard in ("moustache", "full", "chin"):
         x, y = fx + T * 0.03, fy - 0.093
         def mo():
             k.move_to(x, y + 0.014)

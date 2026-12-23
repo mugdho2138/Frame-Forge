@@ -3,8 +3,10 @@
 A film module has SECONDS, load() -> anything, world(kit, t) -> Set and frame(kit, t) -> Frame . The film is cut into short pieces. Workers take the next free piece until none is left, so a heavy
 shot never keeps the other cores waiting, and a render that was stopped goes on where it was.
 """
-import hashlib, importlib, inspect, json, os, pickle, shutil, subprocess, sys, time
+import gc, hashlib, importlib, inspect, json, os, pickle, shutil, subprocess, sys, time
 from pathlib import Path
+import numpy as np
+from stickman.camera import passing
 
 HERE = Path(__file__).parent
 CACHE = Path(os.environ.get("FRAMEFORGE_CACHE", Path.home() / ".cache" / "frameforge"))
@@ -50,12 +52,47 @@ def tuned():
         return {}
 
 
-def draw(mod, kit, R, t, fps=30, shutter=0.5):
-    """One picture. The frame before it says how everything moved, which gives the blur of an open shutter."""
+def legs(mod):
+    """[(first second, name, what passes the camera on the way in, its direction), ...] of a film that visits several places."""
+    return [(*x, *(None, None, "trunk", 1)[len(x):]) for x in getattr(mod, "LEGS", [(0.0, None)])]
+
+
+class Kits:
+    """What a film has loaded. A film with LEGS holds one place at a time, so many large places need the memory of one."""
+
+    def __init__(self, mod):
+        self.mod, self.legs, self.name, self.kit = mod, legs(mod), "", None
+
+    def at(self, t):
+        """The kit of second t, and True when it was loaded just now."""
+        name = [x for x in self.legs if x[0] <= t + 1e-6 or x is self.legs[0]][-1][1]
+        if name == self.name:
+            return self.kit, False
+        self.kit = None
+        gc.collect()
+        self.name, self.kit = name, self.mod.load() if name is None else self.mod.load(name)
+        return self.kit, True
+
+
+def scene(mod, kit, t):
+    """The frame of the film, with the thing that hides a change of place."""
     F = mod.frame(kit, t)
+    for at, _, kind, way in legs(mod)[1:]:
+        x = passing(F.cam, t, at, kind, way) if abs(t - at) < 1 else None
+        if x:
+            F.items = [*F.items, x]
+    return F
+
+
+def draw(mod, kits, R, t, fps=30, shutter=0.5):
+    """One picture. The frame before it says how everything moved, which gives the blur of an open shutter."""
+    kit, new = kits.at(t)
+    if new:
+        R.taken = None
+    F = scene(mod, kit, t)
     if shutter and t > 0 and F.past is None:
         last = getattr(R, "taken", None)
-        F.past = last[1] if last and abs(last[0] + 1 / fps - t) < 1e-6 else mod.frame(kit, max(0, t - 1 / fps))
+        F.past = last[1] if last and abs(last[0] + 1 / fps - t) < 1e-6 else scene(mod, kit, max(0, t - 1 / fps))
         F.past.past = None
         F.prev, F.shutter = F.past.cam, shutter
     R.taken = t, F
@@ -66,7 +103,7 @@ def worker(a):
     from stickman.render import ClipRenderer
 
     mod = importlib.import_module(a.module)
-    kit, R = mod.load(), ClipRenderer(*a.size, scale=a.scale, samples=a.samples)
+    kit, R = Kits(mod), ClipRenderer(*a.size, scale=a.scale, samples=a.samples)
     d = Path(a.output)
     first = None
     for i, (x, y) in enumerate(json.loads((d / "cut.json").read_text())):
@@ -113,10 +150,18 @@ def render(a, say=print):
     n = max(1, round((a.end - a.start) * a.fps))
     k = min(plan(a), n)
     mod = importlib.import_module(a.module)
-    mod.load()  # build the shared cache once
+    for at, name, *_ in legs(mod):  # build the shared cache once
+        if at < a.end:
+            mod.load() if name is None else mod.load(name)
+            gc.collect()
     size = max(12, min(48, -(-n // (k * 4))))
-    m = max(1, round(n / size))
-    cut = [[round(n * i / m), round(n * (i + 1) / m)] for i in range(m)]
+    # A piece never spans two places, so a worker loads one place for each piece it takes.
+    stops = sorted({0, n, *(min(n, max(0, int(np.ceil((at - a.start) * a.fps - 1e-6)))) for at, *_ in legs(mod))})
+    cut = []
+    for x, y in zip(stops, stops[1:]):
+        m = max(1, round((y - x) / size))
+        cut += [[x + (y - x) * i // m, x + (y - x) * (i + 1) // m] for i in range(m)]
+    m = len(cut)
     out = Path(a.output)
     env = dict(os.environ)
     if k > 1:

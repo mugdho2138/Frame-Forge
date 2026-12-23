@@ -85,6 +85,8 @@ class Frame:
     roll: float = 0.0
     fade: float = 0.0
     ink: float = 0.0
+    wave: tuple = None  # four rows (front, softness, size before, size after): how far each channel of growing things is
+    leaf: tuple = (1, 1, 1)  # colour of the season on the leaves of channel 1
     dissolve: tuple = None  # (Frame, 0..1): picture that fades in over this one
 
 
@@ -99,6 +101,11 @@ class Set:
     radius: float = 70.0
     probe: tuple = (0, 2.2, 0)
     baked: bool = False
+
+
+# The part of clip.vert that lets trees and flowers grow, shared with the shadow passes.
+GROW = (SH / "clip.vert").read_text().split("in vec4 g;")[1].split("uniform vec3 leaf;")[0]
+GROW = "in vec4 g;" + GROW
 
 
 def look(eye, at, roll=0.0):
@@ -161,8 +168,8 @@ class ClipRenderer:
         self.vs, self.fs = (SH / "clip.vert").read_text(), (SH / "clip.frag").read_text()
         self.cv, self.cf = (SH / "card.vert").read_text(), (SH / "card.frag").read_text()
         self.progs = {}
-        self.depth = c.program(vertex_shader="#version 330\nin vec3 v;uniform mat4 vp,model;invariant gl_Position;void main(){vec4 p=model*vec4(v,1.);gl_Position=vp*p;}", fragment_shader="#version 330\nvoid main(){}")
-        self.cut = c.program(vertex_shader="#version 330\nin vec3 v;in vec2 uv;out vec2 U;uniform mat4 vp,model;invariant gl_Position;void main(){U=uv;vec4 p=model*vec4(v,1.);gl_Position=vp*p;}",
+        self.depth = c.program(vertex_shader="#version 330\nin vec3 v;" + GROW + "uniform mat4 vp,model;invariant gl_Position;void main(){vec4 p=model*vec4(grown(v),1.);gl_Position=vp*p;}", fragment_shader="#version 330\nvoid main(){}")
+        self.cut = c.program(vertex_shader="#version 330\nin vec3 v;in vec2 uv;out vec2 U;" + GROW + "uniform mat4 vp,model;invariant gl_Position;void main(){U=uv;vec4 p=model*vec4(grown(v),1.);gl_Position=vp*p;}",
                              fragment_shader="#version 330\nin vec2 U;uniform sampler2DArray arr;void main(){if(texture(arr,vec3(U,14.)).a<.42)discard;}")
         full = "#version 330\nout vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2-1,DEPTH,1);}"
         ps = (SH / "post.frag").read_text().replace("#version 330\n", "")
@@ -211,6 +218,7 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
         self.vel, self.velf = f(W // 2, H // 2, True)
         self.tile, self.tilef = f(max(1, W // 16), max(1, H // 16), False)
         self.gpu, self.pics, self.set, self.stats = {}, {}, None, {}
+        self.wave = np.zeros((4, 4))
 
     @staticmethod
     def software(c):
@@ -228,7 +236,7 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
                     p[k].value = x
                 else:
                     a = np.asarray(x, "f4")
-                    p[k].write((a.T if a.ndim == 2 and a.shape[0] == a.shape[1] and k != "lampP" else a).tobytes())
+                    p[k].write((a.T if a.ndim == 2 and a.shape[0] == a.shape[1] and k not in ("lampP", "wave") else a).tobytes())
 
     def finish(self, **on):
         """The last pass, built with only the effects this frame uses."""
@@ -256,15 +264,17 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
         if id(s) not in self.gpu:
             cells = s.cells()
             vb, ib = self.c.buffer(s.v.tobytes()), self.c.buffer(s.f.tobytes())
-            self.gpu[id(s)] = dict(solid=s, cells=cells, vb=vb, ib=ib, va={}, lo=np.array([x[3] for x in cells], float), hi=np.array([x[4] for x in cells], float))
+            self.gpu[id(s)] = dict(solid=s, cells=cells, vb=vb, ib=ib, gb=self.c.buffer(np.asarray(s.grow, "f4").tobytes()) if getattr(s, "grow", None) is not None else None, va={}, lo=np.array([x[3] for x in cells], float), hi=np.array([x[4] for x in cells], float))
             g = self.gpu[id(s)]
+            if g["gb"]:
+                g["lo"][:, 1] = np.minimum(g["lo"][:, 1], 0)  # what is still small stands on the ground
             g["c"], g["e"] = (g["lo"] + g["hi"]) / 2, (g["hi"] - g["lo"]) / 2
             g["r"] = np.linalg.norm(g["e"], axis=1)
         return self.gpu[id(s)]
 
     def va(self, g, p):
         if p not in g["va"]:
-            g["va"][p] = self.c.vertex_array(p, [(g["vb"], "3f 3f 2f 3f 1f 3f", "v", "n", "uv", "c", "sky", "m")], g["ib"], skip_errors=True)
+            g["va"][p] = self.c.vertex_array(p, [(g["vb"], "3f 3f 2f 3f 1f 3f", "v", "n", "uv", "c", "sky", "m")] + ([(g["gb"], "4f", "g")] if g.get("gb") else []), g["ib"], skip_errors=True)
         return g["va"][p]
 
     # ---- once per set -------------------------------------------------------------------------------------------
@@ -317,6 +327,8 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
         c = self.c
         fb.use(); fb.clear(depth=1.0)
         c.enable_only(gl.DEPTH_TEST)
+        dark = self.wave.copy()
+        dark[3] = (-9, 1, 0, 1)  # channel 3 is for lines of light; they cast no shadow
         for g, m, _ in items:
             k = np.linalg.norm(m[:3, :3], axis=0).max()
             q = (g["c"] @ m[:3, :3].T + m[:3, 3]) @ L[:3, :3].T + L[:3, 3]
@@ -326,7 +338,7 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
                     p = self.cut if kind == 1 else self.depth
                     if kind == 1:
                         self.arr.use(0)
-                    self.put(p, vp=L, model=m)
+                    self.put(p, vp=L, model=m, wave=dark)
                     self.va(g, p).render(vertices=n * 3, first=a * 3)
         if cards:
             p = self.prog("shadow", 0)
@@ -431,7 +443,7 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
         for i, (p, col, reach) in enumerate(F.lamps[:4]):
             lp[i], lc[i] = [*p, 1 / reach ** 2], col
         return dict(eye=eye, sun=self.sun, sunCol=m.sun_color, skyCol=m.sky_color, gndCol=m.bounce, expo=m.exposure, fogK=m.fog_density,
-                    lvS=self.lvS, lvL=self.lvL if F.items or F.cards else np.eye(4), lit=m.glow, arr=1, still=2, live=3, env=4, atlas=5, lampP=lp, lampC=lc)
+                    lvS=self.lvS, lvL=self.lvL if F.items or F.cards else np.eye(4), lit=m.glow, arr=1, still=2, live=3, env=4, atlas=5, lampP=lp, lampC=lc, wave=self.wave, leaf=F.leaf)
 
     def forward(self, F, vp, eye, sky=True):
         c, m = self.c, self.set.mood
@@ -544,6 +556,11 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
 
     def shoot(self, F):
         c, m = self.c, self.set.mood
+        if F.wave is not None and not np.allclose(F.wave, self.wave, atol=1e-3):
+            grew = not np.allclose(np.asarray(F.wave)[:3], self.wave[:3], atol=1e-3)
+            self.wave = np.array(F.wave, float)
+            if grew:
+                self.cast(self.maps[0][1], self.lvS, [(self.world, np.eye(4), None)])
         F.cards = [x for x in F.cards if seen(F.cam, np.add(x.at, (0, x.size[1] / 2, 0)), max(x.size) * 0.75, self.W / self.H)]
         eye, at, fov = np.asarray(F.cam[0], float), np.asarray(F.cam[1], float), F.cam[2]
         vw = look(eye, at, F.roll)
@@ -553,7 +570,8 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
         vp = self.view(F.cam, F.roll)
         if F.items or F.cards:
             # The live shadow window follows the picture and holds only what moves.
-            pts = [np.asarray(x.at, float) for x in F.cards] + [x[1][:3, 3] for x in F.items]
+            solid = [x for x in F.items if not getattr(x[0], "shy", False)]
+            pts = [np.asarray(x.at, float) for x in F.cards] + [x[1][:3, 3] for x in solid] or [eye]
             near = [p for p in pts if np.linalg.norm(p - eye) < 45] or pts
             lo, hi = np.min(near, 0), np.max(near, 0)
             mid, r = (lo + hi) / 2, min(26.0, np.linalg.norm(hi - lo) / 2 + 5)
@@ -561,7 +579,7 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
             L = ortho(self.sun, mid, r, 60)
             L[:2, 3] = np.round(L[:2, 3] * r / tx) * tx / r
             self.lvL = L
-            self.cast(self.maps[1][1], L, [(self.mesh(x[0]), x[1], None) for x in F.items if np.linalg.norm(x[1][:3, 3] - mid) < r + 6 and np.linalg.norm(x[1][:3, 3] - eye) < 60], F.cards)
+            self.cast(self.maps[1][1], L, [(self.mesh(x[0]), x[1], None) for x in solid if np.linalg.norm(x[1][:3, 3] - mid) < r + 6 and np.linalg.norm(x[1][:3, 3] - eye) < 60], F.cards)
         self.ms.use(); self.ms.clear(0, 0, 0, 1, depth=1.0)
         self.forward(F, vp, eye)
         if self.ms is not self.flatf:

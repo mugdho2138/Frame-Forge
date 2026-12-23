@@ -6,7 +6,10 @@
     python -m stickman still stickman.films.hello 4.5 --output a.png     one frame
     python -m stickman strip stickman.films.hello --output a.jpg         eight frames side by side
     python -m stickman test stickman.films.hello --output a.mp4          small and quick, to judge movement
+    python -m stickman check stickman.films.hello --output a.jpg         finds faults of camera and story and rates the film
     python -m stickman film stickman.films.hello --output a.mp4 --audio voice.mp3
+
+film runs check first and renders only what it rates 9 or better. --anyway renders all the same.
 """
 import argparse, importlib, os, shutil, sys, time
 from pathlib import Path
@@ -18,7 +21,7 @@ def picture(a, ts, across=6):
     from stickman.render import ClipRenderer
 
     mod = importlib.import_module(a.module)
-    kit, R = mod.load(), ClipRenderer(*a.size, scale=a.scale or 1.6)
+    kit, R = film.Kits(mod), ClipRenderer(*a.size, scale=a.scale or 1.6)
     ims = [Image.frombytes("RGB", a.size, film.draw(mod, kit, R, t, a.fps)) for t in ts]
     s = Image.new("RGB", (a.size[0] * min(len(ims), across), a.size[1] * ((len(ims) + across - 1) // across)))
     for i, im in enumerate(ims):
@@ -59,7 +62,7 @@ def flat(im, on, at):
 
 def main():
     p = argparse.ArgumentParser(prog="python -m stickman", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices="speed sheet new still strip test film worker".split())
+    p.add_argument("what", choices="speed sheet new still strip test check film worker".split())
     p.add_argument("module", nargs="?", help="film module, such as stickman.films.hello, or a .py file")
     p.add_argument("second", nargs="?", type=float, help="for still")
     p.add_argument("--output")
@@ -74,6 +77,7 @@ def main():
     p.add_argument("--workers", type=int)
     p.add_argument("--count", type=int, default=8, help="for strip")
     p.add_argument("--only", help="for sheet: names with commas")
+    p.add_argument("--anyway", action="store_true", help="for film: render even when check finds faults")
     p.add_argument("--test", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--report", help="for speed: also write the result here")
     a = p.parse_args()
@@ -118,6 +122,18 @@ def main():
     mod = importlib.import_module(a.module)
     a.end = min(a.end or mod.SECONDS, mod.SECONDS)
     t0 = time.time()
+    if a.what == "check" or a.what == "film" and not a.anyway:
+        from stickman import check
+
+        faults, pics = check.film(mod, a.start, a.end)
+        check.report(faults)
+        if a.what == "check":
+            check.sheet(pics, a.output)
+        if not check.ready(faults):
+            sys.exit(1 if a.what == "check" else "Not rendered. Repair the lines above, or add --anyway.")
+        if a.what == "check":
+            return
+        t0 = time.time()
     if a.what == "still":
         picture(a, [a.second or 0.0])
     elif a.what == "strip":

@@ -4,7 +4,7 @@ from math import sin, cos, pi
 
 STRIDE = 15  # position3 normal3 uv2 colour3 sky1 layer1 gloss1 glow1
 LAYER = {n: i for i, n in enumerate(
-    "plain plaster brick asphalt pavers concrete tin wood paint cloth bark shutter dirt tile leaf".split())}
+    "plain plaster brick asphalt pavers concrete tin wood paint cloth bark shutter dirt tile leaf grass foliage rock".split())}
 ATLAS, GLASS = -1, -2
 
 
@@ -167,8 +167,8 @@ class Solid:
         Kinds: 0 solid, 1 leaves, 2 lettering, 3 glass, 4 thin sheets seen from both sides, 5 solid and shiny.
         """
         k = self.v[self.f[:, 0], 12]
-        kind = np.where(k == LAYER["leaf"], 1, np.where(k < -1.5, 3, np.where(k < 0, 2, np.where(k == LAYER["cloth"], 4, np.where(self.v[self.f, 13].max(1) > 0.02, 5, 0)))))
-        q = self.v[self.f][:, :, :3]
+        kind = np.where(k == LAYER["leaf"], 1, np.where(k < -1.5, 3, np.where(k < 0, 2, np.where(k == LAYER["cloth"], 4, np.where(self.v[:, 13][self.f].max(1) > 0.02, 5, 0)))))
+        q = self.v[:, :3][self.f]
         c = q.mean(1)
         g = np.floor(c / (size, size, size)).astype(int) if self.r > size * 2 else np.zeros((len(c), 3), int)
         big = (np.ptp(q, axis=1).max(1) > size) & (self.r > size * 2)  # long pieces would stretch a cell

@@ -25,7 +25,7 @@ def measure(lines):
     def say(*x, **kw):
         print(*x, flush=True)
         lines.append(" ".join(map(str, x)))
-    kit = mod.load()
+    kit = film.Kits(mod)
     ts = np.linspace(0.4, 15.4, 12)
 
     def each(samples):

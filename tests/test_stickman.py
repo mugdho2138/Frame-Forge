@@ -4,11 +4,11 @@ from dataclasses import replace
 from math import pi
 import numpy as np
 from frameforge.cinema.flow import bumps
-from stickman import extras, stick, vehicles, voice, words  # noqa: F401
+from stickman import camera, check, extras, stick, vehicles, voice, words  # noqa: F401
 from stickman.geom import Shape, mat
 from stickman.lettering import Atlas, letters, shape
 from stickman.render import Card, ClipRenderer, Frame, NIGHT, Set, V
-from stickman.films import dhaka_lane as film
+from stickman.films import dhaka_lane as film, two_places
 
 
 class Ink(unittest.TestCase):
@@ -168,6 +168,64 @@ class Take(unittest.TestCase):
         d = np.array([(b - a) / np.linalg.norm(b - a) for a, b, _ in c])
         turn = np.degrees(np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1))) * 30
         self.assertLess(turn.max(), 60)
+
+
+class OneCamera(unittest.TestCase):
+    """Moves that never cut, and the check that rates a film."""
+
+    ring = staticmethod(lambda end, turn: camera.Orbit((0, (0, 1, 0), 6.0, 0, 8, 45), (end / 2, (0, 1, 0), 4.0, None, 6, 44), (end, (0, 1, 0), 5.0, turn, 8, 45)))
+    path = staticmethod(lambda move, end, fps=30: [move(i / fps) for i in range(int(end * fps))])
+
+    def faults(self, move, end):
+        return check.camera(self.path(move, end), 30)
+
+    def test_orbit_keeps_the_subject_in_the_middle(self):
+        for e, a, f in self.path(self.ring(6, 180), 6):
+            self.assertLess(np.linalg.norm(np.subtract(a, (0, 1, 0))), 0.05)
+
+    def test_calm_turn_passes_and_fast_turn_does_not(self):
+        self.assertEqual(self.faults(self.ring(8, 180), 8), [])
+        self.assertTrue(any("dizzy" in f.what for f in self.faults(self.ring(2.5, 180), 2.5)))
+
+    def test_cut_sky_and_standstill_are_found(self):
+        a, b = self.path(self.ring(4, 60), 4), self.path(self.ring(4, 60), 4)
+        b = [((e[0] + 30, e[1], e[2]), (x[0] + 30, x[1], x[2]), f) for e, x, f in b]
+        self.assertTrue(any("cut" in f.what for f in check.camera(a + b, 30)))
+        self.assertFalse(any("cut" in f.what for f in check.camera(a + b, 30, stops=(120,))))
+        self.assertTrue(any("sky" in f.what for f in check.camera([((0, 1, 5), (0, 6, 0), 45)] * 60, 30)))
+        self.assertTrue(any("still" in f.what for f in check.camera([((0, 1, 5), (0, 1, 0), 45)] * 90, 30)))
+
+    def test_take_is_one_movement(self):
+        a = camera.Path((0, (0, 2, 9), (0, 1, 0), 45), (3, (2, 2, 7), (0, 1, 0), 45))
+        b = camera.Path((2, (2, 2, 7), (0, 1, 0), 45), (6, (5, 3, 5), (1, 1, 0), 45))
+        self.assertFalse(any(f.must for f in self.faults(camera.Take(a, b), 6)))
+        with self.assertRaises(ValueError):
+            camera.Take(a, camera.Path((2.9, (0, 2, 9), (0, 1, 0), 45), (6, (5, 3, 5), (1, 1, 0), 45)))
+
+    def test_rating(self):
+        self.assertEqual(check.rating([]), 10)
+        bad = [check.Fault(1, 2, "one picture fades into another", "", 0.4)]
+        self.assertFalse(check.ready(bad))
+        self.assertLess(check.rating(bad * 3), check.rating(bad))
+
+    def test_change_of_place_is_hidden(self):
+        """At the change the picture is filled, and it looks the same by day and by night."""
+        from stickman.film import Kits, draw
+
+        R, K = ClipRenderer(108, 192), Kits(two_places)
+        at = two_places.LEGS[1][0]
+        a, b = (np.frombuffer(draw(two_places, K, R, t), "u1").reshape(192, 108, 3).astype(float) for t in (at - 1 / 30, at))
+        low = slice(10, 120)  # above the caption
+        self.assertLess(np.abs(a[low] - b[low]).mean(), 8)
+        self.assertLess(a[low].std(), 14)
+        far = np.frombuffer(draw(two_places, K, R, at + 1), "u1").reshape(192, 108, 3).astype(float)
+        self.assertGreater(far[low].std(), 25)
+
+    def test_pieces_end_where_the_place_changes(self):
+        from stickman.film import legs
+
+        self.assertEqual([x[0] for x in legs(two_places)], [0.0, 4.6])
+        self.assertEqual(legs(film), [(0.0, None, "trunk", 1)])
 
 
 if __name__ == "__main__":

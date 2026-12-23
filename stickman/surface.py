@@ -85,7 +85,36 @@ def layers():
     r, j = bricks(64, 64, 2.0, 21, 0.0)
     put(g((0.90 + 0.12 * r) * (0.62 + 0.38 * j)), 0.3 + 0.4 * j)
     put(*leaves())
+    # grass: short strokes; foliage: a closed crown of small leaves for trees seen from some way off
+    bl = noise(0.9, 31, (0.22, 1.0)); cl = noise(1.5, 32)
+    put(np.dstack([0.80 + 0.42 * (bl - 0.5) + 0.26 * (cl - 0.5), 0.83 + 0.40 * (bl - 0.5) + 0.20 * (cl - 0.5), 0.78 + 0.34 * (bl - 0.5) + 0.2 * (cl - 0.5)]), 0.3 + 0.5 * bl)
+    put(*crown())
+    # rock: tilted strata, cracks and lichen
+    st = noise(1.1, 41, (1.0, 0.16)); ck = 1 - step(np.abs(noise(1.5, 42) - 0.5), 0.0, 0.022); fc = step(noise(1.9, 43), 0.35, 0.65)
+    c = (0.72 + 0.42 * (st - 0.5) + 0.20 * fc + 0.16 * (F - 0.5)) * (1 - 0.42 * ck)
+    li = step(noise(1.4, 44), 0.66, 0.78)[..., None] * 0.35
+    put(g(c) * (1 - li) + np.array([0.72, 0.76, 0.48]) * li, 0.35 + 0.4 * st + 0.2 * fc - 0.35 * ck)
     return (np.array(out) * 255 + 0.5).astype("u1")
+
+
+def crown():
+    """Tileable tree crown: dark gaps below, lit leaves on top."""
+    from stickman.stick import cr
+
+    s = cr.ImageSurface(cr.FORMAT_ARGB32, N, N); k = cr.Context(s); r = np.random.default_rng(6)
+    k.set_source_rgb(0.34, 0.36, 0.36); k.paint()
+    n = 2600
+    for i in range(n):
+        x, y, a, l = r.uniform(0, N), r.uniform(0, N), r.uniform(0, 6.28), r.uniform(9, 19)
+        b = 0.42 + 0.58 * (i / n) ** 0.8 + r.uniform(-0.08, 0.08)
+        for dx in (-N, 0, N):
+            for dy in (-N, 0, N):
+                if -20 < x + dx < N + 20 and -20 < y + dy < N + 20:
+                    k.save(); k.translate(x + dx, y + dy); k.rotate(a); k.move_to(-l, 0); k.curve_to(-l * 0.3, -l * 0.55, l * 0.5, -l * 0.45, l, 0); k.curve_to(l * 0.5, l * 0.45, -l * 0.3, l * 0.55, -l, 0)
+                    k.set_source_rgb(b, b, b * 0.90); k.fill(); k.restore()
+    s.flush()
+    a = np.frombuffer(s.get_data(), "u1").reshape(N, N, 4).astype(float) / 255
+    return a[:, :, 2::-1], a[:, :, 1]
 
 
 def leaves():
@@ -103,7 +132,7 @@ def leaves():
         b = 0.50 + 0.50 * i / 420 + r.uniform(-0.09, 0.09)
         k.save(); k.translate(px, py); k.rotate(a)
         k.move_to(-l, 0); k.curve_to(-l * 0.3, -l * 0.42, l * 0.5, -l * 0.36, l, 0); k.curve_to(l * 0.5, l * 0.36, -l * 0.3, l * 0.42, -l, 0)
-        k.set_source_rgba(b, b, b * 0.92, 1); k.fill_preserve(); k.set_line_width(1.6); k.set_source_rgba(b * 0.45, b * 0.45, b * 0.42, 1); k.stroke()
+        k.set_source_rgba(b, b, b * 0.90, 1); k.fill_preserve(); k.set_line_width(1.4); k.set_source_rgba(b * 0.66, b * 0.68, b * 0.60, 1); k.stroke(); k.move_to(-l * 0.8, 0); k.line_to(l * 0.8, 0); k.set_line_width(1.1); k.set_source_rgba(b * 0.78, b * 0.80, b * 0.70, 1); k.stroke()
         k.restore()
     s.flush()
     a = np.frombuffer(s.get_data(), "u1").reshape(N, N, 4).astype(float) / 255

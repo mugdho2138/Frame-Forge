@@ -4,7 +4,7 @@
 
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.18.0-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.19.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
@@ -23,9 +23,12 @@ A block world filmed like a real movie: natural trees, detailed people, props bu
 
 <p align="center"><a href="stickman/README.md"><img src="stickman/media/scenes.jpg" width="820" alt="Inked stick characters in a colourful 3D street, filmed vertically"></a></p>
 
-Flat inked people in a detailed 3D world, made for vertical story films. Characters come from a small JSON file, lips follow a voice recording, and captions work in English, Hindi and Bangla. A two-core computer without a graphics card is enough. [Start here](stickman/README.md) · [Make your own characters](stickman/CHARACTERS.md) · [Render speed](stickman/SPEED.md)
+Flat inked people in a detailed 3D world, made for vertical story films. Characters come from a small JSON file, lips follow a voice recording, and captions work in English, Hindi and Bangla. A two-core computer without a graphics card is enough. One camera without cuts, and a check that finds faults and rates a film before it is rendered. [Start here](stickman/README.md) · [Directing](stickman/DIRECTING.md) · [Make your own characters](stickman/CHARACTERS.md) · [Render speed](stickman/SPEED.md)
 
 ![The 18 ready characters](stickman/media/cast.jpg)
+
+<p align="center"><a href="films/chorer_khata"><img src="films/chorer_khata/images/poster.jpg" width="260" alt="Five flats of one building, seen from outside"></a> <a href="films/six_thousand_trees"><img src="films/six_thousand_trees/images/poster.jpg" width="260" alt="A heart of yellow flowers in the middle of a wood, from the air"></a></p>
+<p align="center">Two films made with it: <a href="films/chorer_khata">চোরের খাতায় ৫টা নাম</a> and <a href="films/six_thousand_trees">৬০০০ গাছের গোপন কথা</a></p>
 
 ## Showcase
 

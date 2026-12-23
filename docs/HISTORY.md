@@ -3,6 +3,10 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.19 · One camera, and films that check themselves
+
+`stickman/camera.py` has moves that never cut: `Orbit` circles a subject at an even speed, `Take` joins moves, and `LEGS` changes the place of a film behind something that passes the camera, with one place in memory at a time. `python -m stickman check` measures the camera at every frame, looks at small pictures, names each fault with its second and repair, and rates the film; `film` refuses what is below 9. [DIRECTING.md](../stickman/DIRECTING.md) holds the order of work and everything learned from two published films. Trees, flowers and lines of light can grow during a film, leaves take the colour of the season, and grass, rock and foliage have finer surfaces. The two films are in `films/`.
+
 ## v0.18 · Stickman people, voice and evening light
 
 New body proportions with straight legs and flat feet. New clothes (open shirt, hoodie, suit, pyjama, jersey, kameez) and hair (curly, messy, pony, braid), shoes, lipstick and lashes, all from JSON. `Voice` finds every word in a recording and moves the lips. Camera and moving things blur by their own speed without smearing onto a nearer person. The sky can change during a film, and long films need much less memory. See [the guide](../stickman/README.md).
