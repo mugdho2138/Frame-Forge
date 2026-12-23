@@ -15,9 +15,11 @@ A Bangla stickman Short of the YouTube channel [Inko Clips](https://www.youtube.
 | `timing.py`, `sound.py` | Script lines on the voice, and the sound mix |
 | `run.py`, `cut.py`, `strip.py` | Rendering in parts, as it was done before the engine had `LEGS` |
 
-The best place to look at is `class Drone` in `film.py`: road, balloon, man, heart and hill in one move of 19 seconds.
+Good places to look at in `film.py`: `Out` (round the old man and straight back out of the wood), `Drone` (road, balloon, man and heart in one move), `PG` (from the arrow to the flower by the house), `End` (from the chair up to the whole heart) and `twin` (one man in two places).
 
-**What the next film should do better:** the places of this one are joined by short fades, which people feel as cuts. New films use `LEGS` and `camera.Take` instead, see [DIRECTING.md](../../stickman/DIRECTING.md).
+Two short fades are left, at 0:21 and 1:01, where years pass and nothing in the pictures matches. A new film should use a match there too, see [DIRECTING.md](../../stickman/DIRECTING.md).
+
+[The thumbnail](images/thumbnail.jpg) is made from the same scene and people (`thumb_bg.py`, then `thumb.py`).
 
 The voice recording is not in the repository. To render the film, its owner puts it into `code` as `voice.wav`. The letter times in `asr.json` belong to that recording.
 

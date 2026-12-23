@@ -212,6 +212,8 @@ class OneCamera(unittest.TestCase):
         """At the change the picture is filled, and it looks the same by day and by night."""
         from stickman.film import Kits, draw
 
+        two_places.LEGS, was = [(0.0, "day"), (4.6, "night", "wall", 1)], two_places.LEGS
+        self.addCleanup(setattr, two_places, "LEGS", was)
         R, K = ClipRenderer(108, 192), Kits(two_places)
         at = two_places.LEGS[1][0]
         a, b = (np.frombuffer(draw(two_places, K, R, t), "u1").reshape(192, 108, 3).astype(float) for t in (at - 1 / 30, at))
@@ -220,6 +222,13 @@ class OneCamera(unittest.TestCase):
         self.assertLess(a[low].std(), 14)
         far = np.frombuffer(draw(two_places, K, R, at + 1), "u1").reshape(192, 108, 3).astype(float)
         self.assertGreater(far[low].std(), 25)
+
+    def test_twin_keeps_spot_and_size(self):
+        from stickman.check import share
+
+        v = ((1, 2, 5), (0.4, 1.2, 0), 45)
+        w = camera.twin(v, (0, 0, 0), (30, 1, -8), 130)
+        self.assertAlmostEqual(share(v, (0, 1, 0), 1.7)[0], share(w, (30, 2, -8), 1.7)[0], 6)
 
     def test_pieces_end_where_the_place_changes(self):
         from stickman.film import legs

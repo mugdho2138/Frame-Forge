@@ -50,6 +50,7 @@ def glide(a,b,t,r=.3):
     u=float(np.clip((t-a)/(b-a),0,1)); v=1/(1-r)
     return v*u*u/(2*r) if u<r else(v*(u-r/2) if u<1-r else 1-v*(1-u)**2/(2*r))
 def flyer(t): return np.array((21+.5*(t-72.5),43+.45*(t-72.5)+.08*sin(t*1.1),20+.3*(t-72.5)))      # the balloon of the second flight
+from stickman.camera import Orbit,Take,even
 class Drone:
     """Road, up to the man in the balloon, past him to the whole heart, then round to the hill. The camera always circles what it looks at."""
     T=(66.5,68.2,69.5,71.7,72.7,73.6,74.7,76.4,78.7,81.0,83.4,87.0)
@@ -67,10 +68,52 @@ class Drone:
         k=ease(67.55,68.9,t)
         if k<1: e0,a0,f0=PE(min(t,68.4)); e=np.array(e0)*(1-k)+e*k; a=np.array(a0)*(1-k)+a*k; f=f0*(1-k)+f*k
         return tuple(e),tuple(a),float(f)
-PG=Drone()
-PARTS=dict(x=(0,7.0,PX),y=(6.1,9.5,PY),a=(0,21.8,PA),b=(21.0,30.55,PB),c=(29.85,36.6,PCD),d=(35.5,61.7,PCD),e=(60.95,89.3,PE),g=(66.95,86.5,PG),j=(85.45,89.3,PJ),f=(88.45,SECONDS,PF),k=(95.15,SECONDS,PK))
-ORDER="xyabcdegjfk"
-JOIN=dict(y=("mix",6.25,6.95),a=("mix",8.95,9.4),b=("mix",21.0,21.78),c=("mix",29.95,30.45),d=("mix",35.55,36.55),e=("mix",60.98,61.65),g=("mix",67.0,67.5),j=("mix",85.55,86.4),f=("mix",88.55,89.2),k=("mix",95.25,96.4))
+PG0=Drone()
+HA_=np.array((HX+2.6,HY+3.2,HZ_+4.))
+def PG(t):
+    """After the arrow the camera follows it to the house on the hill, in one even approach."""
+    if t<83.4: return PG0(t)
+    q=[]
+    for x in t+W9:
+        e0,a0,f0=PG0(min(x,86.9)); e1=np.array(PG0(84.2)[0]); d0=e1-HA_; r0=np.linalg.norm(d0); k=even(x,84.0,88.3,.35); g=ease(84.0,88.4,x)
+        dr=d0/r0*(1-g)+np.array((.02,.10,1.))*g; dr/=np.linalg.norm(dr); e=HA_+dr*r0**(1-k)*25.**k; b=ease(83.6,84.8,x); a=np.array(a0)*(1-ease(83.8,86.2,x))+HA_*ease(83.8,86.2,x)
+        q.append((np.array(e0)*(1-b)+e*b,a,f0*(1-g)+51*g))
+    return tuple(sum(g*x[0] for g,x in zip(G9,q))),tuple(sum(g*x[1] for g,x in zip(G9,q))),float(sum(g*x[2] for g,x in zip(G9,q)))
+PG1=PG
+PF_=Path([(q,*PG1(q)) for q in(85.6,86.0,86.4)]+[(87.55,(HX+2.3,HY+5.2,HZ_+33),(HX+3.2,HY+3.4,HZ_+2),51),(88.65,(HX+3.35,HY+.64,HZ_+16.45),(HX+3.35,HY+.565,HZ_+15.6),42),(89.4,(HX+3.35,HY+.62,HZ_+16.12),(HX+3.35,HY+.565,HZ_+15.6),40)])
+def PG(t):
+    if t<85.9: return PG1(t)
+    k=ease(85.9,86.4,t); p,q=PG1(min(t,87.)),PF_(t); return tuple(np.array(p[0])*(1-k)+np.array(q[0])*k),tuple(np.array(p[1])*(1-k)+np.array(q[1])*k),p[2]*(1-k)+q[2]*k
+PJ=PG
+W0=(-6.2,1.42,50.35)
+class Out:
+    """To the old man, round him, straight back out of the wood to the road, and along it."""
+    A=Path([k for k in X_ if k[0]<=2.7]+[(4.6,(-10.4,1.55,50),(-6.2,1.42,50.45),46)])
+    B=Orbit((2.0,W0,6.6,-91,2,50),(4.4,W0,4.3,None,2,46),(6.9,W0,4.8,-1,4,47))
+    C=Path([(5.6,(-6.28,1.76,55.1),W0,47),(6.35,(-6.2,1.80,56.4),W0,48),(7.4,(-5.4,3.0,68.),(-5.0,1.7,52),51),(8.4,(2.4,3.2,76.2),(3.6,2.5,55.5),53),(9.3,PA(9.3)[0],PA(9.3)[1],53),(9.8,PA(9.8)[0],PA(9.8)[1],53)])
+    def __call__(s,t):
+        def mix(p,q,k): return tuple(np.array(p[0])*(1-k)+np.array(q[0])*k),tuple(np.array(p[1])*(1-k)+np.array(q[1])*k),p[2]*(1-k)+q[2]*k
+        o=mix(s.A(t),s.B(t),ease(2.3,3.7,t)) if t<3.7 else s.B(t); return o if t<5.7 else mix(o,s.C(t),ease(5.7,6.8,t)) if t<6.8 else s.C(t)
+PX=Out()
+PC=Path([k for k in CD if k[0]<=32.9]+[(35.0,(FX-.30,FG+1.63,FZ-3.55),(FX-.30,FG+1.40,FZ+1.6),48),(37.2,(FX-.27,FG+1.60,FZ-3.15),(FX-.30,FG+1.40,FZ+1.6),48)])
+def twin(t):
+    """The view of the yard, turned to the man in his field: he stands in the same spot of the picture."""
+    e,a,f=PC(t); W=np.array((FX-.62,FG+.06,FZ+1.0)); g=lambda p:np.array((-.42,0,36.))+(np.array(p)-W)*(-1,1,-1); return g(e),g(a),f
+PD=Path([(34.6,*twin(34.6)),(35.6,*twin(35.6)),(36.1,*twin(36.1)),(38.4,(-3.5,1.6,40.6),(-.35,1.45,34.8),46)]+[k for k in CD if k[0]>=40.9])
+class End:
+    """From the old man up and slowly round, until the whole heart stands upright in the middle."""
+    B=PchipInterpolator((94.6,96.0,98.2,101.2,105.0,107.5),np.log((4.6,6.2,19,62,121,129))); U=PchipInterpolator((94.6,96.0,98.2,101.2,105.0,107.5),(6,9,30,52,64,65))
+    def one(s,t):
+        y=radians(5+175*even(t,96.4,105.4,.35)); u=radians(float(s.U(t))); k=ease(95.5,101,t); a=np.array((-.04,1.45,-4.))*(1-k)+np.array((0,0,-1.5))*k; d=float(np.exp(s.B(t)))
+        return a+d*np.array((sin(y)*cos(u),sin(u),cos(y)*cos(u))),a,46.5
+    def __call__(s,t):
+        q=[s.one(x) for x in t+W9]; e,a=(sum(g*x[i] for g,x in zip(G9,q)) for i in(0,1)); k=ease(94.6,95.9,t)
+        if k<1: e0,a0,f0=PF0(min(t,95.6)); return tuple(np.array(e0)*(1-k)+e*k),tuple(np.array(a0)*(1-k)+a*k),f0*(1-k)+46.5*k
+        return tuple(e),tuple(a),46.5
+PF0=PF; PE_=End(); PF=lambda t: PF0(t) if t<94.6 else PE_(t)
+PARTS=dict(x=(0,9.6,PX),y=(6.1,9.5,PY),a=(0,21.8,PA),b=(20.9,30.55,PB),c=(29.85,36.6,PC),d=(35.0,61.8,PD),e=(60.8,89.3,PE),g=(66.7,87.2,PG),j=(86.0,89.4,PJ),f=(88.35,SECONDS,PF),k=(95.15,SECONDS,PK))
+ORDER="xabcdegjf"
+JOIN=dict(a=("mix",8.95,9.4),b=("mix",21.0,21.78),c=("mix",29.95,30.45),d=("mix",35.35,35.85),e=("mix",60.98,61.65),g=("mix",67.0,67.5),j=("mix",86.45,86.95),f=("mix",88.55,89.2))
 # ---- small helpers
 def who_(S,n,q,at,h,big=1.0,seed=0,**k):
     q=stick.alive(q,h,seed or len(n)); c=stick.CAST[n]; at=tuple(float(x) for x in at)
@@ -90,8 +133,8 @@ def leaves_of(t):
     K=((60.9,(1.15,1.1,1.0)),(61.9,(1,1,1)),(62.55,(11,1.3,.5)),(63.1,(7.5,3.6,17.)),(63.7,(1.25,1.15,1.0)),(64.3,(11,1.3,.5)),(64.85,(7.5,3.6,17.)),(65.5,(1.2,1.12,1.0)),(66.2,(1,1,1)))
     T=[k[0] for k in K]; return tuple(float(np.interp(t,T,[k[1][i] for k in K])) for i in range(3))
 # ---- worlds
-def now(near,face=0.,gold=False,close=None,away=None,line=False,n=20000,grow=None,turf=None,skip=None,k=1.5,gap=None,air=False):
-    s=Shape(); X.road(s); land(s,gold=gold,turf=turf) if turf else land(s,gold=gold); forest(s,1.0,near,"summer",skip=skip,grow=grow); rim(s,gap=gap)
+def now(near,face=0.,gold=False,close=None,away=None,line=False,n=20000,grow=None,turf=None,skip=None,k=1.5,gap=None,air=False,hide=None):
+    s=Shape(); X.road(s); land(s,gold=gold,turf=turf) if turf else land(s,gold=gold); forest(s,1.0,near,"summer",skip=skip,grow=grow,hide=hide); rim(s,gap=gap)
     flowers(s,n,(-32,32,-36,25),9,k,face=face,close=close,away=away,air=air); ring_of_stones(s)
     for q in range(-58,70,6): wall(s,(q,RD(q)-6.6),(q+6,RD(q+6)-6.6),.80,q+90)
     signpost(s,-19.0,RD(-19)-3.9); r=np.random.default_rng(3); x=r.uniform(-58,60,70); z=road_z(x)+r.uniform(5.5,17,70)
@@ -106,7 +149,7 @@ def world(part):
     if part in "xya":
         At=Atlas(256); kit["red"]=vehicles.car(At,"c8322f"); kit["blue"]=vehicles.car(At,"2f6fb8")
         cut_=lambda x,z:((np.abs(z-50)<1.35)&(x>-21)&(x<9))|((np.abs(z-50)<3.0)&(x>-30)&(x<-11))|((np.abs(x-8.8)<1.35)&(z>49))
-        s=now(lambda x,z:np.where((np.abs(z-50)<7)&(x>-46)&(x<20),2,np.where((z>28)&(x>-60)&(x<44),1,0)),n=12,skip=cut_); verge(s,17000,-30,44); grass(s,9000,(-24,16,42,58),12,k=.55)
+        s=now(lambda x,z:np.where((np.abs(z-50)<7)&(x>-46)&(x<20),2,np.where((z>28)&(x>-60)&(x<44),1,0)),n=12,skip=cut_,hide=(lambda x,z:((np.abs(x+6.2)<1.9)&(z>50))|((np.hypot(x+6.2,z-50.35)<5.6)&(x<-4.4)&(z>49))) if part=="x" else None); verge(s,17000,-30,44); grass(s,9000,(-24,16,42,58),12,k=.55)
         return Set(finish(s),MA,At.array(),(0,0,45),66,(-10,9,60),True),kit
     if part=="b":
         s=base(trees=False); farm(s,mugs=0); return Set(finish(s),SUNSET,None,(FX,0,FZ-2),15,(FX,FG+2,FZ+4),True),kit
@@ -127,7 +170,7 @@ def world(part):
         st=Set(finish(s),MD,None,(0,0,6),92,(0,6,10),True); kit["m0"],kit["m1"]=MD,ME; return st,kit
     if part=="e":
         At=Atlas(256); kit["red"]=vehicles.car(At,"e0b02c"); r=np.random.default_rng(5)
-        s=now(lambda x,z:np.where((np.abs(x-1.5)<9)&(z>8)&(z<60)&((np.abs(x-1.2)<5)|(z>49)),2,np.where(((z>42)&(np.abs(x-4)<34))|((np.abs(x)<16)&(z>6)),1,0)),n=21000,gold=True,turf=(0,-4,2.5),line=True,grow=lambda x,z:r.uniform(0,1,len(x)),skip=CORR,gap=1.2,close=lambda x,z:(z>4)&(np.abs(x-.8)<2.2),away=lambda x,z:np.zeros(len(x),bool),k=1.35)
+        s=now(lambda x,z:np.where((np.abs(x-1.5)<9)&(z>49),2,np.where((z>42)&(np.abs(x-4)<34),1,np.where((z>28)&(np.abs(x-4)<20),0,-1))),n=21000,gold=True,turf=(0,-4,2.5),line=True,grow=lambda x,z:r.uniform(0,1,len(x)),skip=lambda x,z:CORR(x,z)&(z>40),close=lambda x,z:(z>4)&(np.abs(x-.8)<2.2),away=lambda x,z:np.zeros(len(x),bool),k=1.35)
         verge(s,12000,-22,34); grass(s,3500,(-1.5,4,8,60),8,k=.5); grass(s,9000,(HX-14,HX+18,HZ_+13.6,HZ_+34),3,k=.55)
         L=[(3.35,15.6,1.45,0.)]+[(3.35+a,15.6+b,k_,y) for a,b,k_,y in((-.30,-.12,1.3,.3),(.30,-.16,1.35,-.3),(.10,-.34,1.55,.1),(-.16,-.40,1.5,.2),(-.52,-.34,1.35,.4),(.55,-.40,1.4,-.4),(-.75,-.1,1.2,.3),(.80,-.15,1.2,-.2),(-.40,.12,1.0,.2),(.42,.10,1.0,-.2))]
         for a,b,k_,y in L: tile(s,daffodil(2),np.array([[HX+a,HY,HZ_+b]]),np.array([[k_]]),np.array([y]),np.ones((1,3)))
@@ -139,6 +182,8 @@ def world(part):
     if part=="j":
         s=Shape(); land(s,canopy=0); grass(s,16000,(HX-16,HX+20,HZ_+13.6,HZ_+40),3,k=.6)
         r=np.random.default_rng(2); x,z=HX+3.4+r.normal(0,5,240),HZ_+18+np.abs(r.normal(0,4.5,240)); tile(s,daffodil(1),np.c_[x,ground(x,z),z],(1.1+.5*r.random(240))[:,None],r.normal(0,.5,240),np.ones((240,3)))
+        L=[(3.35,15.6,1.45,0.)]+[(3.35+a,15.6+b,k_,y) for a,b,k_,y in((-.30,-.12,1.3,.3),(.30,-.16,1.35,-.3),(.10,-.34,1.55,.1),(-.16,-.40,1.5,.2),(-.52,-.34,1.35,.4),(.55,-.40,1.4,-.4),(-.75,-.1,1.2,.3),(.80,-.15,1.2,-.2),(-.40,.12,1.0,.2),(.42,.10,1.0,-.2))]
+        for a,b,k_,y in L: tile(s,daffodil(2),np.array([[HX+a,HY,HZ_+b]]),np.array([[k_]]),np.array([y]),np.ones((1,3)))
         return Set(finish(s),ME,None,(HX,HY,HZ_),45,(HX,HY+3,HZ_+30),True),kit
     if part=="k":
         s=now(lambda x,z:np.full(len(x),-1),n=24000,gold=True,turf=(0,-4,2.5),k=1.7,air=True); chair(s,(-.06,.0,-4),pi/2+.10,"b9783c",1.6); return Set(finish(s),MF,None,(0,0,0),92,(0,3,3),True),kit
@@ -187,7 +232,7 @@ def frame(part,st,kit,t):
         jt=P(turn=-.40,mouth="grin",eyes="happy",hr=(.36,-.10),hl=(-.30,-.25),prop="tea",roll=.05)
         who_(S,"janet",act(h,(0,jt),(w("জ্যানেটের",7)-.05,replace(jt,turn=.0,hl=(-.46,.24),mouth="smile",roll=0)),(w("তার",7),jt),(A[8]-.1,replace(jt,turn=0,roll=0,eyes="dot",mouth="smile",hl=(-.30,-.30)))),JAN,h)
         pup(S,(x+1.45,g+.06,z+1.35),"sit",-1); sunball(S,(x-125,300,z-800),24)
-    if part=="c" or(part=="d" and t<37.2):
+    if part=="c":
         x,z,g=FX,FZ,FG; sad=P(turn=-.55,mouth="sad",brow=.9,lids=.35,gaze=(-.7,-.6),hl=(-.22,-.50),hr=(.24,-.50),nod=-.5)
         who_(S,"winston",act(h,(0,sad),(w("বসার",9)-.05,replace(sad,lids=.6)),(A[10]-.1,replace(sad,turn=.2,brow=.3,lids=.15,nod=0,gaze=(.4,.2),mouth="flat"))),(x-.62,g+.06,z+1.0),h); pup(S,(x+.02,g+.06,z-1.25),"sit",1,False)
         if part=="c":
@@ -195,7 +240,7 @@ def frame(part,st,kit,t):
             for i in range(26): S.puffs.append(((x+r.uniform(-3,3)+.1*sin(t*.5+i),g+(r.uniform(.05,3.4)-.05*t)%3.4,z+r.uniform(-2.4,1)),r.uniform(.012,.02),(.86,.90,1.0),.6))
     if part=="d":
         st.mood=between(kit["m0"],kit["m1"],round(ease(48.5,55.0,t)*20)/20)
-        if 36.6<t<48.5:
+        if 34.9<t<48.5:
             u=ease(42.0,42.5,t)-ease(42.9,43.4,t); th=P(turn=.30,mouth="flat",brow=.2,lift=.3,gaze=(.5,.4),hr=(.10,-.04),hl=(-.10,-.26),nod=.1); id_=P(turn=.30,mouth="smile",brow=.2,lift=.7,gaze=(.3,.6),hr=(.34,.20),hl=(-.30,-.25),nod=.3); sp=P(turn=.45,mouth="smile",prop="sapling",hr=(.36,-.10),hl=(-.32,-.2)); dn=P(turn=.55,mouth="smile",nod=-.35,gaze=(.5,-.8),hr=(.42,-.44),hl=(.26,-.46),y=-.02,lean=.26); joy=P(turn=.05,mouth="grin",eyes="happy",hl=(-.46,.32),hr=(.46,.32))
             who_(S,"winston",act(h,(0,th),(w("কিছু",10)-.05,id_),(A[11]-.15,sp),(w("গাছ",11)-.02,dn),(43.1,replace(joy,hl=(-.30,-.40),hr=(.30,-.42),eyes="dot",mouth="smile",nod=-.1,gaze=(.6,-.5))),(A[12]+.25,joy)),(-.42,0,36),h); pup(S,(-1.45,0,36.3),"sit",1)
             q=pop(t,42.32); 
@@ -243,15 +288,14 @@ def frame(part,st,kit,t):
         if t>90:
             for i in range(26):  # petals on the evening air
                 v=(t*.10+r.random())%1; q=(r.uniform(-7,7)+1.2*sin(t*.6+i),.3+4.2*v,r.uniform(-9,1)); S.puffs.append((q,.026,(1.0,.86,.22),.85*sin(pi*v)*ease(90,91.5,t)))
-        if t>96.5: b=(-22+.5*(t-97),56,-24); S.items.append(bal(b,.3+.03*t))
     foc=float(np.linalg.norm(np.subtract(S.cam[1],S.cam[0]))); lens=0.
     if part=="f": lens=.55*(1-ease(89.4,91.0,t))
-    if part=="e": lens=.45*ease(88.0,88.7,t)
+    if part in "ej": lens=.45*ease(88.0,88.7,t)
     F=S.frame(WORDS,SECONDS,lens=lens,low=.795+(.10*(ease(90.9,91.2,t)-ease(95.3,95.6,t)) if part=="f" else 0)); F.wave=growth(part,t); F.leaf=leaf; F.ink=0.
     if part=="f": F.focus=.62 if t<89.6 else foc
-    if part=="e" and t>87.9: F.focus=max(.8,float(np.linalg.norm(np.subtract((HX+3.35,HY+.565,HZ_+15.6),S.cam[0]))))
+    if part in "ej" and t>87.9: F.focus=max(.8,float(np.linalg.norm(np.subtract((HX+3.35,HY+.565,HZ_+15.6),S.cam[0]))))
     if part=="x" and t>.9:
-        q=ease(1.0,2.2,t); d=np.subtract(S.cam[1],S.cam[0]); d=d/np.linalg.norm(d); E_=np.array(S.cam[0]); sd=np.array((-d[2],0,d[0])); F.lamps=[(tuple(E_+d*4+sd*1.5+(0,2.2,0)),tuple(np.array((5.4,4.3,2.2))*q),9.),(tuple(E_+d*10-sd*2+(0,2.5,0)),tuple(np.array((6.6,5.2,2.6))*q),11.),(tuple(E_+d*17+sd*1+(0,2.5,0)),tuple(np.array((6.6,5.2,2.4))*q),12.)]
+        q=ease(1.0,2.2,t)*(1-ease(5.6,7.6,t)); d=np.subtract(S.cam[1],S.cam[0]); d=d/np.linalg.norm(d); E_=np.array(S.cam[0]); sd=np.array((-d[2],0,d[0])); F.lamps=[(tuple(E_+d*4+sd*1.5+(0,2.2,0)),tuple(np.array((5.4,4.3,2.2))*q),9.),(tuple(E_+d*10-sd*2+(0,2.5,0)),tuple(np.array((6.6,5.2,2.6))*q),11.),(tuple(E_+d*17+sd*1+(0,2.5,0)),tuple(np.array((6.6,5.2,2.4))*q),12.)]
     if t>SECONDS-.45: F.fade=float(np.clip((t-SECONDS+.45)/.45,0,1))
     return F
 def captions():

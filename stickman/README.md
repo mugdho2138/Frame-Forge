@@ -52,7 +52,7 @@ Look at the strip and the test first. `film` runs `check` by itself and renders 
 | `build()` | The street, its light (`NOON`, `GOLDEN`, `NIGHT`) and the vehicles. Built once, then kept. |
 | `MOVE` | The camera: second, point it circles, distance, heading, height, lens. It never cuts. |
 | `SHOW` | Who must be seen while which words are spoken. `check` looks whether it is true. |
-| `LEGS` | Only for films in several places: when the place changes and what passes the camera then. |
+| `LEGS` | Only for films in several places: when the place changes and how. |
 | `frame()` | Who stands where and in which pose at this second. |
 
 Metres everywhere, Y is up, the street runs along Z. A person is about 1.7 m tall. The pavement is 0.17 m high and starts at x = 4.4.
@@ -67,9 +67,9 @@ s.person("maya", stick.walk(h), (5 - h, 0, -9.0))                          # wal
 
 ## One camera, no cuts
 
-`camera.py` has the moves: `Orbit` circles a subject at an even speed, `Path` flies through points, `Take` joins several moves into one. With `LEGS` a film changes its place or its time of day behind something that passes close to the camera, without a cut or a fade. See `films/two_places.py`.
+`camera.py` has the moves: `Orbit` circles a subject at an even speed, `Path` flies through points, `Take` joins several moves into one. With `LEGS` a film changes its place or its time of day while a person stays in the same spot of the picture (`match`), or behind something that passes close to the camera. See `films/two_places.py`.
 
-![A wall passes the camera by day, and behind it is the night](media/passing.jpg)
+![A man waits by day, and the same man in the same spot stands there at night](media/match.jpg)
 
 ## A film that checks itself
 

@@ -117,6 +117,17 @@ class Take:
         return out
 
 
+def twin(view, here, there, turn=180.0):
+    """A view of something standing at here, moved to the same thing standing at there: it keeps its spot and size in the picture.
+
+    turn is how far the direction of the camera is turned, for a better background.
+    """
+    e, a, f = view
+    c, s = cos(radians(turn)), sin(radians(turn))
+    g = lambda p: tuple(np.asarray(there, float) + (lambda d: np.array((d[0] * c + d[2] * s, d[1], d[2] * c - d[0] * s)))(np.subtract(p, here)))
+    return g(e), g(a), f
+
+
 # ---- from one place into the next -------------------------------------------------------------------------------
 PASS = 0.8  # seconds the thing needs to cross the picture; it fills the whole picture in the middle
 

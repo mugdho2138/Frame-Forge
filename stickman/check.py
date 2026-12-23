@@ -151,6 +151,27 @@ def told(mod, t, F):
                     yield (a, b, "the place"), "is not in the picture" if not ok else "is too small to notice"
 
 
+def matched(mod, kits, legs):
+    """Faults of places that change by a match: the same person must stand in the same spot of both pictures."""
+    from stickman.render import look
+
+    def spots(kit, t):
+        F, out = mod.frame(kit, t), {}
+        for c in F.cards:
+            s, ok = share(F.cam, np.add(c.at, (0, c.size[1] * 0.45, 0)), c.size[1] * 0.8)
+            if ok and s > 0.15:
+                p = look(F.cam[0], F.cam[1]) @ [*np.add(c.at, (0, c.size[1] * 0.45, 0)), 1]
+                h = -p[2] * tan(radians(F.cam[2]) / 2)
+                out[c.name] = np.array((p[0] / h, p[1] / h, s * 2))
+        return out
+    for (_, old, *_), (at, new, kind, _) in zip(legs, legs[1:]):
+        if kind == "match":
+            a, b = spots(kits.at(at, old)[0], at), spots(kits.at(at, new)[0], at)
+            if not any(np.abs(a[k] - b[k]).max() < 0.16 for k in a.keys() & b.keys()):
+                yield Fault(at, at, "one place fades into another and nothing in the two pictures matches, which people feel as a cut",
+                            "Put the same person in the same spot and size in both pictures with camera.twin, or fly there", 0.6)
+
+
 def empty(im):
     """Share of the picture without any detail: plain sky, plain wall, plain field."""
     g = np.asarray(im, float).mean(2)
@@ -189,6 +210,7 @@ def film(mod, start=0.0, end=None, fps=30, size=(144, 256)):
         if i % (fps // 5 * 3) == 0:
             pics.append((t, np.frombuffer(R.frame(F, mod.world(kit, t)), "u1").reshape(size[1], size[0], 3)))
     faults += camera(cams, fps, start, stops)
+    faults += matched(mod, kits, [x for x in legs if x[0] < end])
     faults += [Fault(x, y, "one picture fades into another, which people feel as a cut", "Fly there with camera.Take, or change the place with LEGS", 0.4) for x, y in spans(fades, [True] * len(fades), 0.3)]
     for ((a, b, who), why), x in missing.items():
         if len(x) * 0.2 > 0.35 * (b - a):

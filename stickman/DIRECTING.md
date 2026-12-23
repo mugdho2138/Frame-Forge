@@ -44,16 +44,20 @@ CAMERA = Take(MEET, RISE)                                 # one camera; the move
 
 A long turn needs time. Half a circle takes 5 seconds or more. If there is no time for it, choose places that need a smaller turn.
 
-**From one place to the next** there are two ways:
+**From one place to the next**, best first:
 
-1. Both are in the same world: fly there with `Take`. Build the world so that the next place lies on the way.
-2. They are different worlds, or different years: use `LEGS`. Something dark passes close by the camera, fills the picture for a few frames, and behind it is the new place. Nobody can see where it changed. Let both moves travel the same way at that second.
+1. **Fly there.** Both places are in the same world and lie on the way: `Take` joins the moves. From the hill to the house, down into the garden, to one flower. From the chair up into the air. Nothing is better than this.
+2. **Match.** The place or the year has to change: put the same person, or the same thing, in the same spot and the same size in both pictures, and let the world round him change in half a second. A hat becomes the same hat on an empty chair. A man in his yard becomes the same man in his field. `camera.twin` gives the second view, `LEGS` with `"match"` does the rest, and `check` looks whether the two really match.
+3. **Something passes close by** (`"trunk"`, `"wall"`). Only when neither of the others is possible, and only where such a thing belongs. The owner saw such dark panels in test pictures and did not like them.
 
 ```python
-LEGS = [(0.0, "road"), (21.4, "farm", "trunk", 1), (36.0, "field", "wall", -1)]   # second, name for load(name), what passes, direction
+LEGS = [(0.0, "yard"), (35.6, "field", "match")]          # second, name for load(name), how the place changes
+FIELD = Path(*[(t, *twin(YARD(t), man_in_yard, man_in_field)) for t in (34.6, 35.6, 36.1)], ...)
 ```
 
-`films/two_places.py` is a complete example. Pick a trunk outdoors and a wall in a town or a house.
+`films/two_places.py` is a complete example.
+
+**The same place must look exactly the same** when it is built twice, for example once with growing trees and once light for the air. The trees must stand in the same spots with the same size and the same detail, or the wood jumps, and people see it. In the second film a different number of trees left out changed every other tree: move away what is in the camera's way after all random numbers are drawn, never before.
 
 ## What is seen
 
@@ -80,6 +84,10 @@ LEGS = [(0.0, "road"), (21.4, "farm", "trunk", 1), (36.0, "field", "wall", -1)] 
 - Every word on a sign is spelled correctly and can be read.
 - Look at each picture for things that float, stick into each other or stand alone without a reason.
 
+## The thumbnail
+
+1080 x 1920 for a Short, made from the scene and the people of the film. One great picture (the heart), one large face that looks at it, two or three huge words that ask a question, one red arrow. Keep words and faces away from the edges, and nothing over the great picture. It must be clear at the size of a stamp, and the film must keep what it promises.
+
 ## Rate it honestly
 
 `check` measures what can be measured. The rest is seen only by looking. Open the sheet it writes and give each question 0, 0.5 or 1:
@@ -97,7 +105,7 @@ LEGS = [(0.0, "road"), (21.4, "farm", "trunk", 1), (36.0, "field", "wall", -1)] 
 
 Below 9, repair the lowest answer first and look again. Tell the owner your rating, what costs the missing points, and what you have not been able to check. Pictures do not show how a movement feels: say that a person has to watch the film once with sound.
 
-The owner gave the second film 8 of 10. The missing points: the camera could have been livelier, and its scenes were joined by fades. `check` gives that film about 7, for the same reasons.
+The second film shows what this is worth. With seven fades, one rushed turn and a last scene that stood still, the owner gave it 8 and `check` gave 6.9. After the fades became flights and matches, the turn went and the camera rose at the end, he called it perfect.
 
 ## Time
 
@@ -105,4 +113,5 @@ The owner gave the second film 8 of 10. The missing points: the camera could hav
 - Two workers for two processor cores. Nothing else heavy beside a render: it runs out of memory.
 - From the air, use light far copies of trees and flowers. A full wood of near trees triples the time of a frame.
 - One place in memory at a time: that is what `LEGS` does.
+- When the owner names a fault, repair that, look at a few single pictures yourself, and render. Do not send him sheets he did not ask for.
 - After a change, render only that part (`--start`, `--end`) or run the same command again. Finished pieces are kept.

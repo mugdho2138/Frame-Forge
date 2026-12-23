@@ -57,15 +57,18 @@ def legs(mod):
     return [(*x, *(None, None, "trunk", 1)[len(x):]) for x in getattr(mod, "LEGS", [(0.0, None)])]
 
 
+MATCH = 0.5  # seconds in which one person or thing becomes the same one in another place
+
+
 class Kits:
     """What a film has loaded. A film with LEGS holds one place at a time, so many large places need the memory of one."""
 
     def __init__(self, mod):
         self.mod, self.legs, self.name, self.kit = mod, legs(mod), "", None
 
-    def at(self, t):
-        """The kit of second t, and True when it was loaded just now."""
-        name = [x for x in self.legs if x[0] <= t + 1e-6 or x is self.legs[0]][-1][1]
+    def at(self, t, name=None):
+        """The kit of second t, or of the place called name, and True when it was loaded just now."""
+        name = name or [x for x in self.legs if x[0] <= t + 1e-6 or x is self.legs[0]][-1][1]
         if name == self.name:
             return self.kit, False
         self.kit = None
@@ -78,15 +81,15 @@ def scene(mod, kit, t):
     """The frame of the film, with the thing that hides a change of place."""
     F = mod.frame(kit, t)
     for at, _, kind, way in legs(mod)[1:]:
-        x = passing(F.cam, t, at, kind, way) if abs(t - at) < 1 else None
+        x = passing(F.cam, t, at, kind, way) if kind != "match" and abs(t - at) < 1 else None
         if x:
             F.items = [*F.items, x]
     return F
 
 
-def draw(mod, kits, R, t, fps=30, shutter=0.5):
+def draw(mod, kits, R, t, fps=30, shutter=0.5, place=None):
     """One picture. The frame before it says how everything moved, which gives the blur of an open shutter."""
-    kit, new = kits.at(t)
+    kit, new = kits.at(t, place)
     if new:
         R.taken = None
     F = scene(mod, kit, t)
@@ -106,7 +109,7 @@ def worker(a):
     kit, R = Kits(mod), ClipRenderer(*a.size, scale=a.scale, samples=a.samples)
     d = Path(a.output)
     first = None
-    for i, (x, y) in enumerate(json.loads((d / "cut.json").read_text())):
+    for i, (x, y, *place) in enumerate(json.loads((d / "cut.json").read_text())):
         done = d / f"{i:04d}.mp4"
         if done.exists():
             continue
@@ -118,7 +121,7 @@ def worker(a):
         enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{a.size[0]}x{a.size[1]}", "-r", str(a.fps), "-i", "-", *COLOUR,
                                 "-threads", "1", "-c:v", "libx264", "-preset", "superfast", "-crf", "24" if a.test else "17", "-pix_fmt", "yuv420p", "-bf", "0", str(part)], stdin=subprocess.PIPE)
         for j in range(x, y):
-            enc.stdin.write(draw(mod, kit, R, a.start + j / a.fps, a.fps, 0.5))
+            enc.stdin.write(draw(mod, kit, R, a.start + j / a.fps, a.fps, 0.5, *place))
             if first is None:
                 first = time.time()
                 (d / f"{os.getpid()}.ready").write_text(str(first))
@@ -144,6 +147,12 @@ def plan(a):
     return cores if soft else max(1, min(4, cores // 2))
 
 
+def share(x, y, size):
+    """Frames x to y in pieces of about this size."""
+    m = max(1, round((y - x) / size))
+    return [[x + (y - x) * i // m, x + (y - x) * (i + 1) // m] for i in range(m)] if y > x else []
+
+
 def render(a, say=print):
     if not shutil.which("ffmpeg"):
         raise SystemExit("FFmpeg is missing. On Windows run: winget install Gyan.FFmpeg   then open a new window.")
@@ -156,11 +165,18 @@ def render(a, say=print):
             gc.collect()
     size = max(12, min(48, -(-n // (k * 4))))
     # A piece never spans two places, so a worker loads one place for each piece it takes.
-    stops = sorted({0, n, *(min(n, max(0, int(np.ceil((at - a.start) * a.fps - 1e-6)))) for at, *_ in legs(mod))})
-    cut = []
-    for x, y in zip(stops, stops[1:]):
-        m = max(1, round((y - x) / size))
-        cut += [[x + (y - x) * i // m, x + (y - x) * (i + 1) // m] for i in range(m)]
+    frame = lambda t: min(n, max(0, int(np.ceil((t - a.start) * a.fps - 1e-6))))
+    cut, mixed, x = [], [], 0
+    rows = legs(mod)
+    for (_, old, *_), (at, new, kind, _) in zip(rows, rows[1:]):
+        w = MATCH / 2 if kind == "match" else 0
+        y, z = frame(at - w), frame(at + w)
+        cut += share(x, y, size)
+        if z > y:  # both places are drawn here, and one becomes the other afterwards
+            mixed.append(len(cut))
+            cut += [[y, z, old], [y, z, new]]
+        x = z
+    cut += share(x, n, size)
     m = len(cut)
     out = Path(a.output)
     env = dict(os.environ)
@@ -199,7 +215,12 @@ def render(a, say=print):
     if any(j.returncode for j in jobs):
         raise SystemExit("a render worker failed; its message is above. Run the same command again to go on.")
     a.busy = time.time() - min(float(f.read_text()) for f in d.glob("*.ready")) if list(d.glob("*.ready")) else 0
-    (d / "all.txt").write_text("".join(f"file '{i:04d}.mp4'\n" for i in range(m)))
+    for i in mixed:
+        k = f"((N+1)/{cut[i][1] - cut[i][0] + 1})"
+        mix = d / f"{i:04d}.mix.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(d / f"{i:04d}.mp4"), "-i", str(d / f"{i + 1:04d}.mp4"), "-filter_complex", f"blend=all_expr='A+(B-A)*{k}*{k}*(3-2*{k})'",
+                        *COLOUR[2:], "-c:v", "libx264", "-preset", "superfast", "-crf", "17", "-pix_fmt", "yuv420p", "-bf", "0", str(mix)], check=True)
+    (d / "all.txt").write_text("".join(f"file '{i:04d}{'.mix' * (i in mixed)}.mp4'\n" for i in range(m) if i - 1 not in mixed))
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(d / "all.txt")]
     if a.audio:
         cmd += ["-ss", str(a.start), "-i", a.audio, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-af", f"apad,atrim=duration={n / a.fps}"]

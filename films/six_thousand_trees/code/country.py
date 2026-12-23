@@ -122,7 +122,7 @@ def bands(z,cols,edges=(41,17,-10),soft=4.0):
     c=np.array(cols,float); out=np.repeat(c[:1],len(z),0)
     for e,q in zip(edges,c[1:]): k=ss(-soft,soft,e-z+3*np.sin(z*3.1))[:,None]; out=out*(1-k)+q*k
     return out
-def forest(s,g=1.0,rich=lambda x,z:np.zeros(len(x),bool),season="summer",n=6000,seed=3,skip=None,k=1.0,grow=None):
+def forest(s,g=1.0,rich=lambda x,z:np.zeros(len(x),bool),season="summer",n=6000,seed=3,skip=None,k=1.0,grow=None,hide=None):
     """Exactly n oaks. g is their age, 0 to 1."""
     r=R(seed); x0,x1,z0,z1=FIELD; st=1.30; X,Z=np.meshgrid(np.arange(x0,x1,st),np.arange(z0,z1,st)); X=X.ravel()+r.uniform(-.40,.40,X.size); Z=Z.ravel()+r.uniform(-.40,.40,Z.size)
     ok=~clear(X,Z,1.0); X,Z=X[ok],Z[ok]
@@ -133,6 +133,7 @@ def forest(s,g=1.0,rich=lambda x,z:np.zeros(len(x),bool),season="summer",n=6000,
         q=~skip(X,Z); P,X,Z=P[q],X[q],Z[q]; n=len(X)
         if ph is not None: ph=ph[q]
     GR=lambda i: None if ph is None else (1,ph[i])          # the camera looks from here
+    if hide is not None: P[hide(X,Z),1]-=90   # a way for the camera; all other trees stay as they are
     yaw=r.uniform(0,2*pi,n); u=r.random(n)
     if season=="summer": t=np.c_[.78+.42*u,.82+.32*u,.72+.34*r.random(n)]
     elif season=="spring": t=np.c_[1.05+.45*u,1.02+.26*u,.85+.25*u]

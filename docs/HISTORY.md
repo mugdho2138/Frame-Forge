@@ -3,6 +3,10 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.19.1 · Matches
+
+A film can change its place while a person stays in the same spot and size of the picture: `LEGS` with `"match"` and `camera.twin`. `check` looks whether the two pictures really match. The film of the six thousand trees is in its final version, with flights and matches in place of fades, and DIRECTING.md has what was learned from it.
+
 ## v0.19 · One camera, and films that check themselves
 
 `stickman/camera.py` has moves that never cut: `Orbit` circles a subject at an even speed, `Take` joins moves, and `LEGS` changes the place of a film behind something that passes the camera, with one place in memory at a time. `python -m stickman check` measures the camera at every frame, looks at small pictures, names each fault with its second and repair, and rates the film; `film` refuses what is below 9. [DIRECTING.md](../stickman/DIRECTING.md) holds the order of work and everything learned from two published films. Trees, flowers and lines of light can grow during a film, leaves take the colour of the season, and grass, rock and foliage have finer surfaces. The two films are in `films/`.

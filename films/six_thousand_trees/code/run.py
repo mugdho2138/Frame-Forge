@@ -4,9 +4,8 @@ import numpy as np,cv2
 import film as M
 W,H=map(int,sys.argv[1].split("x")); fps=int(sys.argv[2]); D=Path(sys.argv[3]); D.mkdir(exist_ok=True); N=round(M.SECONDS*fps); size=max(60,int(13*fps)) 
 jobs=[]; span={}
-for p in "gkxyjedfabc":
+for p in M.ORDER:
     a,b,_=M.PARTS[p]; i0,i1=math.ceil(a*fps),min(N,math.floor(b*fps)+1); k=max(1,round((i1-i0)/size)); c=[i0+(i1-i0)*j//k for j in range(k+1)]; span[p]=[(x,y) for x,y in zip(c,c[1:])]; jobs+=[(p,x,y) for x,y in span[p]]
-span["a"]=[(0,327),(327,478),(478,566),(566,655)]; jobs=[j for j in jobs if j[0]!="a"]+[("a",x,y) for x,y in span["a"]]
 name=lambda p,x,y:D/f"{p}{x:05d}-{y:05d}.mkv"
 jobs=[j for j in jobs if not name(*j).exists()]; q=[]; env=dict(os.environ,LP_NUM_THREADS="1",OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1"); t0=time.time()
 while jobs or q:
