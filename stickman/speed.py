@@ -1,5 +1,5 @@
 """Find the fastest settings for this computer and keep them. Nothing is guessed: each choice is timed on real frames."""
-import argparse, json, os, platform, time
+import argparse, json, os, platform, time, traceback
 from pathlib import Path
 import numpy as np
 from stickman import film
@@ -7,9 +7,20 @@ from stickman.render import ClipRenderer
 
 
 def test(report=None):
-    from stickman.films import dhaka_lane as mod
-
+    """The timing. A report file is written even if something fails, with the reason in it."""
     lines = []
+    try:
+        measure(lines)
+    except BaseException:
+        lines.append(traceback.format_exc())
+        raise
+    finally:
+        if report:
+            Path(report).write_text("\n".join(lines) + "\n", "utf-8")
+
+
+def measure(lines):
+    from stickman.films import dhaka_lane as mod
 
     def say(*x, **kw):
         print(*x, flush=True)
@@ -58,5 +69,3 @@ def test(report=None):
     if best:
         (film.CACHE / "stickman-speed.json").write_text(json.dumps(dict(workers=best[1], samples=samples, renderer=name, seconds=round(best[0], 4))))
         say(f"kept: {best[1]} at a time, {'hardware smoothing' if samples else 'edge filter'}")
-    if report:
-        Path(report).write_text("\n".join(lines) + "\n", "utf-8")

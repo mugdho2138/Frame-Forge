@@ -17,6 +17,14 @@ Render.cmd hello C:\path\to\voice.mp3
 
 The film appears in `stickman\out`.
 
+The whole repository is large. This fetches only what these films need:
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/mugdho2138/Frame-Forge
+cd Frame-Forge
+git sparse-checkout set stickman frameforge fonts
+```
+
 **Any system**, from the repository folder, with Python 3.12 and FFmpeg:
 
 ```sh
