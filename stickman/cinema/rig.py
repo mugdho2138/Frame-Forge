@@ -66,6 +66,7 @@ def hull(k,a,b,ra,rb,cap=True):
     k.arc(*a,ra,0,2*pi); k.fill()
     if cap: k.arc(*b,rb,0,2*pi); k.fill()
 
+CREASE=[True]
 def bones(p,a,j,e,w0,w1,c,o=O,open_=False,flat=False,calf=0.0):
     """Two bones with a joint. open_ leaves out the outline at the top, so that the limb grows out of the body."""
     k=p.k; a,j,e=(np.array(q,float) for q in(a,j,e)); u=(j-a)/max(hypot(*(j-a)),1e-6); v=(e-j)/max(hypot(*(e-j)),1e-6)
@@ -75,7 +76,7 @@ def bones(p,a,j,e,w0,w1,c,o=O,open_=False,flat=False,calf=0.0):
         if calf: hull(k,j,m,r1+g,r1+calf+g); hull(k,m,e,r1+calf+g,r2+g,not flat)
         else: hull(k,j,e,r1+g,r2+g,not flat)
     t=u[0]*v[1]-u[1]*v[0]
-    if abs(t)>.35:  # the crease on the inside of a bent joint
+    if abs(t)>.35 and CREASE[0]:  # the crease on the inside of a bent joint
         n=(v-u); n=n/max(hypot(*n),1e-6); k.move_to(*(j+n*r1*1.02)); k.line_to(*(j+n*r1*.12)); p.ink(.011,INK,.75)
 
 def arm(R,h,bend,s,prop="",r=.055,at=None):
@@ -440,8 +441,8 @@ def head(R):
         for i in range(2 if g<.9 else 3): y=fy+.158+.026*i+.02*P.lift; k.move_to(fx-.080+.012*i,y); k.curve_to(fx-.03,y+.010,fx+.03,y+.010,fx+.080-.012*i,y); p.ink(.0080,soft,.55*g)
     if W.cold:  # a red nose and breath-cold ears
         g=cr.RadialGradient(fx+T*.04,fy-.05,0,fx+T*.04,fy-.05,.055); g.add_color_stop_rgba(0,.90,.25,.20,.50*W.cold); g.add_color_stop_rgba(1,.90,.25,.20,0); k.set_source(g); p.oval(fx+T*.04,fy-.05,.055,.055); k.fill()
-    if L.beard=="stubble2":
-        pass
+    if L.beard=="thin":   # the first moustache of a young man
+        for q in(-1,1): x=fx+T*.02; k.move_to(x+q*.006,fy-.098); k.curve_to(x+q*.028,fy-.092,x+q*.046,fy-.098,x+q*.060,fy-.110); p.ink(.0125,L.beard_color,.85)
     if W.blind is not None: gamcha(p,W,P,fx,ey)
     if W.hair: hair(p,W,P,False)
 
@@ -562,7 +563,7 @@ def huddle(who,face=Pose(),px=1500,light=STUDIO,hands=1.0,cloth="5b3a2a",hem="b0
     p=R.layer(.10); k=p.k
     def bk(): p.curve([(-.12,.70),(-.27,.62),(-.33,.40),(-.37,.16),(-.40,.015),(-.20,-.004),(.05,.0),(.26,.0),(.335,.02),(.31,.20),(.285,.42),(.22,.62),(.08,.70)],True)
     bk(); p.soft(cloth,-.3,0,.25,.7,.50,.80); k.fill(); clipd(p,bk,lambda:weave(k,p)); bk(); p.ink(O)
-    torso(R)
+    torso(R); CREASE[0]=False
     E=((-1,(-.165,.575),(-.375,.490),(hx-.284,hy-.080)),(1,(.115,.575),(.345,.500),(hx+.284,hy-.080))); H=[]
     for q,a,e,w in E:
         a,e,w=(np.array(z,float) for z in(a,e,w))
@@ -581,6 +582,7 @@ def huddle(who,face=Pose(),px=1500,light=STUDIO,hands=1.0,cloth="5b3a2a",hem="b0
         for i in range(8): x=.195+i*.022; k.move_to(X(x),.004); k.line_to(X(x+.003),-.020); p.ink(.009); k.move_to(X(x),.004); k.line_to(X(x+.003),-.018); p.ink(.004,hem)
     for a_,j,e,dx in(((-.062,.150),(-.080,.425),(-.055,.052),-1),((.128,.150),(.110,.440),(.142,.052),1)): _leg(R,a_,j,e,1,.72,0,dx)   # knees up, feet on the ground
     q_=[(-.160,.680),(-.105,.628),(-.02,.606),(.060,.628),(.115,.680)]; p=R.layer(.05); tube(p,q_,.060,cloth,.016,1.10); p.curve([(x,y+.010) for x,y in q_]); p.ink(.007,INK,.35)
+    CREASE[0]=True
     head(R)
     if hands>0:
         for q,w,d,g in H: p=R.layer(.045); hand(R,p,w+d*.012+g*.022,g,False,q)

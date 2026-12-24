@@ -24,8 +24,10 @@ _s=CAST["sajib_home"]; _S=replace(_s,top="6f8f5a",bag=False,feet="bare")
 CAST.update(
  sajib_play=_S, sajib_blind=replace(_S,blind=0.0), sajib_tie=replace(_S,blind=.135,held=True), sajib_untie=replace(_S,blind=.120),
  baba_blue=replace(CAST["baba"],top="2f66ad",neck="shirt",sleeve="half"),
- rafiq=Who(LK(name="rafiq",skin="b57b50",hair="1d1716",belly=.96,size=1.02,low_color="6b2f3a",low_line="e3c79a"),top="efe9da",low="lungi",hair="baba",neck="genji",sleeve="none"),
- milon=Who(LK(name="milon",skin="c68a5c",hair="2a1c18",belly=1.02,size=.97,style="curly"),top="d99a34",legs="s3f4c62",neck="",sleeve="half"),
- tota=Who(LK(name="tota",skin="a86f47",hair="191413",belly=.88,size=1.0,style="spiky"),top="b0503c",legs="55606a",neck="shirt",sleeve="half"),
+ # his friends are nineteen as well: his height, long lungi or trousers, the first moustache and stubble
+ rafiq=Who(LK(name="rafiq",skin="b57b50",hair="1d1716",belly=.96,size=1.02,beard="thin",beard_color="2a1c18",low_color="6b2f3a",low_line="e3c79a"),top="efe9da",low="lungi",hair="baba",neck="genji",sleeve="none"),
+ milon=Who(LK(name="milon",skin="c68a5c",hair="2a1c18",belly=.96,size=1.01,style="curly",beard="stubble",beard_color="4a3026"),top="c98f35",low="lungi",neck="shirt",sleeve="half"),
+ tota=Who(LK(name="tota",skin="a86f47",hair="191413",belly=.92,size=1.0,style="short",beard="stubble",beard_color="3a2620"),top="a8503f",legs="55606a",neck="shirt",sleeve="half"),
 )
+CAST["milon"]=replace(CAST["milon"],look=replace(CAST["milon"].look,low_color="31506b",low_line="d8dfe4"))
 rig.PEOPLE.update(CAST)

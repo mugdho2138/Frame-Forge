@@ -5,12 +5,14 @@ import sys, time, cast; from cast import _P; from places import *
 from shots import puff, KEEP, place, y_, GY
 from stickman.cinema import body as B; from stickman.cinema.plates import noise
 OP=_P(__file__).resolve().parents[1]/"images"/"opening"; OP.mkdir(parents=True,exist_ok=True); P_=lambda **k:Pose(**k); Q=1.0
-def stand(name,at,eye,face,look,light,hands=(None,None),head=0,px=2000,glow=1.0,t=.3,**k):
-    """Upright on one spot. face: degrees from the picture's right, 90 is towards the camera."""
+SEEN=[]   # everybody in the picture, for opening_check.py
+def person(name,S,look,at,px,light,glow=1.0): SEEN.append((name,S,at)); return Sheet(draw_skel(name,S,look,px,light),at,TALL,FOOT,glow)
+def stand(name,at,eye,face,look,light,hands=(None,None),head=0,px=2000,glow=1.0,t=.3,near=None,far=None,**k):
+    """Upright on one spot. face: degrees from the picture's right, 90 is towards the camera. near, far: a hand at a place on the picture."""
     d=np.array([eye[0]-at[0],0,eye[2]-at[2]]); d/=np.linalg.norm(d); r=np.array([d[2],0,-d[0]]); w=np.degrees(np.arctan2(d[2],d[0]))-90
-    S,_,_=B.body(t,r,d,face=face+w,head=head,hands=hands,life=.4,**k); return Sheet(draw_skel(name,S,look,px,light),at,TALL,FOOT,glow),S
+    S,_,_=B.body(t,r,d,face=face+w,head=head,hands=hands,life=.4,**k); return person(name,M.reach(S,near,far),look,at,px,light,glow)
 def go(name,clip,i,at,look,light,px=2000,glow=1.0,near=None,far=None,up=.6,lift=0,**k):
-    S,_=M.play(clip,upright=up,**k); s=M.reach(B.plumb(S,.6)[i],near,far); return Sheet(draw_skel(name,s,look,px,light),(at[0],at[1]+lift,at[2]),TALL,FOOT,glow),s
+    S,_=M.play(clip,upright=up,**k); return person(name,M.reach(B.plumb(S,.6)[i],near,far),look,(at[0],at[1]+lift,at[2]),px,light,glow)
 # ---- the night at the boat ------------------------------------------------------------------------------------------
 AT=(.62,1.42); BOAT=(.35,-.06,.42,.10)
 def nightbeel():
@@ -24,7 +26,7 @@ LOW=Light(key=(.75,-.42,.55),key_c=(1.12,.86,.54),amb=(.17,.215,.32),rim=(-.85,.
 def huddled(p,look,px,glow=.92,hands=1.0): return Sheet(huddle("sajib",look,px,LOW,hands),(AT[0],nightbeel.y-.012,AT[1]),TALL,FOOT,glow)
 def o1():
     p=NB(); h=huddled(p,P_(turn=.12,eyes="wide",brow=.95,lift=.4,mouth="flat",gaze=(.0,.0)),2600); y=nightbeel.y
-    return replace(p,sheets=[h,puff((AT[0]+.10,y+.78,AT[1]+.12),.26,.30)],eye=(AT[0]+.62,y+.92,AT[1]+2.75),at=(AT[0]+.10,y+.66,AT[1]-.2),fov=36,focus=2.7)
+    return replace(p,sheets=[h,puff((AT[0]+.30,y+.70,AT[1]+.10),.24,.24)],eye=(AT[0]+.62,y+.92,AT[1]+2.75),at=(AT[0]+.10,y+.66,AT[1]-.2),fov=36,focus=2.7)
 def o2():
     p=NB(); y=nightbeel.y; h=huddled(p,P_(turn=-.10,eyes="wide",brow=.95,lift=.4,mouth="flat",gaze=(-.5,.2)),1500)
     return replace(p,sheets=[h],eye=(AT[0]-2.0,y+1.75,AT[1]+5.0),at=(AT[0]-.55,y+.95,AT[1]-1.6),fov=43,focus=5.6,fog=.075)
@@ -77,50 +79,47 @@ def gold_sky(sun=(-.62,.30,.40)):
 DAY=dict(shadow=(.002,.002,.010),light=(.016,.006,-.014),sat=1.10,contrast=1.10,bloom=.34,edge=.22,grain=.003)
 SUN=Light(key=(-.62,.52,.58),key_c=(1.06,.86,.60),amb=(.50,.50,.52),rim=(-.75,.55),rim_c=(1.0,.80,.48),rim_k=.80)
 def golden(p,sun=(-.62,.36,.52),k=3.1,**kw): return replace(p,**{**dict(lamps=[Lamp("sun",sun,(0,0,0),(k,k*.72,k*.42),size=19,haze=.10,blur=1.5)],sheets=[],sky=gold_sky(),sky_gain=.92,sky_turn=0,ambient=.62,fog=.010,fog_top=4.5,fog_color=(.95,.78,.55),fog_sky=.55,wet=.12,exposure=.86,grade=dict(DAY)),**kw})
-GF=lambda:place("gfield",lambda:golden(field(Q)))
+GF=lambda:place("gfield",lambda:golden(field(Q,False)))
 def f_(x,z): return (x,y_(field.ground,x,z),z)
+L0=dict(px=2600)
 def o8():
-    """One friend stands behind and ties the knot, as it is really done; the cloth comes down over the laughing eyes."""
-    p=GF(); a=(-.38,GY,-1.0); e=(-.10,GY+1.50,1.35); s,_=stand("sajib_untie",a,e,112,P_(lids=.05,mouth="grin",brow=.35,lift=.35,gaze=(-.1,0)),SUN,px=3400); L_=P_(mouth="grin",brow=.2,gaze=(-.6,.1)); x=a[0]+.70; g=f_(x,-1.16)[1]
-    b,S=stand("milon",(x,g,-1.16),e,150,L_,SUN,px=3200); S=M.reach(S,near=(-.415,1.40+GY-g,120),far=(-.40,1.50+GY-g,140)); m=Sheet(draw_skel("milon",S,L_,3200,SUN),(x,g,-1.16),TALL,FOOT); q=f_(-1.42,-1.75); r,_=stand("rafiq",q,e,48,P_(mouth="grin",eyes="happy"),SUN,hands=((.30,1.05,.05),(.30,1.05,.05)),px=2300)
-    return replace(p,sheets=[r,s,m],eye=e,at=(-.20,GY+1.30,-1.0),fov=43,focus=2.35)
-def wave(name,at,eye,face,look,px,near=None,far=None):
-    """A raised arm goes out beside the head, never across the face."""
-    b,S=stand(name,at,eye,face,look,SUN,px=px); return replace(b,pic=draw_skel(name,M.reach(S,near=near,far=far),look,px,SUN))
-def crowd(p,e,look=("grin","shout","grin"),pts=None):
-    a,b,c=pts or (f_(-1.55,-1.9),f_(1.30,-2.3),f_(2.10,-1.4)); return [wave("rafiq",a,e,42,P_(mouth=look[0],brow=.2),1700,far=(.46,1.22,50)),wave("tota",b,e,140,P_(mouth=look[1],eyes="happy"),1700,far=(-.46,1.50,115)),wave("milon",c,e,146,P_(mouth=look[2],brow=.3),1700,near=(-.40,1.06,140))]
+    """One friend stands behind and ties the knot, as it is really done. All on the same flat ground, all of one height."""
+    p=GF(); a=f_(1.15,-1.0); e=(1.42,a[1]+1.46,1.62); s=stand("sajib_untie",a,e,112,P_(lids=.05,mouth="grin",brow=.35,lift=.35,gaze=(-.1,0)),SUN,px=3200); q=f_(2.03,-1.14); r=f_(.36,-1.20)
+    m=stand("milon",q,e,150,P_(mouth="grin",brow=.2,gaze=(-.6,.05)),SUN,px=3100,near=(-.555,1.33,125),far=(-.54,1.45,140)); k=stand("rafiq",r,e,46,P_(mouth="grin",eyes="happy"),SUN,px=3100,near=(.25,1.00,40),far=(.30,.98,60))
+    return replace(p,sheets=[k,s,m],eye=e,at=(1.22,a[1]+1.20,-1.0),fov=44,focus=2.65)
 def o9():
-    p=GF(); e=(.30,1.42,2.75); a=(-.30,GY,-1.35); s,_=stand("sajib_blind",a,e,64,P_(mouth="grin"),SUN,hands=((.13,1.00,.03),None),px=2200)
-    return replace(p,sheets=crowd(p,e,pts=(f_(-1.35,-1.9),f_(.82,-2.2),f_(1.62,-1.35)))+[s],eye=e,at=(.16,1.06,-1.5),fov=42,focus=4.2)
-def o10(i=20):
-    p=GF(); e=(.10,.80,2.7); s,_=go("sajib_blind","run_fast",i,(-.10,.10,-1.3),P_(mouth="grin"),SUN,view=18,px=2300,lift=.22,near=(.46,1.16,10),far=(-.42,1.10,170)); c=[wave("rafiq",f_(-2.55,-3.2),e,28,P_(mouth="shout",brow=.3),1200,far=(.46,1.48,65)),wave("tota",f_(-1.75,-4.2),e,24,P_(mouth="grin",eyes="happy"),1200,far=(.45,1.45,65))]
-    return replace(p,sheets=c+[s],eye=e,at=(-.12,1.12,-1.6),fov=45,focus=4.0)
+    """Four young men of one age in a half circle; heads on one line."""
+    p=GF(); e=(1.62,1.44,3.05); s=stand("sajib_blind",f_(1.30,-1.32),e,64,P_(mouth="grin"),SUN,hands=((.13,1.00,.03),None),**L0)
+    return replace(p,sheets=[stand("rafiq",f_(.42,-1.50),e,40,P_(mouth="grin",brow=.2),SUN,far=(.45,1.12,40),**L0),stand("tota",f_(2.24,-1.52),e,142,P_(mouth="shout",eyes="happy"),SUN,far=(-.46,1.46,115),**L0),stand("milon",f_(3.05,-1.36),e,146,P_(mouth="grin",brow=.3),SUN,near=(-.40,1.02,150),**L0),s],eye=e,at=(1.66,1.05,-1.4),fov=42,focus=4.4)
+def o10():
+    """He clears the ail without seeing it; the others run after him."""
+    p=GF(); e=(-.95,.86,3.0); s=go("sajib_blind","run_fast",20,(-.22,GY-.02,-1.3),P_(mouth="grin"),SUN,view=18,px=2600,lift=.07,near=(.46,1.14,10),far=(-.42,1.06,175)); r=go("rafiq","run_fast",8,f_(-1.42,-1.62),P_(mouth="shout",brow=.3),SUN,view=22,px=2400,far=(.45,1.30,60)); t=go("tota","run_fast",20,f_(-2.36,-1.78),P_(mouth="grin",eyes="happy"),SUN,view=22,px=2400)
+    return replace(p,sheets=[t,r,s],eye=e,at=(-1.02,1.10,-1.5),fov=45,focus=4.35)
 def o11():
-    p=GF(); a=f_(-1.05,-2.2); e=(-1.15,a[1]+1.42,-.10); r,S=stand("rafiq",a,e,52,P_(),SUN); L_=P_(mouth="shout",brow=-.25,lids=.22,lift=.1); S=M.reach(S,near=(.36,1.13,68),far=(-.10,.70,-80)); r=Sheet(draw_skel("rafiq",S,L_,3200,SUN),a,TALL,FOOT); t,_=stand("tota",f_(-1.98,-2.75),e,40,P_(mouth="grin",eyes="happy"),SUN,hands=((.12,.98,.0),(.12,.98,.0)),px=2500,glow=.95)
-    return replace(p,sheets=[t,r],eye=e,at=(-1.34,a[1]+1.20,-2.3),fov=44,focus=2.1)
+    p=GF(); e=(1.62,1.46,.55); r=stand("rafiq",f_(1.92,-1.75),e,52,P_(mouth="shout",brow=-.12,lids=.24,lift=.15),SUN,px=3200,near=(.40,1.06,55),far=(-.12,.70,-80)); t=stand("tota",f_(1.02,-1.95),e,40,P_(mouth="grin",eyes="happy"),SUN,px=3000,near=(.14,.86,20))
+    return replace(p,sheets=[t,r],eye=e,at=(1.56,1.18,-1.8),fov=44,focus=2.35)
 def o12():
-    p=GF(); e=(.60,1.62,.62); s,_=go("sajib_blind","run_fast",8,(.05,GY,-1.3),P_(mouth="shout",nod=.25),SUN,view=38,px=3500,near=(.44,1.02,20))
-    return replace(p,sheets=[s],eye=e,at=(.24,1.48,-1.3),fov=42,focus=2.0)
+    p=GF(); e=(.95,1.52,1.30); a=f_(.95,-1.3); s=go("sajib_blind","run_fast",20,a,P_(mouth="grin",nod=.2),SUN,view=30,px=3300,near=(.46,1.02,15),far=(.40,.90,5))
+    return replace(p,sheets=[s],eye=e,at=(1.12,a[1]+1.16,-1.3),fov=43,focus=2.6)
 def goldbeel():
     p=beel(Q,(-3.4,-.20,-3.6,.42),(0,.02),()); return golden(p,(-.70,.30,.40),3.0,water=0.0,wet=.35,ambient=.60,fog=.009,exposure=.86)
 GB=lambda:place("gbeel",goldbeel)
 g2=lambda x,z:(x,float(beel.ground(np.array(x),np.array(z))),z)
 def o13():
-    p=GB(); a=g2(.60,1.20); e=(1.55,1.50,4.9); s,_=stand("sajib_blind",a,e,146,P_(mouth="flat"),SUN,hands=((.40,1.04,.10),(.42,.92,.10)),px=2000)
+    p=GB(); a=g2(.60,1.20); e=(1.55,1.50,4.9); s=stand("sajib_blind",a,e,146,P_(mouth="flat"),SUN,near=(-.52,1.00,172),far=(-.46,.80,180),px=2300)
     return replace(p,sheets=[s],eye=e,at=(-.10,.94,.0),fov=40,focus=3.9)
 def o14():
-    p=GB(); a=g2(.78,1.10); e=(1.20,1.62,3.15); s,_=stand("sajib_blind",a,e,40,P_(mouth="smile"),SUN,head=6,px=3200,nod=.12)
+    p=GB(); a=g2(.78,1.10); e=(1.20,1.62,3.15); s=stand("sajib_blind",a,e,40,P_(mouth="smile"),SUN,head=6,px=3200,nod=.12)
     return replace(p,sheets=[s],eye=e,at=(1.12,1.36,.6),fov=39,focus=2.1)
 def o15():
     def f(): p=yard(Q,True); return golden(p,(-.40,.42,.80),2.9,ambient=.70,fog=.012,wet=.1,exposure=.95)
-    p=place("gyard",f); e=(1.25,1.45,3.15); a=(.86,.0,.72); L_=P_(mouth="smile",brow=.35,lids=.05,gaze=(.5,0)); s,S=stand("sajib_untie",a,e,40,L_,SUN,px=2700); S=M.reach(S,near=(-.40,1.36,62)); s=Sheet(draw_skel("sajib_untie",S,L_,2700,SUN),a,TALL,FOOT)
-    K=P_(mouth="smile",brow=.3,lids=.16,gaze=(-.3,-.2)); q=(2.36,.34,-1.40); b,S=stand("baba_blue",q,e,122,K,SUN,px=2300); S=M.reach(S,near=(-.385,1.06,95)); b=Sheet(draw_skel("baba_blue",S,K,2300,SUN),q,TALL,FOOT,.96)
+    p=place("gyard",f); e=(1.25,1.45,3.15); s=stand("sajib_untie",(.86,.0,.72),e,40,P_(mouth="smile",brow=.35,lids=.05,gaze=(.5,0)),SUN,px=2700,near=(-.40,1.36,62)); b=stand("baba_blue",(2.36,.34,-1.40),e,122,P_(mouth="smile",brow=.15,lids=.20,gaze=(-.4,-.2)),SUN,px=2300,glow=.96,near=(-.385,1.06,95))
     return replace(p,sheets=[b,s],eye=e,at=(1.62,1.30,-.6),fov=44,focus=3.2)
 SHOTS=[o1,o2,o3,o4,o5,o6,o7,o8,o9,o10,o11,o12,o13,o14,o15]
 if __name__=="__main__":
     small="--small" in sys.argv; want=[int(a) for a in sys.argv[1:] if a.isdigit()] or range(1,16); f=Film(640,360,1.5) if small else Film(1920,1080,1.6); last=None; Q=.6 if small else 1.1
     for i in want:
-        t=time.time(); p=SHOTS[i-1](); k=next(iter(KEEP))
+        t=time.time(); SEEN.clear(); p=SHOTS[i-1](); k=next(iter(KEEP))
         if k!=last: f.kept.clear(); last=k
         im=f.shot(p)
         if i==7: im=title(im)

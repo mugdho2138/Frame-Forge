@@ -33,7 +33,7 @@ def far_trees(seed,n,ring,arc,scale=(.8,1.3),kinds=None,tone=1.0):
     r=np.random.default_rng(seed); K=kinds or [N.trunk_tree(3,8.5,17000,4.2,(.09,.17),stem=.20),N.trunk_tree(9,6.0,14000,3.8,(.09,.17),stem=.12),N.trunk_tree(14,3.6,9000,3.0,(.08,.15),stem=.05),N.bamboo(7,20,9.0),N.trunk_tree(21,10.5,17000,4.6,(.09,.17),stem=.26),N.date_palm(4,6.8,30,False,.6)]
     a=r.uniform(*arc,n); d=r.uniform(*ring,n); R=np.stack([d*np.sin(a),0*a-.1,-d*np.cos(a),r.uniform(0,6.3,n),r.uniform(*scale,n),tone+0*a,tone*.96+0*a,tone*1.04+0*a,0*a,0*a],1); return [k.done(R[i::len(K)]) for i,k in enumerate(K) if len(R[i::len(K)])]
 
-def field(q=1.0):
+def field(q=1.0,pot=True):
     """The road's end: harvested paddy at half past twelve, fog, one torch."""
     H=Hills(3); eye=np.array([-1.05,.72,3.5])
     bund=lambda x,z:x-(-.35+.22*np.sin(z*.35)-.02*z)                       # ail: the raised path he walks on
@@ -51,7 +51,7 @@ def field(q=1.0):
     x,z,ys,t,r=scatter(9000,17,(-2,1.4,-9,3.4),lambda x,z,r:(np.abs(bund(x,z))<.24)&(np.hypot(x-eye[0],z-eye[2])>.6),(.22,.55)); ms+=split(rows(x,height(x,z),z,ys,t,r.normal(0,.12,(len(x),2))),TF(green=("56612f","6f7840","858450","474f2a","9a8e58")),4,eye)
     x,z,ys,t,r=scatter(1500,8,(-12,12,-16,3),lambda x,z,r:(np.abs(bund(x,z))>.6)&(r.random(len(x))<.8),(.35,.8)); ms+=split(rows(x,height(x,z),z,ys,t),TF(),5,eye)
     x,z,ys,t,r=scatter(900,9,(-9,9,-12,3),lambda x,z,r:np.abs(bund(x,z))>.35,(.7,1.2)); L=[N.litter(i) for i in range(4)]; R=rows(x,height(x,z)+.004,z,ys,t); ms+=[l.done(R[i::4]) for i,l in enumerate(L)]
-    P=[N.date_palm(1,5.6,54,True,.45),N.date_palm(2,4.6,46,False,-.5)]
+    P=[N.date_palm(1,5.6,54,pot,.45),N.date_palm(2,4.6,46,False,-.5)]
     put=lambda x,z,a,s=1.0:[x,height(np.array(x),np.array(z))-.05,z,a,s,1,1,1,0,0]
     ms+=[P[0].done([put(3.3,-6.2,2.4)]),P[1].done([put(-4.9,-11.5,.6,1.1),put(6.8,-15,1.9,1.05)]),N.straw_stack(1).done([put(-3.9,-6.6,.4,.95)])]
     ms+=far_trees(4,64,(32,52),(-1.0,1.0),tone=.55)

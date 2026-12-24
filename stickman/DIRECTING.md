@@ -87,6 +87,8 @@ The owner's rule: **before a frame is shown, ask how this looks in reality, and 
 - **Light:** each light has a source that could be there: sun, torch, lantern, fire. Light and shadow agree with it.
 - **Size and distance:** people, doors, boats and trees have true sizes; far things are smaller and paler.
 - **Season and place:** crops, water, mud, clothes and sky fit the month and the hour, and stay the same through one scene.
+- **Age and height:** people of one age stand on level ground at one distance, heads on one line. A friend who is lower or farther away looks like a child. Clothes and first beard show the age.
+- **Measure it:** run the film's check (`films/kanabhula/code/opening_check.py`) before a sheet: heights, ground, faces covered by arms, cloth or other people. Then look at every picture in full size, not only at the sheet.
 - **At first glance:** look at the small picture for one second. If any shape cannot be named at once, draw it again.
 
 ## The world
