@@ -165,7 +165,10 @@ def matched(mod, kits, legs):
                 out[c.name] = np.array((p[0] / h, p[1] / h, s * 2))
         return out
     for (_, old, *_), (at, new, kind, _) in zip(legs, legs[1:]):
-        if kind == "match":
+        if kind != "match":
+            yield Fault(at, at, "a dark panel passes the camera to change the place, which the owner does not like",
+                        "Fly there with camera.Take, or match the same person in both pictures", 0.4)
+        else:
             a, b = spots(kits.at(at, old)[0], at), spots(kits.at(at, new)[0], at)
             if not any(np.abs(a[k] - b[k]).max() < 0.16 for k in a.keys() & b.keys()):
                 yield Fault(at, at, "one place fades into another and nothing in the two pictures matches, which people feel as a cut",

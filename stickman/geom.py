@@ -164,10 +164,13 @@ class Solid:
     def cells(self, size=5.0):
         """Rows of (kind, first triangle, count, low corner, high corner). Triangles are sorted so each cell is one run.
 
-        Kinds: 0 solid, 1 leaves, 2 lettering, 3 glass, 4 thin sheets seen from both sides, 5 solid and shiny.
+        Kinds: 0 solid, 1 leaves, 2 lettering, 3 glass, 4 thin sheets seen from both sides, 5 solid and shiny,
+        6 grass, 7 crowns, 8 cliffs, 9 one of those three when shiny.
         """
         k = self.v[self.f[:, 0], 12]
         kind = np.where(k == LAYER["leaf"], 1, np.where(k < -1.5, 3, np.where(k < 0, 2, np.where(k == LAYER["cloth"], 4, np.where(self.v[:, 13][self.f].max(1) > 0.02, 5, 0)))))
+        for m, y in ((15, 6), (16, 7), (17, 8)):  # each has a shader of its own, a processor would run them all
+            kind = np.where(np.abs(k - m) < 0.5, np.where(kind == 5, 9, np.where(kind == 0, y, kind)), kind)
         q = self.v[:, :3][self.f]
         c = q.mean(1)
         g = np.floor(c / (size, size, size)).astype(int) if self.r > size * 2 else np.zeros((len(c), 3), int)

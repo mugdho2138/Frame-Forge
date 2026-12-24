@@ -104,6 +104,29 @@ class Speed(unittest.TestCase):
             q = m.v[m.f[a:a + n]][:, :, :3]
             self.assertTrue((q >= lo - 1e-4).all() and (q <= hi + 1e-4).all())
 
+    def test_large_sets_draw_the_same_picture(self):
+        """Leaving out what stands behind something must not change the picture, and must leave something out."""
+        from stickman import visible
+
+        s = Shape()
+        s.quad((-40, 0, 6), (80, 0, 0), (0, 0, -80), "8a8580", "grass", step=2)
+        s.box((0, 1.5, 0), (8, 3, 0.4), "2f9f95", "plaster", step=0.7)
+        for i in range(60):
+            s.box((-30 + i % 12 * 5, 1, -10 - i // 12 * 8), (1.5, 2, 1.5), "c4823f", "foliage", step=0.5)
+        world = Set(s.done(), radius=50)
+        cam = (V(0, 1.4, 7), V(0, 1, 0), 45)
+        out, tris = [], []
+        for least in (10 ** 9, 100):
+            with patch.object(visible, "LARGE", least):
+                r = ClipRenderer(180, 320, bake_rays=16)
+                r.frame(Frame(cam), world)
+                n, runs = [0], r.runs
+                r.runs = lambda g, rows, key: (n.__setitem__(0, n[0] + int(g["count"][rows].sum())), runs(g, rows, key))[1]
+                out.append(np.frombuffer(r.frame(Frame(cam), world), "u1").astype(int))
+                tris.append(n[0])
+        self.assertLess((np.abs(out[0] - out[1]) > 3).mean(), 0.002)
+        self.assertTrue(0 < tris[1] < len(world.solid.f) * 0.6, tris)
+
 
 class Picture(unittest.TestCase):
     @classmethod
@@ -229,6 +252,25 @@ class OneCamera(unittest.TestCase):
         v = ((1, 2, 5), (0.4, 1.2, 0), 45)
         w = camera.twin(v, (0, 0, 0), (30, 1, -8), 130)
         self.assertAlmostEqual(share(v, (0, 1, 0), 1.7)[0], share(w, (30, 2, -8), 1.7)[0], 6)
+
+    def test_only_what_changed_has_a_new_fingerprint(self):
+        from stickman.film import Print, scene, share
+
+        kit = two_places.load("day")
+        name = lambda t: Print().of([scene(two_places, kit, t)], [two_places.world(kit, t)])
+        a, b = name(1.4), name(3.0)
+        self.assertEqual(a, name(1.4))
+        with patch.object(two_places, "WORDS", [(0.4, "ALL DAY"), (1.2, "HE STOOD"), (2.2, "FOR HER.")]):
+            self.assertNotEqual(a, name(1.4))
+            self.assertEqual(b, name(3.0))
+        self.assertIsNone(Print().of([object()], []))
+        self.assertEqual(share(10, 60, 24), [[10, 24], [24, 48], [48, 60]])
+
+    def test_dark_panels_are_reported(self):
+        class Kit:
+            def at(self, *_):
+                return None, False
+        self.assertEqual(len(list(check.matched(two_places, Kit(), [(0.0, "a", "match", 1), (2.0, "b", "wall", 1)]))), 1)
 
     def test_pieces_end_where_the_place_changes(self):
         from stickman.film import legs

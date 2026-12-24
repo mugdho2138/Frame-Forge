@@ -15,6 +15,30 @@ A 30-second Short takes about 4 minutes on that machine. More cores shorten it, 
 
 Built-in Intel or AMD graphics are used automatically when their driver is installed. That and separate graphics cards have not been measured with this engine yet; the speed test tells you what yours does.
 
+### Version 0.20, heavy shots
+
+Six hard frames of the second film (a valley with a wood, flowers and mountains, up to 8 million triangles in view), one core:
+
+| | Seconds a frame |
+| --- | --- |
+| 0.19 | 1.39 |
+| 0.20 | 1.22 to 1.32 |
+
+A profile shows that about three quarters of what is left is plain drawing of pixels. A processor cannot do that much faster. What can:
+
+## A graphics card
+
+Any engine that renders a film in minutes does it on a graphics card. This one uses a card by itself as soon as its driver is there.
+
+- **Your own computer.** Most Intel and AMD processors have graphics built in. Run `Setup.cmd`, or `python -m stickman speed`, and read the line `drawn by`.
+- **A free one.** [`notebooks/Stickman_GPU.ipynb`](../notebooks/Stickman_GPU.ipynb) runs in Google Colab and on Kaggle.
+
+Neither has been timed with this engine yet. The speed test prints the real number for yours.
+
+## After a change
+
+Run the same command for the whole film again. Finished pieces are kept in `~/.cache/frameforge/pieces` (4 GB at most), and each piece whose pictures are unchanged is taken from there. Measured on the 4-second test: 52 s the first time, 9 s with nothing changed, 14 s with one caption changed.
+
 ## Faster still
 
 | Choice | Effect |
@@ -22,7 +46,7 @@ Built-in Intel or AMD graphics are used automatically when their driver is insta
 | Install the newest Intel, AMD or NVIDIA driver | Lets the graphics part draw instead of the processor. Check the line `drawn by` in the speed test. |
 | `--fps 24` | A fifth fewer frames than 30, with the look of cinema |
 | `test` and `strip` before `film` | Find mistakes in seconds, render the full film once |
-| `--start 8 --end 12` | Only the part you changed |
+| `--start 8 --end 12` | Only this part |
 | Run the same command again after a stop | Finished pieces are kept, only the rest is rendered |
 | Close browsers and editors; plug in a laptop | Every core is free |
 
@@ -31,7 +55,8 @@ Built-in Intel or AMD graphics are used automatically when their driver is insta
 ## Why it is quick
 
 - Sky light, sun shadows and reflections of everything that stands still are worked out once and stored.
-- The street is cut into 5 m cells. Only cells in the picture are drawn, and closed walls never draw their backs.
+- The world is cut into 5 m cells. Only cells in the picture are drawn, and closed walls never draw their backs. In large sets a cell that stands behind something is left out too (`visible.py`).
+- Motion blur takes many samples only in the parts of the picture that move.
 - People are drawings that change twelve times a second and are remembered while they are held.
 - Shaders are built without the effects a surface or a frame does not use, because a processor runs both sides of every branch.
 - The film is cut into short pieces and each free worker takes the next one, so a heavy shot does not leave cores idle.

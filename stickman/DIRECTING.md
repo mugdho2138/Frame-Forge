@@ -48,7 +48,7 @@ A long turn needs time. Half a circle takes 5 seconds or more. If there is no ti
 
 1. **Fly there.** Both places are in the same world and lie on the way: `Take` joins the moves. From the hill to the house, down into the garden, to one flower. From the chair up into the air. Nothing is better than this.
 2. **Match.** The place or the year has to change: put the same person, or the same thing, in the same spot and the same size in both pictures, and let the world round him change in half a second. A hat becomes the same hat on an empty chair. A man in his yard becomes the same man in his field. `camera.twin` gives the second view, `LEGS` with `"match"` does the rest, and `check` looks whether the two really match.
-3. **Something passes close by** (`"trunk"`, `"wall"`). Only when neither of the others is possible, and only where such a thing belongs. The owner saw such dark panels in test pictures and did not like them.
+3. **Something passes close by** (`"trunk"`, `"wall"`). Only when neither of the others is possible, and only where such a thing belongs. The owner saw such dark panels in test pictures and did not like them, and `check` reports them.
 
 ```python
 LEGS = [(0.0, "yard"), (35.6, "field", "match")]          # second, name for load(name), how the place changes
@@ -107,11 +107,39 @@ Below 9, repair the lowest answer first and look again. Tell the owner your rati
 
 The second film shows what this is worth. With seven fades, one rushed turn and a last scene that stood still, the owner gave it 8 and `check` gave 6.9. After the fades became flights and matches, the turn went and the camera rose at the end, he called it perfect.
 
-## Time
+## Time and usage
 
+The first two films were rendered five and six times and used about a tenth of a week of the owner's assistant plan each. Aim for half of that. Render time itself uses no tokens. Long conversations, pictures, repeated renders and waiting do, because the whole conversation is read again at every step.
+
+**What was repaired after a render, and where it has to be caught now**
+
+| The owner said | Catch it in |
+| --- | --- |
+| "There is a cut", a fade, a sky or cloud between scenes, a dark panel | `check` |
+| Too much or too little camera movement | `check`, then `test` |
+| "Why don't you show the man of the balloon?" | Shot plan and `SHOW` |
+| Nobody in the opening, a scene that is too long | Shot plan and `check` |
+| The heart was not upright or not whole, legs were bent | One still of that moment |
+| A tree jumped when the place changed | One still from each side of the change |
+
+**A budget for one film**
+
+| | At most |
+| --- | --- |
+| Conversations | One new one for each film. Begin with the script, not with the old film |
+| Files to read first | This file and one bundled film |
+| Script and shot plan | Two rounds, in text. Rate the plan and repair it before any code |
+| Pictures looked at | One sheet at the start and six single stills later |
+| `check` | As often as needed: read its text, open its sheet once |
+| `test` | One |
+| Full render | One, and one more after the owner's notes. His notes are collected and repaired together |
+
+- Give long commands enough time and wait for them once. Do not ask again and again whether a render has finished.
+- Print little: the last lines of a render, not all of them.
+- Do only what was asked. No sheets he did not ask for, no second look at what he has approved.
 - Rendering takes minutes, a check takes seconds. Never render the full film to find out whether something works.
+- **Always give the film command for the whole film again after a change.** Pieces of 0.8 seconds whose pictures are the same as in the last render are taken from there, so one changed scene costs only that scene. Changing the time of the voice or the renderer changes everything.
 - Two workers for two processor cores. Nothing else heavy beside a render: it runs out of memory.
 - From the air, use light far copies of trees and flowers. A full wood of near trees triples the time of a frame.
 - One place in memory at a time: that is what `LEGS` does.
-- When the owner names a fault, repair that, look at a few single pictures yourself, and render. Do not send him sheets he did not ask for.
-- After a change, render only that part (`--start`, `--end`) or run the same command again. Finished pieces are kept.
+- For a film of several minutes use a graphics card, see [SPEED.md](SPEED.md). Write and check it in chapters of about a minute.
