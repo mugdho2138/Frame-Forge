@@ -52,6 +52,7 @@ def measure(lines):
     best = None
     tmp = film.CACHE / "speed-test.mp4"
     film.CACHE.mkdir(parents=True, exist_ok=True)
+    os.environ["FRAMEFORGE_FRESH"] = "1"
     for k in dict.fromkeys(x for x in tries if x <= max(cores, 2)):
         a = argparse.Namespace(module=mod.__name__, start=2.0, end=2.0 + max(48, 16 * k) / 30, fps=30, size=(1080, 1920), scale=None, samples=samples, workers=k, output=str(tmp), audio=None, test=False, language=None)
         a.end = min(a.end, mod.SECONDS)

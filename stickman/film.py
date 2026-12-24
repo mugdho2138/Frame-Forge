@@ -203,6 +203,8 @@ def worker(a):
             marks.forget(); R.taken = None
         shots = [scene(mod, here, t) for t in when]
         name = marks.of(shots, [mod.world(here, t) for t in when[1:]], looks, a.size, a.fps, a.scale, a.samples, a.test)
+        if os.environ.get("FRAMEFORGE_FRESH"):  # the speed test times real work
+            name = None
         old = store / f"{name}.mp4"
         if name and old.exists():
             shutil.copyfile(old, part); os.replace(part, done); os.utime(old)
@@ -317,10 +319,10 @@ def render(a, say=print):
     for i in mixed:
         k = f"((N+1)/{cut[i][1] - cut[i][0] + 1})"
         mix = d / f"{i:04d}.mix.mp4"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(d / f"{i:04d}.mp4"), "-i", str(d / f"{i + 1:04d}.mp4"), "-filter_complex", f"blend=all_expr='A+(B-A)*{k}*{k}*(3-2*{k})'",
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", str(d / f"{i:04d}.mp4"), "-i", str(d / f"{i + 1:04d}.mp4"), "-filter_complex", f"blend=all_expr='A+(B-A)*{k}*{k}*(3-2*{k})'",
                         *COLOUR[2:], "-c:v", "libx264", "-preset", "superfast", "-crf", "17", "-pix_fmt", "yuv420p", "-bf", "0", str(mix)], check=True)
     (d / "all.txt").write_text("".join(f"file '{i:04d}{'.mix' * (i in mixed)}.mp4'\n" for i in range(m) if i - 1 not in mixed))
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(d / "all.txt")]
+    cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(d / "all.txt")]
     if a.audio:
         cmd += ["-ss", str(a.start), "-i", a.audio, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-af", f"apad,atrim=duration={n / a.fps}"]
     subprocess.run([*cmd, "-c:v", "copy", "-movflags", "+faststart", str(out)], check=True)

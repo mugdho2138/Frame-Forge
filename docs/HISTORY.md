@@ -3,6 +3,10 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.20.2 · Kaggle
+
+Tested on a Tesla T4: the GPU notebook finds the driver on Kaggle. The speed test no longer takes finished pieces for new work.
+
 ## v0.20.1 · Full quality again
 
 Version 0.20 saved time in the motion blur and drew triangles of two materials with a shader for one. Both left hard edges in blurred parts and where snow meets rock. Every pixel has the full blur again, and mixed triangles the full shader.

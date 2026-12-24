@@ -33,7 +33,14 @@ Any engine that renders a film in minutes does it on a graphics card. This one u
 - **Your own computer.** Most Intel and AMD processors have graphics built in. Run `Setup.cmd`, or `python -m stickman speed`, and read the line `drawn by`.
 - **A free one.** [`notebooks/Stickman_GPU.ipynb`](../notebooks/Stickman_GPU.ipynb) runs in Google Colab and on Kaggle.
 
-Neither has been timed with this engine yet. The speed test prints the real number for yours.
+Measured with the 7-second film `hello` at 1080 x 1920, everything included:
+
+| | Time |
+| --- | --- |
+| Kaggle, one Tesla T4, 4 processor threads | 35 s |
+| 2 processor threads, no card | 99 s |
+
+About 20 of the 35 seconds are the start: loading and lighting the street. The processor is now what holds the card back, and more than 2 to 4 workers do not help there. Heavy films and built-in graphics have not been timed yet.
 
 ## After a change
 
