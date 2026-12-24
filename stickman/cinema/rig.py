@@ -170,7 +170,25 @@ def lap(R):
         k.move_to(kx-s*.10,ky-.05); k.curve_to(kx-s*.05,ky-.10,kx,ky-.10,kx+s*.06,ky-.06); p.ink(.030,INK,.13)
     clipd(p,sh,deco); sh(); p.ink(O)
 
+def lap_lungi(R):
+    """A lungi on somebody who sits or kneels: over the thighs and round the knees; kneeling it reaches the ground."""
+    p=R.layer(.13); k=p.k; L,B,f,K=R.L,R.B,R.fat,R.sk; s=K["sit"]; kx,ky=max(K["kp"],key=lambda q:q[0]*s); hx,hy=B(0,.0); q0,q9=B(-s*f*.99,.19),B(s*f*.97,.18); kneels=ky<.2; ax=(max if s>0 else min)(K["ank"]); bx=(min if s>0 else max)(K["ank"])
+    def sh():
+        k.move_to(*q0)
+        if kneels: k.curve_to(q0[0]-s*.055,q0[1]-.10,bx-s*.055,.14,bx-s*.020,.075); k.curve_to(bx+s*.05,.028,kx-s*.16,.016,kx-s*.03,.018); k.curve_to(kx+s*.075,.020,kx+s*.095,.075,kx+s*.070,.135)
+        else: k.curve_to(q0[0]-s*.05,q0[1]-.10,hx-s*f*1.2,hy-.02,hx-s*f*1.0,hy-.085); k.curve_to(hx-s*f*.4,hy-.12,bx-s*.10,ky-.09,bx-s*.080,.165); k.curve_to(bx-s*.02,.140,ax+s*.03,.140,ax+s*.075,.165); k.curve_to(ax+s*.075,.25,kx+s*.085,ky-.10,kx+s*.092,ky-.01); k.curve_to(kx+s*.095,ky+.07,kx+s*.03,ky+.095,kx-s*.05,ky+.092)
+        k.curve_to((kx+q9[0])/2+s*.02,(ky+q9[1])/2+.055,q9[0]+s*.03,q9[1]-.05,*q9); k.close_path()
+    sh(); p.soft(L.low_color,min(hx,kx)-.1,.0,max(hx,kx)+.1,hy+.2,.84,1.08); k.fill()
+    def deco():
+        d=np.array([kx-hx,ky-hy]); d/=max(hypot(*d),1e-6); n=np.array([-d[1],d[0]]); o=np.array([hx,hy])
+        for u in(d,n):
+            v=np.array([-u[1],u[0]])
+            for i in range(-14,15): c=o+v*i*.040; j=i%4==0; k.move_to(*(c-u*.8)); k.curve_to(*(c-u*.2+v*.010),*(c+u*.2-v*.012),*(c+u*.8)); p.ink(.013 if j else .0055,L.low_line,.60 if j else .42)
+        for t,g in((.25,.02),(.55,-.02),(.80,.015)): a=np.array(q9)*(1-t)+np.array(q0)*t; k.move_to(a[0],a[1]-.02); k.curve_to(a[0]+s*.06,a[1]-.09+g,kx-s*.12,ky+.02-.06*t,kx-s*.02,ky-.02-.05*t); p.ink(.011,INK,.36)
+    clipd(p,sh,deco); sh(); p.ink(O)
+
 def skirt(R,kind):
+    if getattr(R,"sk",None) and R.sk.get("sit") and kind=="lungi": return lap_lungi(R)
     if getattr(R,"sk",None) and R.sk.get("sit") and kind=="saree": return lap(R)
     p=R.layer(.17); k=p.k; W,L,P,B,f=R.W,R.L,R.P,R.B,R.fat; col=L.low_color
     y0=.175 if kind=="lungi" else .085
@@ -405,7 +423,7 @@ def checks(p,sh,x0,x1,y0,y1,step=.030):
     clipd(p,sh,f)
 def gamcha(p,W,P,fx,ey):
     """The cloth across the eyes, tight round the skull."""
-    k=p.k; y=ey+.026+W.blind; h=.096 if W.blind<.05 else .062; b=-.018
+    k=p.k; y=ey+.026+W.blind; h=.096-.034*min(1.0,max(0.0,W.blind/.10)); b=-.018
     def sh():
         k.move_to(-.318,y+h*.62); k.curve_to(-.16,y+h+b,.16,y+h+b,.318,y+h*.62); k.line_to(.318,y-h*.72); k.curve_to(.16,y-h*1.15+b,-.16,y-h*1.15+b,-.318,y-h*.72); k.close_path()
     sh(); p.soft(GAMCHA,-.3,y-h,.3,y+h,.72,1.14); k.fill(); checks(p,sh,-.33,.33,y-.12,y+.11)
@@ -507,7 +525,7 @@ def walkstick(p,x,y,Q):
 PEOPLE={}  # name: Who; a film adds its own cast
 
 @lru_cache(32)
-def scarecrow(px=1000,light=STUDIO,tilt=-.10):
+def scarecrow(px=1000,light=STUDIO,tilt=-.10,shirt=""):
     """A broken scarecrow: bamboo cross, a chalk face on a cracked clay pot, a torn panjabi, straw."""
     Ls=[]; r=np.random.default_rng(8)
     def L(rad): p=Pen(px); p.k.rotate(tilt); Ls.append((p,rad,1)); return p
@@ -523,15 +541,25 @@ def scarecrow(px=1000,light=STUDIO,tilt=-.10):
         k.move_to(-.12,1.20); k.line_to(-.50,1.155); k.line_to(-.535,1.02); k.line_to(-.46,.985); k.line_to(-.43,1.01); k.line_to(-.385,.965); k.line_to(-.24,.985); k.curve_to(-.23,.80,-.25,.62,-.285,.45)
         for x,y in((-.23,.40),(-.21,.47),(-.15,.36),(-.10,.43),(-.04,.33),(.0,.45),(.05,.38),(.12,.42),(.17,.34),(.22,.47),(.28,.44)): k.line_to(x,y)
         k.curve_to(.25,.62,.23,.80,.24,1.0); k.line_to(.36,1.01); k.line_to(.40,.96); k.line_to(.44,1.03); k.line_to(.50,1.0); k.line_to(.49,1.20); k.line_to(.12,1.225); k.curve_to(.05,1.17,-.05,1.165,-.12,1.20); k.close_path()
-    cloth(); p.soft("8f8b78",-.3,.4,.2,1.2,.74,1.12); k.fill()
+    if shirt:   # somebody's old checked shirt, whole, with sleeves over the bamboo
+        def cloth():
+            k.move_to(-.13,1.215); k.line_to(-.40,1.165); k.curve_to(-.44,1.10,-.43,1.02,-.41,.965); k.line_to(-.245,.985); k.curve_to(-.235,.80,-.245,.62,-.255,.455); k.curve_to(-.10,.425,.10,.425,.255,.46); k.curve_to(.245,.62,.235,.80,.245,1.0); k.line_to(.40,1.005); k.curve_to(.43,1.06,.44,1.13,.41,1.205); k.line_to(.13,1.235); k.curve_to(.05,1.175,-.05,1.17,-.13,1.215); k.close_path()
+    cloth(); p.soft(shirt or "8f8b78",-.3,.4,.2,1.2,.74,1.12); k.fill()
+    def ds():
+        for i in range(-9,10): k.move_to(i*.052,1.3); k.curve_to(i*.052+.01,.9,i*.053-.008,.7,i*.055,.4); p.ink(.010 if i%2 else .005,"e8f0fa",.52)
+        for i in range(18): k.move_to(-.5,.43+i*.050); k.curve_to(-.2,.42+i*.050,.2,.44+i*.050,.5,.45+i*.050); p.ink(.010 if i%2 else .005,"e8f0fa",.52)
+        for x,g in((-.17,.03),(.12,-.02),(.19,.02)): k.move_to(x*.8,1.15); k.curve_to(x+g,.9,x-g,.65,x*1.1,.44); p.ink(.010,INK,.40)
+        k.move_to(0,1.19); k.line_to(.0,.44); p.ink(.012,INK,.85); [(p.oval(.022,y,.011,.011),k.set_source_rgb(*RGB("e9eef4")),k.fill_preserve(),p.ink(.006)) for y in(1.10,.98,.86,.74,.62)]
+        for q in(-1,1): k.move_to(q*.01,1.13); k.line_to(q*.12,1.12); k.line_to(q*.14,1.24); k.line_to(q*.03,1.21); k.close_path(); k.set_source_rgb(*SH(shirt,1.12)); k.fill_preserve(); p.ink(.012)
     def d():
+        if shirt: return ds()
         for x,g in((-.17,.03),(-.08,-.03),(.03,.03),(.12,-.02),(.19,.02)): k.move_to(x*.8,1.15); k.curve_to(x+g,.9,x-g,.65,x*1.2,.36); p.ink(.010,INK,.32); k.move_to(x*.8+.014,1.15); k.curve_to(x+g+.014,.9,x-g+.014,.65,x*1.2+.014,.36); p.ink(.012,"ffffff",.12)
         for _ in range(26): x,y=r.uniform(-.5,.5),r.uniform(.36,1.2); p.oval(x,y,*r.uniform(.012,.05,2)); k.set_source_rgba(.20,.16,.10,.16); k.fill()
         k.move_to(0,1.17); k.line_to(.0,.90); p.ink(.010,INK,.8); [ (p.oval(.02,y,.010,.010),k.set_source_rgb(*RGB("3a2a20")),k.fill()) for y in(1.10,1.02,.94)]
         k.move_to(-.19,.72); k.line_to(-.09,.73); k.line_to(-.08,.60); k.line_to(-.18,.59); k.close_path(); k.set_source_rgb(*RGB("7a4038")); k.fill_preserve(); p.ink(.009)
         for i in range(5): k.move_to(-.19+.024*i,.735); k.line_to(-.19+.024*i,.71); p.ink(.007,"e6dcc0")
     clipd(p,cloth,d); cloth(); p.ink(.024)
-    k.move_to(.10,.82); k.curve_to(.13,.76,.15,.68,.12,.60); k.curve_to(.09,.67,.08,.75,.10,.82); k.set_source_rgb(*RGB("1b1512")); k.fill_preserve(); p.ink(.012)
+    if not shirt: k.move_to(.10,.82); k.curve_to(.13,.76,.15,.68,.12,.60); k.curve_to(.09,.67,.08,.75,.10,.82); k.set_source_rgb(*RGB("1b1512")); k.fill_preserve(); p.ink(.012)
     p=L(.03); straw(p,0,1.24,-.6,12,.13); straw(p,0,1.24,.6,12,.13)
     p=L(.24); k=p.k; k.translate(.02,1.45); k.rotate(-.16)
     def pot(): p.curve([(-.085,-.215),(-.215,-.15),(-.275,.0),(-.235,.145),(-.135,.215),(.135,.215),(.235,.145),(.275,.0),(.215,-.15),(.085,-.215)],True)

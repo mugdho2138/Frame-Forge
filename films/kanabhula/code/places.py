@@ -100,7 +100,7 @@ def mora(s,c,h,w,seed):
     for i in range(9): s.tube(c+np.stack([w*(.98-i*.108)*np.cos(a),0*a+h*(1.0+.012*(i%2)),w*(.98-i*.108)*np.sin(a)],1),.0105,hexc(("c2a264","a3834a")[i%2]),STRAW,6)
     turned(s,c,[(.001,h*.985),(w*.97,h*.985),(w*.98,h*.95)],hexc("7a6236"),STRAW)
 
-def yard(q=1.0,day=False):
+def yard(q=1.0,day=False,lit=False):
     """Dadi's clay stove, a winter night years ago."""
     H=Hills(8); eye=np.array([.15,.80,3.75]); st=np.array([.0,0,.15]); g=np.linspace
     height=lambda x,z:(H(x,z,.02)-.5)*.05+(H(x,z,.11,1)-.5)*.018+(H(x,z,.5,2)-.5)*.007-np.clip(np.hypot(x+3,z+4)-7,0,3)*.02
@@ -139,7 +139,7 @@ def yard(q=1.0,day=False):
     KD=(-1.03,0,.42); KK=(.98,0,.52)
     mora(s,(KD[0]-.045,0,KD[2]-.13),.232,.185,1); mora(s,(KK[0]+.045,0,KK[2]-.12),.190,.155,2)
     # the lantern on its post
-    lx=np.array([1.32,1.52,-.80]); tin=hexc("6e6a62"); turned(s,lx,[(.075,0),(.078,.05),(.05,.065),(.045,.07)],tin,TIN,28); turned(s,lx,[(.040,.075),(.058,.12),(.055,.165),(.036,.205)],(.16,.17,.15) if day else(2.6,1.50,.50),GLOW,28,tr=1.0); turned(s,lx,[(.045,.205),(.055,.215),(.04,.25),(.02,.275),(.001,.28)],tin,TIN,28); s.tube([lx+[-.075,.05,0],lx+[-.082,.16,0],lx+[-.05,.26,0],lx+[0,.36,0],lx+[.05,.26,0],lx+[.082,.16,0],lx+[.075,.05,0]],.005,tin,TIN,6); s.tube([lx+[0,.36,0],lx+[0,.45,-.03]],.004,tin,TIN,5)
+    lx=np.array([1.32,1.52,-.80]); tin=hexc("6e6a62"); turned(s,lx,[(.075,0),(.078,.05),(.05,.065),(.045,.07)],tin,TIN,28); turned(s,lx,[(.040,.075),(.058,.12),(.055,.165),(.036,.205)],(.16,.17,.15) if day and not lit else(2.6,1.50,.50),GLOW,28,tr=1.0); turned(s,lx,[(.045,.205),(.055,.215),(.04,.25),(.02,.275),(.001,.28)],tin,TIN,28); s.tube([lx+[-.075,.05,0],lx+[-.082,.16,0],lx+[-.05,.26,0],lx+[0,.36,0],lx+[.05,.26,0],lx+[.082,.16,0],lx+[.075,.05,0]],.005,tin,TIN,6); s.tube([lx+[0,.36,0],lx+[0,.45,-.03]],.004,tin,TIN,5)
     ms.append(s.done())
     x,z,ys,t,r=scatter(1300,2,(-7,7,-7,2.6),lambda x,z,r:(np.hypot((x-.1)*.8,z-.6)>2.3+r.random(len(x)))&~((x>-1.5)&(z<-.6)),(.4,1.1)); ms+=split(rows(x,height(x,z),z,ys,t),TF(),6,eye)
     x,z,ys,t,r=scatter(130,3,(-2.6,2.6,-.6,2.6),None,(.4,.9)); ms.append(N.litter(3,26).done(rows(x,height(x,z)+.004,z,ys,t)))
@@ -220,7 +220,7 @@ def road(q=1.0):
 
 def scare(q=1.0):
     """He ran into a man in the dark; the torch shows what it was."""
-    H=Hills(21); eye=np.array([-.75,.52,3.0]); height=lambda x,z:(H(x,z,.010)-.5)*.10+(H(x,z,.05,1)-.5)*.05+(H(x,z,.22,2)-.5)*.018
+    H=Hills(21); eye=np.array([-.75,.52,3.0]); height=lambda x,z:(H(x,z,.010)-.5)*.10+(H(x,z,.05,1)-.5)*.05+(H(x,z,.22,2)-.5)*.018; scare.ground=height
     mask=lambda x,z,y:(.25+.35*H(x,z,.03,1),np.clip(.45+.8*(H(x,z,.015)-.45),0,.8),0*x); ms=[terrain(height,mask,(-.2,.6),4.2,95,int(900*q))]
     r=np.random.default_rng(5); gx,gz=np.meshgrid(np.arange(-13,13,.205),np.arange(-20,3.2,.185)); x=gx.ravel()+r.normal(0,.024,gx.size); z=gz.ravel()+r.normal(0,.024,gx.size); k=(r.random(len(x))>.06)&(np.hypot(x-eye[0],z-eye[2])>.7); x,z=x[k],z[k]; n=len(x); ms+=split(rows(x,height(x,z),z,np.stack([r.uniform(0,6.3,n),r.uniform(.8,1.3,n)],1),np.clip(1+r.normal(0,.13,(n,1))+r.normal(0,.03,(n,3)),.5,1.5),r.normal(0,.11,(n,2))),CL(),6,eye)
     x,z,ys,t,r=scatter(9000,8,(-9,9,-13,2.8),lambda x,z,r:(r.random(len(x))<np.clip(H(x,z,.04,1)*2.2-.55,.1,1))&(np.hypot(x-eye[0],z-eye[2])>.7),(.4,1.1)); ms+=split(rows(x,height(x,z),z,ys,t,r.normal(0,.12,(len(x),2))),TF(green=("56612f","6f7840","858450","474f2a","9a8e58")),5,eye)
