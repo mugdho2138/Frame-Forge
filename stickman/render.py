@@ -99,6 +99,7 @@ class Frame:
     wave: tuple = None  # four rows (front, softness, size before, size after): how far each channel of growing things is
     leaf: tuple = (1, 1, 1)  # colour of the season on the leaves of channel 1
     dissolve: tuple = None  # (Frame, 0..1): picture that fades in over this one
+    mood: object = None  # the light of this moment (a Mood with the same sun as the set); None is the light of the set
 
 
 @dataclass
@@ -783,7 +784,14 @@ void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,u
         """rgb bytes, top row first."""
         if world is not None:
             self.use_set(world)
+        base = self.set.mood
+        if F.mood is not None:  # weather and evening: the colours change, what was worked out once for the set stays
+            self.set.mood = F.mood
+            self.resky(F.mood)
         self.shoot(F)
+        if F.mood is not None:
+            self.set.mood = base
+            self.resky(base)
         c = self.c
         if F.overlay or F.fade or F.dissolve:
             c.enable(gl.BLEND); c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA

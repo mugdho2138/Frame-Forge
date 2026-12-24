@@ -54,8 +54,9 @@ void main(){
  {t=texture(arr,vec3(U,M.x));if(abs(M.x-3.)<.5||abs(M.x-12.)<.5)t=mix(t,textureLod(arr,vec3(U,M.x),9.),smoothstep(18.,70.,z));}
 #endif
 #ifdef NEAR
+ vec3 px=dFdx(P),py=dFdy(P);float hx=dFdx(t.a),hy=dFdy(t.a); // outside the branch: inside it a graphics card draws a dashed black line where the branch ends
  bool rk=M.x>16.5&&z<170.;if((z<16.||rk)&&M.y<.7){ // relief from the painted height
-  vec3 px=dFdx(P),py=dFdy(P);float hx=dFdx(t.a),hy=dFdy(t.a);vec3 r1=cross(py,n),r2=cross(n,px);float d=dot(px,r1);
+  vec3 r1=cross(py,n),r2=cross(n,px);float d=dot(px,r1);
   n=normalize(abs(d)*n-(sign(d)*(hx*r1+hy*r2))*(rk?.22*(1.-z/170.):.012*clamp(1.6-z*.1,0.,1.)));}
 #endif
 #endif

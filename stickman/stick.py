@@ -44,6 +44,7 @@ class Look:
     lips: str = ""  # lipstick
     shoes: str = ""  # colour of the shoes; empty leaves them in ink
     streak: str = ""  # lighter strands in the hair
+    iris: str = ""  # eye colour; empty for plain ink eyes
     extra: tuple = ()  # names of your own drawings, see extra()
 
 
@@ -58,7 +59,7 @@ CAST = dict(
 )
 
 
-CHOICES = dict(style="short bald spiky bun long pony braid curly messy none", wear="genji shirt panjabi police saree tee suit kameez jersey pyjama layers hoodie", low="lungi none", hat="tupi police cap", beard="moustache full chin stubble", glasses="round dark")
+CHOICES = dict(style="short bald spiky bun long pony braid curly messy jata none", wear="genji shirt panjabi police saree tee suit kameez jersey pyjama layers hoodie bare gown", low="lungi none dhuti langot", hat="tupi police cap", beard="moustache full chin stubble long", glasses="round dark")
 
 
 def look(name, row):
@@ -75,7 +76,7 @@ def look(name, row):
             raise ValueError(f"{name}: unknown entry {k!r}; use {', '.join(sorted(names - {'name'}))} or like")
         if k in CHOICES and v and v not in CHOICES[k].split():
             raise ValueError(f"{name}: {k} cannot be {v!r}; choose {CHOICES[k].replace(' ', ', ')}")
-        if k in ("skin", "hair", "top", "low_color", "low_line", "scarf", "trim", "lips", "shoes", "streak", "hat_color", "beard_color") and v:
+        if k in ("skin", "hair", "top", "low_color", "low_line", "scarf", "trim", "lips", "shoes", "streak", "iris", "hat_color", "beard_color") and v:
             v = row[k] = str(v).lstrip("#").lower()
             if len(v) != 6 or any(c not in "0123456789abcdef" for c in v):
                 raise ValueError(f"{name}: {k} must be a colour like f4b183")
@@ -116,8 +117,8 @@ def _extras(on, p, L, P):
     for name in L.extra:
         if name not in EXTRAS:
             raise ValueError(f"{L.name}: nobody has drawn the extra {name!r} yet; define it with @stick.extra")
-        if EXTRAS[name][0] == on:
-            p.k.save(); EXTRAS[name][1](p, L, P); p.k.restore()
+        if EXTRAS[name][0] == on or on == "back" and name + "@back" in EXTRAS:
+            p.k.save(); EXTRAS[name + "@back" if on == "back" else name][1](p, L, P); p.k.restore()
 
 
 @dataclass(frozen=True)
@@ -313,7 +314,7 @@ def figure(p, L, P):
     B = lambda x, y: tuple(hip + side * x + up * y)
     sho = np.array(B(0, tall * 0.80))
     head = np.array(B(P.turn * 0.03, tall + 0.190))
-    robe = L.wear in ("panjabi", "saree", "kameez")
+    robe = L.wear in ("panjabi", "saree", "kameez", "gown")
     _back(p, L, P, head, o)
 
     def leg(f, bend, dx):
@@ -338,8 +339,8 @@ def figure(p, L, P):
         if not bend:
             bend = max((-1, 1), key=lambda b: (lambda j: s * j[0] - 0.55 * j[1])(limb(a, q, 0.66, b)[0]))
         j, e = limb(a, q, 0.66, bend)
-        if L.wear != "genji":
-            full = L.wear in ("panjabi", "suit", "pyjama")
+        if L.wear not in ("genji", "bare"):
+            full = L.wear in ("panjabi", "suit", "pyjama", "gown")
             m = tuple((np.array(a) * 0.45 + np.array(j) * 0.55)) if not full else tuple(np.array(j) * 0.35 + np.array(e) * 0.65)
             q = [a, m] if not full else [a, j, m]
             p.curve([a, j, e]); p.ink(0.046)
@@ -353,9 +354,11 @@ def figure(p, L, P):
     far = arm(P.hl, P.el, -1)
     leg(P.fl, P.kl, -0.075); leg(P.fr, P.kr, 0.075)
 
+    if L.low in ("dhuti", "langot"):
+        _wrap(p, L, P, B, fat, o)
     # clothes below the belt move with the feet
     if L.low == "lungi" or robe:
-        y0 = 0.20 if L.low == "lungi" and not robe else (0.10 if L.wear == "saree" else 0.36)
+        y0 = 0.20 if L.low == "lungi" and not robe else (0.10 if L.wear == "saree" else 0.15 if L.wear == "gown" else 0.47 if L.low == "dhuti" else 0.36)
         a, b = min(P.fl[0], P.fr[0]) - 0.085, max(P.fl[0], P.fr[0]) + 0.085
         a, b = min(a, P.x - fat * 0.98), max(b, P.x + fat * 0.98)
         if L.wear == "kameez":  # flares out
@@ -394,7 +397,7 @@ def figure(p, L, P):
 
     def bean():
         p.curve([B(-fat * low, 0.13), B(-fat * waist, tall * 0.52), B(-fat * 0.80, tall * 0.86), B(-fat * 0.35, tall * 0.985), B(fat * 0.35, tall * 0.985), B(fat * 0.80, tall * 0.86), B(fat * waist, tall * 0.52), B(fat * low, 0.13), B(fat * 0.80, 0.022), B(0, -0.012), B(-fat * 0.80, 0.022)], True)
-    base = L.skin if L.wear == "genji" else L.top
+    base = L.skin if L.wear in ("genji", "bare") else L.top
     bean(); p.soft(base, *B(-fat, 0), *B(fat, tall)); k.fill()
     k.save(); bean(); k.clip()
     line = lambda *q, w=0.013, c=INK, a=0.9: (k.move_to(*B(*q[0])), [k.line_to(*B(*z)) for z in q[1:]], p.ink(w, c, a))
@@ -473,6 +476,16 @@ def figure(p, L, P):
         for q in (-1, 1):
             for y in (0.40, 0.54):
                 p.oval(*B(mid + q * 0.045, tall * y), 0.014, 0.008, q * 0.7); k.set_source_rgb(*_rgb(L.trim)); k.fill()
+    elif L.wear == "bare":
+        for q in (-1, 1):
+            k.move_to(*B(mid + q * 0.030, tall * 0.80)); k.curve_to(*B(mid + q * 0.07, tall * 0.84), *B(mid + q * 0.11, tall * 0.85), *B(mid + q * 0.15, tall * 0.84)); p.ink(0.010, INK, 0.6)
+            k.move_to(*B(mid + q * 0.018, tall * 0.56)); k.curve_to(*B(mid + q * 0.06, tall * 0.50), *B(mid + q * 0.11, tall * 0.52), *B(mid + q * 0.14, tall * 0.60)); p.ink(0.010, INK, 0.45)
+        p.oval(*B(mid, tall * 0.29), 0.008, 0.012); k.set_source_rgb(*_rgb(INK)); k.fill()
+    elif L.wear == "gown":
+        for q in (-1, 1):
+            line((mid + q * 0.085, tall), (mid + q * 0.050, -0.05), w=0.012, c="6a6f7c", a=0.9)
+            k.move_to(*B(mid + q * 0.004, tall * 0.93)); k.line_to(*B(mid + q * 0.045, tall * 0.92)); k.line_to(*B(mid + q * 0.062, tall * 0.58)); k.line_to(*B(mid + q * 0.012, tall * 0.58)); k.close_path(); k.set_source_rgb(0.98, 0.98, 0.95); k.fill_preserve(); p.ink(0.012)
+        k.move_to(*B(mid - 0.10, tall * 1.06)); k.line_to(*B(mid, tall * 0.88)); k.line_to(*B(mid + 0.10, tall * 1.06)); k.close_path(); k.set_source_rgb(0.98, 0.98, 0.95); k.fill_preserve(); p.ink(0.012)
     elif L.wear == "suit":
         k.move_to(*B(mid - 0.105, tall * 1.06)); k.line_to(*B(mid, tall * 0.22)); k.line_to(*B(mid + 0.105, tall * 1.06)); k.close_path(); k.set_source_rgb(0.98, 0.98, 0.96); k.fill_preserve(); p.ink(0.010)
         k.move_to(*B(mid - 0.026, tall * 0.86)); k.line_to(*B(mid + 0.026, tall * 0.86)); k.line_to(*B(mid + 0.046, tall * 0.44)); k.line_to(*B(mid + 0.004, tall * 0.34)); k.line_to(*B(mid - 0.040, tall * 0.44)); k.close_path(); k.set_source_rgb(*_rgb(L.trim)); k.fill_preserve(); p.ink(0.012)
@@ -528,9 +541,72 @@ def figure(p, L, P):
     k.restore()
 
 
+def _wrap(p, L, P, B, fat, o):
+    """dhuti: pleated cotton down to the ankles, each leg wrapped. langot: a short cloth round the hips."""
+    k = p.k
+    (l, r) = sorted((P.fl, P.fr))
+    m = (l[0] + r[0]) / 2
+    w0, w1 = B(-fat * 0.97, 0.15), B(fat * 0.97, 0.15)
+
+    def cloth():
+        k.move_to(*w0)
+        if L.low == "dhuti":
+            a, b = (l[0] - 0.095, l[1] + 0.120), (r[0] + 0.095, r[1] + 0.120)
+            k.curve_to(w0[0] - 0.03, w0[1] - 0.16, a[0] - 0.03, a[1] + 0.22, *a); k.curve_to(a[0] + 0.05, a[1] - 0.022, l[0] + 0.03, a[1] - 0.015, l[0] + 0.062, l[1] + 0.150)
+            k.line_to(m, max(l[1], r[1]) + 0.215); k.line_to(r[0] - 0.062, r[1] + 0.150)
+            k.curve_to(r[0] - 0.03, b[1] - 0.015, b[0] - 0.05, b[1] - 0.022, *b); k.curve_to(b[0] + 0.03, b[1] + 0.22, w1[0] + 0.03, w1[1] - 0.16, *w1)
+        else:
+            y = 0.455 + P.y
+            k.curve_to(w0[0] - 0.015, w0[1] - 0.10, m - 0.215, y + 0.08, m - 0.185, y + 0.03); k.curve_to(m - 0.09, y - 0.01, m + 0.09, y - 0.01, m + 0.185, y + 0.03); k.curve_to(m + 0.215, y + 0.08, w1[0] + 0.015, w1[1] - 0.10, *w1)
+        k.close_path()
+    cloth(); p.soft(L.low_color, m - 0.2, 0.1, m + 0.2, 0.7); k.fill()
+    k.save(); cloth(); k.clip()
+    if L.low == "dhuti":
+        for q, c in ((l, -1), (r, 1)):
+            k.move_to(q[0] - 0.12, q[1] + 0.135); k.curve_to(q[0] - 0.04, q[1] + 0.108, q[0] + 0.04, q[1] + 0.108, q[0] + 0.12, q[1] + 0.135); p.ink(0.022, L.low_line)
+            for d in (-0.055, 0.0, 0.05):
+                k.move_to(q[0] + d, q[1] + 0.12); k.curve_to(q[0] + d * 1.1, 0.30, m + c * 0.10 + d * 0.6, 0.42, m + c * 0.05, 0.62); p.ink(0.008, INK, 0.30)
+    else:
+        for d in (-0.13, -0.05, 0.10, 0.15):
+            k.move_to(m + d * 0.6, 0.80); k.curve_to(m + d * 0.7, 0.66, m + d, 0.58, m + d * 1.1, 0.44); p.ink(0.009, INK, 0.38)
+    k.restore(); cloth(); p.ink(o)
+    if L.low == "dhuti":  # the gathered end hangs in front
+        k.move_to(m - 0.030, 0.72)
+        k.curve_to(m - 0.035, 0.5, m - 0.075, 0.36, m - 0.080, 0.235); k.line_to(m - 0.04, 0.215); k.line_to(m, 0.235); k.line_to(m + 0.04, 0.215); k.line_to(m + 0.080, 0.235); k.curve_to(m + 0.075, 0.36, m + 0.035, 0.5, m + 0.030, 0.72); k.close_path()
+        p.soft(L.low_color, m - 0.1, 0.2, m + 0.1, 0.7, 0.88, 1.06); k.fill_preserve(); p.ink(0.018)
+        for d in (-0.04, 0.0, 0.04):
+            k.move_to(m + d * 0.4, 0.70); k.line_to(m + d, 0.24); p.ink(0.009, INK, 0.45)
+    else:
+        k.save(); k.translate(0, P.y)
+        k.move_to(m - 0.075, 0.775); k.curve_to(m - 0.07, 0.6, m - 0.095, 0.5, m - 0.085, 0.405); k.curve_to(m - 0.03, 0.385, m + 0.03, 0.385, m + 0.075, 0.41); k.curve_to(m + 0.085, 0.5, m + 0.06, 0.6, m + 0.07, 0.775); k.close_path()
+        p.soft(L.low_color, m - 0.1, 0.4, m + 0.1, 0.8, 0.86, 1.08); k.fill_preserve(); p.ink(0.018)
+
+        k.restore()
+
+def rope(p, pts, w, c):
+    """One matted lock: a thick strand with twists in it."""
+    p.curve(pts); p.ink(w + 0.028)
+    p.curve(pts); p.ink(w, c)
+    q = np.asarray(pts, float)
+    for i in range(len(q) - 1):
+        for u in (0.15, 0.5, 0.85):
+            a, d = q[i] * (1 - u) + q[i + 1] * u, q[i + 1] - q[i]
+            d = d / max(1e-6, hypot(*d))
+            n = np.array([-d[1], d[0]]) * w * 0.40
+            p.k.move_to(*(a - n - d * w * 0.22)); p.k.line_to(*(a + n + d * w * 0.22)); p.ink(0.010, INK, 0.55)
+    p.curve([a + (w * 0.18, 0) for a in q]); p.ink(0.009, "ffffff", 0.16)
+
+
 def _back(p, L, P, head, o):
     """Hair that hangs behind the body."""
     k, s = p.k, -1 if P.turn >= 0 else 1
+    k.save(); k.translate(*head); k.rotate(-P.roll * 0.6); k.scale(HEAD, HEAD); _extras("back", p, L, P); k.restore()
+    if L.style == "jata":
+        k.save(); k.translate(*head); k.rotate(-P.roll * 0.6); k.scale(HEAD, HEAD)
+        for i, x in enumerate((-0.05, 0.06, -0.15, 0.16, -0.25, 0.25, -0.33, 0.33)):
+            n = (-0.52, -0.55, -0.62, -0.58, -0.70, -0.66, -0.60, -0.64)[i]
+            rope(p, [(x * 0.75, 0.16), (x * 1.08, -0.10), (x * 1.18, -0.36), (x * 1.22 + 0.015 * (-1) ** i, n)], 0.078, L.hair)
+        k.restore()
     if L.style not in ("long", "pony"):
         return
     k.save(); k.translate(*head); k.rotate(-P.roll * 0.6); k.scale(HEAD, HEAD)
@@ -617,6 +693,23 @@ def face(p, L, P, o):
             k.move_to(a * rx * s, 0.27); k.curve_to(a * rx * s + 0.03, 0.24, a * rx * s + 0.05, 0.20, a * rx * s + 0.045, 0.165); p.ink(0.009, "ffffff", 0.16)
     k.restore()
     skull(); p.ink(o)
+    if L.beard == "long":
+        u = fx * 0.6
+        def beard():
+            k.move_to(-0.292, 0.055); k.curve_to(-0.335, -0.10, -0.300, -0.27, -0.225, -0.40); k.curve_to(-0.215, -0.50, -0.150, -0.53, -0.125, -0.60); k.curve_to(-0.085, -0.58, -0.05, -0.63, u * 0.5, -0.70)
+            k.curve_to(0.05, -0.63, 0.085, -0.58, 0.125, -0.60); k.curve_to(0.150, -0.53, 0.215, -0.50, 0.225, -0.40); k.curve_to(0.300, -0.27, 0.335, -0.10, 0.292, 0.055)
+            k.curve_to(0.255, 0.01, 0.235, -0.05, 0.205, -0.085); k.curve_to(0.16, -0.10, u + 0.10, fy - 0.10, u, fy - 0.085); k.curve_to(u - 0.10, fy - 0.10, -0.16, -0.10, -0.205, -0.085); k.curve_to(-0.235, -0.05, -0.255, 0.01, -0.292, 0.055); k.close_path()
+        beard(); p.soft(L.beard_color, 0, -0.7, 0, 0, 0.72, 1.18); k.fill_preserve(); p.ink(0.026)
+        for x in (-0.20, -0.13, -0.065, 0.0, 0.065, 0.13, 0.20):
+            k.move_to(x * 1.05, -0.24); k.curve_to(x * 1.15, -0.34, x * 0.75, -0.44, x * 0.62 + 0.012, -0.56 + abs(x) * 0.35); p.ink(0.010, INK, 0.45)
+            k.move_to(x + 0.028, -0.26); k.curve_to(x * 1.1 + 0.03, -0.34, x * 0.8 + 0.02, -0.42, x * 0.7 + 0.02, -0.48); p.ink(0.007, "ffffff", 0.22)
+    if L.style == "jata":  # coiled on top, two locks before the ears
+        for x, y, a, b in ((-0.10, 0.315, 0.115, 0.070), (0.10, 0.320, 0.115, 0.070), (0.0, 0.385, 0.120, 0.072), (0.01, 0.450, 0.075, 0.055)):
+            p.oval(x, y, a, b); p.soft(L.hair, x - 0.08, y - 0.06, x + 0.08, y + 0.07, 0.85, 1.5); k.fill_preserve(); p.ink(0.024)
+            for d in (-0.5, 0.0, 0.5):
+                k.move_to(x + a * d - 0.02, y - b * 0.6); k.line_to(x + a * d + 0.02, y + b * 0.6); p.ink(0.010, INK, 0.5)
+        for q in (-1, 1):
+            rope(p, [(q * 0.225, 0.20), (q * 0.318, 0.06), (q * 0.335, -0.14), (q * 0.350, -0.36)], 0.058, L.hair)
     if L.style == "spiky":
         for a in np.linspace(-0.85, 0.75, 6):
             x = rx * 0.86 * a; y = ry * (1 - (a * 0.86) ** 2) ** 0.5
@@ -657,7 +750,10 @@ def face(p, L, P, o):
         k.save(); p.oval(x, ey, a, b); k.set_source_rgb(1, 1, 1); k.fill_preserve(); k.clip()
         gx, gy = x + P.gaze[0] * a * 0.5 + T * 0.012, ey + P.gaze[1] * b * 0.5
         r = (0.017 if wide else 0.030) * (1.28 if L.lashes and not wide else 1)
-        p.oval(gx, gy, r, r * 1.15); k.set_source_rgb(*_rgb(INK)); k.fill()
+        if L.iris:
+            p.oval(gx, gy, r * 1.22, r * 1.36); k.set_source_rgb(*_rgb(L.iris)); k.fill_preserve(); p.ink(0.006); p.oval(gx, gy, r * 0.62, r * 0.72); k.set_source_rgb(*_rgb(INK)); k.fill()
+        else:
+            p.oval(gx, gy, r, r * 1.15); k.set_source_rgb(*_rgb(INK)); k.fill()
         p.oval(gx + 0.009, gy + 0.012, r * 0.32, r * 0.32); k.set_source_rgb(1, 1, 1); k.fill()
         lid = b * (1 - 2 * P.lids)
         if P.lids > 0.02:  # upper lid, tilted by the mood
@@ -697,7 +793,7 @@ def face(p, L, P, o):
     nx = fx + T * 0.040
     k.move_to(nx - 0.013, fy - 0.030); k.curve_to(nx + 0.020 * (1 if T >= 0 else -1), fy - 0.050, nx + 0.016, fy - 0.062, nx - 0.012, fy - 0.058); p.ink(0.014)
     mouth(p, P.mouth, fx + T * 0.020, fy - 0.140, w, P.open, L.lips)
-    if L.beard in ("moustache", "full", "chin"):
+    if L.beard in ("moustache", "full", "chin", "long"):
         x, y = fx + T * 0.03, fy - 0.093
         def mo():
             k.move_to(x, y + 0.014)
