@@ -74,7 +74,7 @@ void main(){
  else if(M<2.5){a*=.75+.5*nz(P.xz*.7+P.y).r;ro=mix(.62,.34,wet);sp=.045;}
  else if(M<3.5){vec3 b=texture(tB,U).rgb;b*=b;a=b*C*2.;n=bump(n,vec3(0,1,0),texture(tBn,U).rgb,1.2);ro=.9;}
  else if(M<4.5){vec4 g=nz(vec2(U.x*.05,U.y*1.7));vec4 g2=nz(vec2(U.x*.4,U.y*9.));float pl=abs(fract(U.y*T)-.5);a*=(.45+.9*g.r)*(.65+.7*g2.g)*mix(.18,1.,smoothstep(.485,.455,pl));n=normalize(n+(g2.xyz-.5)*.35);ro=.86-.3*wet;tr=0.;}
- else if(M<5.5){vec4 g=nz(U*.23),g2=nz(U*1.9),g3=nz(U*7.);a*=(.55+.9*g.r)*(.72+.5*g2.g)*(.8+.4*g3.b);float dx=nz(U*1.9+vec2(.002,0)).g-g2.g,dy=nz(U*1.9+vec2(0,.002)).g-g2.g;n=normalize(n+vec3(dx,dy,dx)*4.);float cr=smoothstep(.012,.0,abs(nz(U*.5+g2.rg*.03).a-.5));a*=1.-.5*cr*step(.52,g.b);ro=.95;tr=0.;}
+ else if(M<5.5){vec4 g=nz(U*.23),g2=nz(U*1.9),g3=nz(U*7.);a*=(.55+.9*g.r)*(.72+.5*g2.g)*(.8+.4*g3.b);float dx=nz(U*1.9+vec2(.002,0)).g-g2.g,dy=nz(U*1.9+vec2(0,.002)).g-g2.g;n=normalize(n+vec3(dx,dy,dx)*4.*(1.-T*1.25));float cr=smoothstep(.012,.0,abs(nz(U*.5+g2.rg*.03).a-.5));a*=1.-.5*cr*step(.52,g.b)*(1.-T);ro=.95-T*(.6+.8*nz(P.xz*.31).g);tr=0.;}
  else if(M<6.5){vec4 g=nz(U*.35),g2=nz(vec2(U.x*2.,U.y*.3));float ru=smoothstep(.42,.70,g.r*.6+g2.g*.5);a=mix(a,vec3(.16,.065,.028)*(.6+g2.b),ru);ro=mix(.38,.9,ru);sp=mix(.35,.04,ru);tr=0.;}
  else if(M<7.5){O=vec4(C*T,1);G=vec4(n*.5+.5,length(eye-P));return;}
  else if(M<8.5){ // water
@@ -117,7 +117,7 @@ void main(){vec4 h=IV*vec4(u*2.-1.,1,1);vec3 d=normalize(h.xyz/h.w-eye);float D=
 END="""#version 330
 in vec2 u;out vec4 O;uniform sampler2D tC,tA,tF,tG;uniform vec2 px;uniform float focus,blur,ex;
 vec3 at(vec2 q){vec4 f=texture(tF,q);return texture(tC,q).rgb*mix(1.,texture(tA,q).r,.80)*f.a+f.rgb;}
-void main(){float d=texture(tG,u).w;d=d<=0.?200.:d;float r=clamp(abs(1.-focus/d)*blur*4.,0.,5.);if(r<.6){O=vec4(at(u)*ex,1);return;}vec3 c=vec3(0);float w=0.;for(int i=0;i<28;i++){float k=sqrt((float(i)+.5)/28.)*r,a=float(i)*2.39996;vec2 q=u+vec2(cos(a),sin(a))*k*px;float e=texture(tG,q).w;e=e<=0.?200.:e;float z=clamp(abs(1.-focus/e)*blur*4.,0.,5.);float m=e>=d-.05*d?1.:smoothstep(k-1.,k,z);c+=at(q)*m;w+=m;}O=vec4(c/max(w,.01)*ex,1);}"""
+void main(){float d=texture(tG,u).w;d=d<=0.?200.:d;float r=clamp(abs(1.-focus/d)*blur*4.,0.,5.);if(r<.6){O=vec4(at(u)*ex,1);return;}vec3 c=vec3(0);float w=0.;for(int i=0;i<28;i++){float k=sqrt((float(i)+.5)/28.)*r,a=float(i)*2.39996;vec2 q=clamp(u+vec2(cos(a),sin(a))*k*px,px*3.,1.-px*3.);float e=texture(tG,q).w;e=e<=0.?200.:e;float z=clamp(abs(1.-focus/e)*blur*4.,0.,5.);float m=e>=d-.05*d?1.:smoothstep(k-1.,k,z);c+=at(q)*m;w+=m;}O=vec4(c/max(w,.01)*ex,1);}"""
 
 def inst(rows):
     """rows of x, y, z, yaw, scale, tint r g b, lean x z"""
@@ -152,6 +152,7 @@ class Film:
         s.col,s.g=ht(s.w,s.h,4),ht(s.w,s.h,4,"f4"); s.fb=c.framebuffer([s.col,s.g],c.depth_renderbuffer((s.w,s.h))); s.rc=ht(W_,H_,4); s.rg=ht(W_,H_,4,"f4"); s.rf=c.framebuffer([s.rc,s.rg],c.depth_renderbuffer((W_,H_)))
         s.ao=ht(s.w//2,s.h//2,1); s.af=c.framebuffer([s.ao]); s.fo=ht(W_,H_,4); s.ff=c.framebuffer([s.fo]); s.ou=ht(s.w,s.h,4); s.of=c.framebuffer([s.ou]); s.sm=[]
         for t in(s.col,s.g,s.rc,s.rg,s.ao,s.fo): t.repeat_x=t.repeat_y=False
+        for t in(s.g,s.rg): t.filter=(gl.NEAREST,gl.NEAREST)  # never mix the depth of a leaf with the sky behind it
         for _ in range(4): d=c.depth_texture((3072,3072)); d.compare_func="<="; d.filter=(gl.LINEAR,gl.LINEAR); s.sm.append((d,c.framebuffer(depth_attachment=d)))
         s.kept={}
     def load(s,m):
@@ -209,7 +210,7 @@ class Film:
         im=np.frombuffer(s.ou.read(),"f2").reshape(s.h,s.w,4)[::-1,:,:3].astype("f4"); return s.develop(im,L.grade)
     def develop(s,im,g):
         """From light to film: size, glow round lamps, curve, colour, grain."""
-        bad=~np.isfinite(im).all(-1); im=np.nan_to_num(im,posinf=50); im[bad]=cv2.blur(im,(5,5))[bad] if bad.any() else 0; im=cv2.resize(np.minimum(im,30),(s.W,s.H),interpolation=cv2.INTER_AREA); b=np.maximum(im-g.get("knee",.9),0); q=0
+        bad=~np.isfinite(im).all(-1); im=np.nan_to_num(im,posinf=50); im[bad]=cv2.blur(im,(5,5))[bad] if bad.any() else 0; im=np.minimum(im,30); im[:,-6:]=im[:,-7:-6]; im[:,:6]=im[:,6:7]; im[:6]=im[6:7]; im[-6:]=im[-7:-6]; im=cv2.resize(im,(s.W,s.H),interpolation=cv2.INTER_AREA); b=np.maximum(im-g.get("knee",.9),0); q=0
         for r,k in((5,.35),(18,.30),(60,.35)): q=q+cv2.GaussianBlur(b,(0,0),r)*k
         im=im+q*g.get("bloom",.5); a=im*.62; im=np.clip((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0,1); im=im**(1/2.2)
         l=im@np.array([.299,.587,.114],"f4"); im=l[...,None]+(im-l[...,None])*g.get("sat",1.05); sh_,hi=np.array(g.get("shadow",(0,0,0)),"f4"),np.array(g.get("light",(0,0,0)),"f4"); im=im+sh_*(1-l[...,None])**2+hi*l[...,None]**2; c=g.get("contrast",1.0); im=(im-.42)*c+.42

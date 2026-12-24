@@ -155,7 +155,22 @@ def bean(R,p,gx=1.0,hem=0.0):
     B,f,t=R.B,R.fat*gx,R.tall; w=.82 if R.L.lashes else .96
     f0=f*.95; p.curve([B(-f0,.12-hem),B(-f*w,t*.52),B(-f*.93,t*.82),B(-f*.46,t*.985),B(f*.46,t*.985),B(f*.93,t*.82),B(f*w,t*.52),B(f0,.12-hem),B(f*.80,.010-hem),B(0,-.020-hem),B(-f*.80,.010-hem)],True)
 
+def lap(R):
+    """A saree on somebody who sits: over the thighs, round the knees, down to the feet."""
+    p=R.layer(.13); k=p.k; L,P,B,f,K=R.L,R.P,R.B,R.fat,R.sk; s=K["sit"]; (kx,ky)=max(K["kp"],key=lambda q:q[0]*s); ax=max(q*s for q in K["ank"])*s; bx=min(q*s for q in K["ank"])*s; hx,hy=B(0,.0); y0=.050; q0,q9=B(-s*f*1.0,.20),B(s*f*.98,.19)
+    def sh():
+        k.move_to(*q0); k.curve_to(q0[0]-s*.05,q0[1]-.10,hx-s*f*1.22,hy-.02,hx-s*f*1.02,hy-.085); k.curve_to(hx-s*f*.5,hy-.125,hx+s*.02,hy-.115,bx-s*.075,ky-.13); k.curve_to(bx-s*.105,ky-.20,bx-s*.115,y0+.06,bx-s*.105,y0+.012); k.curve_to(bx,y0-.022,ax,y0-.022,ax+s*.085,y0+.010); k.curve_to(ax+s*.080,y0+.09,kx+s*.075,ky-.12,kx+s*.098,ky-.01); k.curve_to(kx+s*.10,ky+.075,kx+s*.02,ky+.105,kx-s*.06,ky+.098); k.curve_to((kx+q9[0])/2,ky+.11,q9[0]+s*.03,q9[1]-.05,*q9); k.close_path()
+    sh(); p.soft(L.low_color,min(hx,kx)-.1,y0,max(hx,kx)+.1,hy+.2,.84,1.08); k.fill()
+    def deco():
+        for i in range(6):   # folds run along the thigh, turn over the knee and fall
+            t=i/5; a0=(q9[0]*(1-t)+q0[0]*t,q9[1]-.02-.02*t); k1=(kx+s*(.055-.115*t),ky+.075-.12*t); h=(ax+s*(.055-.17*t),y0-.03)
+            for o,c,w,al in((0,INK,.010,.34),(.012,"ffffff",.012,.17)): k.move_to(a0[0],a0[1]+o); k.curve_to(a0[0]+s*.10,a0[1]-.05+o,k1[0]-s*.10,k1[1]+.015+o,k1[0],k1[1]+o); k.curve_to(k1[0]+s*.035+o,k1[1]-.06,h[0]+s*.01+o,h[1]+.14,h[0]+o,h[1]); p.ink(w,c,al)
+        for w,y in((.036,y0+.030),(.008,y0+.064)): k.move_to(bx-s*.16,y+.004); k.curve_to(bx,y-.026,ax,y-.026,ax+s*.14,y+.002); p.ink(w,L.trim)
+        k.move_to(kx-s*.10,ky-.05); k.curve_to(kx-s*.05,ky-.10,kx,ky-.10,kx+s*.06,ky-.06); p.ink(.030,INK,.13)
+    clipd(p,sh,deco); sh(); p.ink(O)
+
 def skirt(R,kind):
+    if getattr(R,"sk",None) and R.sk.get("sit") and kind=="saree": return lap(R)
     p=R.layer(.17); k=p.k; W,L,P,B,f=R.W,R.L,R.P,R.B,R.fat; col=L.low_color
     y0=.175 if kind=="lungi" else .085
     a,b=min(P.fl[0],P.fr[0],P.x-f*.75)-.075,max(P.fl[0],P.fr[0],P.x+f*.75)+.075; u=max(P.fl[1],P.fr[1])*.5
@@ -260,26 +275,43 @@ def wrap(R):
     clipd(p,sh,deco); sh(); p.ink(O)
 
 def shawl(R):
-    """The brown shawl round the shoulders, held closed in front."""
-    p=R.layer(.17); k=p.k; B,f,t=R.B,R.fat,R.tall; m=0 if R.back else R.P.turn*f*.35; c="7d4a2c"
+    """A brown woollen chador: it slopes from the neck, bends round the elbows, and one end is thrown over the shoulder."""
+    p=R.layer(.15); k=p.k; B,f,t=R.B,R.fat,R.tall; bk=R.back; m=0 if bk else R.P.turn*f*.35; c="5b3a2a"; hem="b08a5a"
+    def wide(q,w,al,c=INK,n=4):   # a soft fold: many thin veils over each other
+        for z in range(n): k.move_to(*B(*q[0])); k.curve_to(*B(*q[1]),*B(*q[2]),*B(*q[3])); p.ink(w*(1-z/n*.8),c,al/n*1.5)
     def sh():
-        k.move_to(*B(-.10,t*1.03)); k.curve_to(*B(-f*1.05,t*.98),*B(-f*1.55,t*.72),*B(-f*1.62,t*.30)); k.curve_to(*B(-f*1.68,.08),*B(-f*1.62,-.06),*B(-f*1.45,-.12)); k.curve_to(*B(-f*.8,-.17),*B(-f*.2,-.14),*B(f*.10,-.19)); k.curve_to(*B(f*.7,-.15),*B(f*1.2,-.12),*B(f*1.50,-.08))
-        k.curve_to(*B(f*1.66,.06),*B(f*1.66,.2),*B(f*1.58,t*.42)); k.curve_to(*B(f*1.48,t*.76),*B(f*1.02,t*.98),*B(.10,t*1.03)); k.close_path()
-    sh(); p.soft(c,*B(-f*1.4,-.1),*B(f*1.2,t),.78,1.16); k.fill()
+        k.move_to(*B(-.105,t*1.02)); k.curve_to(*B(-f*.72,t*.97),*B(-f*1.02,t*.88),*B(-f*1.14,t*.68)); k.curve_to(*B(-f*1.26,t*.48),*B(-f*1.44,t*.32),*B(-f*1.42,t*.19)); k.curve_to(*B(-f*1.40,t*.08),*B(-f*1.16,t*.04),*B(-f*1.10,-.03)); k.curve_to(*B(-f*1.08,-.08),*B(-f*1.08,-.10),*B(-f*1.02,-.135))
+        k.curve_to(*B(-f*.6,-.175),*B(-f*.2,-.150),*B(f*.25,-.125)); k.curve_to(*B(f*.6,-.105),*B(f*.85,-.100),*B(f*1.06,-.070)); k.curve_to(*B(f*1.10,-.02),*B(f*1.20,t*.05),*B(f*1.38,t*.16)); k.curve_to(*B(f*1.46,t*.30),*B(f*1.26,t*.48),*B(f*1.15,t*.68)); k.curve_to(*B(f*1.03,t*.88),*B(f*.72,t*.97),*B(.105,t*1.02)); k.close_path()
+    sh(); p.soft(c,*B(-f*1.3,-.1),*B(f*1.1,t),.80,1.14); k.fill()
+    def weave(a=.15):
+        for i in range(46): y=-.24+i*.019; k.move_to(*B(-f*2,y)); k.curve_to(*B(-f*.5,y-.02),*B(f*.5,y-.02),*B(f*2,y)); p.ink(.0032,INK,a)
     def deco():
-        for i in range(40):  # weave
-            y=-.2+i*.021; k.move_to(*B(-f*2,y)); k.curve_to(*B(-f*.5,y-.03),*B(f*.5,y-.03),*B(f*2,y)); p.ink(.0035,INK,.20)
-        for q,a,w in((-1.25,.35,.014),(-.95,.42,.012),(-.55,.40,.013),(-.20,.34,.010),(.55,.36,.012),(.95,.42,.013),(1.28,.34,.012)):
-            k.move_to(*B(q*f*.45+m*.5,t*.96)); k.curve_to(*B(q*f*.9,t*.70),*B(q*f*1.16,t*.35),*B(q*f*1.08,-.2)); p.ink(w,INK,a); k.move_to(*B(q*f*.45+m*.5+.016,t*.96)); k.curve_to(*B(q*f*.9+.016,t*.70),*B(q*f*1.16+.016,t*.35),*B(q*f*1.08+.016,-.2)); p.ink(.014,"d99a62",.30)
-        for y in(-.075,-.100): k.move_to(*B(-f*2,y+.02)); k.curve_to(*B(-f*.5,y-.045),*B(f*.5,y-.045),*B(f*2,y+.02)); p.ink(.010,"e2b36a",.85)
-        for x in np.arange(-f*1.6,f*1.6,.034): k.move_to(*B(x,-.045-.045*(1-(x/f/1.6)**2))); k.line_to(*B(x+.012,-.060-.045*(1-(x/f/1.6)**2))); k.line_to(*B(x+.024,-.045-.045*(1-(x/f/1.6)**2))); p.ink(.006,"e2b36a",.8)
+        weave()
+        # cloth hangs in loops between the shoulders and is pulled to the elbows
+        for y,d,w,al in((.86,.10,.030,.24),(.70,.15,.036,.26),(.50,.17,.040,.26),(.28,.15,.036,.22)): wide([(-f*1.05,t*y),(-f*.45,t*y-d),(f*.35,t*y-d),(f*1.1,t*(y+.06))],w,al); wide([(-f*1.0,t*y+.026),(-f*.45,t*y-d+.028),(f*.35,t*y-d+.028),(f*1.05,t*(y+.06)+.026)],w*.6,.13,"e0b48a",3)
+        for q in(-1,1): wide([(q*f*.62,t*.90),(q*f*.98,t*.70),(q*f*1.02,t*.45),(q*f*1.30,t*.20)],.030,.26); wide([(q*f*1.30,t*.17),(q*f*.95,t*.16),(q*f*.80,t*.05),(q*f*.72,-.14)],.032,.30); wide([(q*f*1.34,t*.24),(q*f*1.0,t*.24),(q*f*.6,t*.14),(q*f*.4,-.02)],.026,.20)
+        for w,o in((.020,.040),(.006,.066)): k.move_to(*B(-f*1.2,-.135+o)); k.curve_to(*B(-f*.6,-.178+o),*B(-f*.2,-.152+o),*B(f*.25,-.127+o)); k.curve_to(*B(f*.6,-.107+o),*B(f*.85,-.102+o),*B(f*1.2,-.066+o)); p.ink(w,hem,.62)
     clipd(p,sh,deco); sh(); p.ink(O)
-    for x in np.arange(-f*1.38,f*1.46,.026):  # fringe
-        y=-.12-.055*(1-(x/f/1.5)**2)-(.0); k.move_to(*B(x,y)); k.line_to(*B(x+.004*sin(x*90),y-.036)); p.ink(.011); k.move_to(*B(x,y)); k.line_to(*B(x+.004*sin(x*90),y-.032)); p.ink(.005,"c98a55")
-    if not R.back:
-        k.move_to(*B(m-.05,t*1.02)); k.curve_to(*B(m+.06,t*.70),*B(m+.02,t*.52),*B(m+.10,t*.40)); k.curve_to(*B(m+.16,t*.2),*B(m+.10,0),*B(m+.13,-.17)); p.ink(.018)
-        for s in(-1,1): k.save(); k.translate(*B(m+.055+s*.030,t*.50)); k.rotate(s*.3); p.oval(0,0,.040,.034); k.set_source_rgb(*RGB(R.L.skin)); k.fill_preserve(); p.ink(.015); [ (k.move_to(-.018*s,q*.014),k.line_to(.016*s,q*.014),p.ink(.007,INK,.7)) for q in(-1,0,1)]; k.restore()
-    q=[B(-.165,t*.965),B(-.09,t*.865),B(0+m*.4,t*.83),B(.09,t*.865),B(.165,t*.965)]; tube(p,q,.070,c,.018,1.06); p.curve([(x,y+.012) for x,y in q]); p.ink(.007,INK,.35)
+    # the end thrown over the shoulder, a cloth of its own
+    p=R.layer(.075); k=p.k; s=1 if bk else (-1 if R.P.turn>=0 else 1)
+    if bk:
+        q=[(s*f*.30,t*1.00),(s*f*1.00,t*.86),(s*f*.86,t*.20),(s*f*.62,-.235),(s*f*.02,-.200),(s*f*.10,t*.40)]
+        def en(): k.move_to(*B(*q[0])); k.curve_to(*B(s*f*.62,t*1.0),*B(s*f*.90,t*.95),*B(*q[1])); k.curve_to(*B(s*f*1.05,t*.60),*B(s*f*.92,t*.40),*B(*q[2])); k.curve_to(*B(s*f*.80,.02),*B(s*f*.66,-.12),*B(*q[3])); k.curve_to(*B(s*f*.4,-.245),*B(s*f*.2,-.205),*B(*q[4])); k.curve_to(*B(s*f*.12,-.05),*B(s*f*.0,t*.2),*B(*q[5])); k.curve_to(*B(s*f*.18,t*.65),*B(s*f*.10,t*.85),*B(*q[0])); k.close_path()
+        folds=[[(s*f*(.40+.17*i),t*.95),(s*f*(.34+.20*i),t*.6),(s*f*(.24+.21*i),t*.3),(s*f*(.10+.17*i),-.24)] for i in range(4)]; e0,e1=q[4],q[3]
+    else:
+        q=[(s*f*.20,t*.99),(s*f*1.02,t*.84),(-s*f*1.22,t*.16),(-s*f*1.16,t*.40)]
+        def en(): k.move_to(*B(*q[0])); k.curve_to(*B(s*f*.6,t*.99),*B(s*f*.9,t*.94),*B(*q[1])); k.curve_to(*B(s*f*.95,t*.62),*B(s*f*.2,t*.20),*B(*q[2])); k.curve_to(*B(-s*f*1.30,t*.24),*B(-s*f*1.28,t*.34),*B(*q[3])); k.curve_to(*B(-s*f*.5,t*.50),*B(-s*f*.05,t*.72),*B(*q[0])); k.close_path()
+        folds=[[(s*f*(.35+.16*i),t*.95),(s*f*(.18+.18*i),t*(.72-.05*i)),(-s*f*.4,t*(.44-.06*i)),(-s*f*1.25,t*(.38-.05*i))] for i in range(4)]; e0=e1=None
+    en(); p.soft(c,*B(-f,-.1),*B(f,t),.90,1.24); k.fill()
+    def d2():
+        weave(.12)
+        for z in folds: wide(z,.022,.30); wide([(x+.016,y) for x,y in z],.014,.15,"e0b48a",3)
+        if e0:
+            for w,o in((.022,.036),(.007,.064),(.007,.084)): k.move_to(*B(e0[0]-s*.03,e0[1]+o)); k.curve_to(*B(s*f*.2,-.205+o),*B(s*f*.4,-.245+o),*B(e1[0]+s*.03,e1[1]+o)); p.ink(w,hem,.70)
+    clipd(p,en,d2); en(); p.ink(O*.72)
+    if e0:
+        for i in range(13): u=i/12; x,y=e0[0]*(1-u)+e1[0]*u,e0[1]*(1-u)+e1[1]*u-.012*sin(pi*u); k.move_to(*B(x,y)); k.line_to(*B(x+.004*sin(i*9),y-.040)); p.ink(.011); k.move_to(*B(x,y)); k.line_to(*B(x+.004*sin(i*9),y-.036)); p.ink(.005,hem)
+    q=[B(-.150,t*.985),B(-.09,t*.90),B(m*.4,t*.875),B(.09,t*.90),B(.150,t*.985)]; tube(p,q,.060,c,.016,1.10); p.curve([(x,y+.010) for x,y in q]); p.ink(.007,INK,.35)
 
 # ---- heads --------------------------------------------------------------------------------------------------------
 RX,RY=.300,.288
@@ -524,7 +556,8 @@ def skel_layers(who,S,face,px):
     R=Rig(W,P,px,S.back); R.fat=.190*W.look.belly*S.wide; a,m,b=(np.array(q,float) for q in(S.pel,S.mid,S.neck)); c=2*m-(a+b)/2; T=R.tall
     def B(x,y):
         u=y/T; v=min(1.0,max(0.0,u)); q=a*(1-v)**2+2*v*(1-v)*c+b*v*v; t=2*(1-v)*(c-a)+2*v*(b-c); t=t/max(hypot(*t),1e-6); q=q+t*(u-v)*T; return (q[0]+t[1]*x,q[1]-t[0]*x)
-    R.B=B; R.head=np.array(B(S.turn*.03*(0 if S.back else 1),T+.190)); R.sk=dict(ank=(S.ankf[0],S.ankn[0]),knee=(S.kneef[0],S.kneen[0]),up=max(S.ankf[1],S.ankn[1])-.051,sway=S.sway,swing=S.swing)
+    R.B=B; R.head=np.array(B(S.turn*.03*(0 if S.back else 1),T+.190)); R.sk=dict(ank=(S.ankf[0],S.ankn[0]),knee=(S.kneef[0],S.kneen[0]),up=max(S.ankf[1],S.ankn[1])-.051,sway=S.sway,swing=S.swing,kp=(S.kneef,S.kneen))
+    kd=max((S.kneef[0],S.kneen[0]),key=abs); R.sk["sit"]=(1 if kd>0 else -1) if S.pel[1]<HIP-.18 and abs(kd)>.12 else 0
     far=lambda:arm(R,None,0,-1 if S.shf[0]<S.shn[0] else 1,at=(S.shf,S.elf,S.wrf,S.hdf)); near=lambda:arm(R,None,0,1 if S.shf[0]<S.shn[0] else -1,face.prop,at=(S.shn,S.eln,S.wrn,S.hdn))
     if not W.shawl: far()
     _leg(R,S.hipf,S.kneef,S.ankf,S.sf,S.nf,S.tiltf,-1); _leg(R,S.hipn,S.kneen,S.ankn,S.sn,S.nn,S.tiltn,1)

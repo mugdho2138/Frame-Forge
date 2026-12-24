@@ -7,8 +7,8 @@ from stickman.cinema.rig import *; from stickman.cinema import motion as M
 from stickman.cinema.world import *
 from stickman.cinema import nature as N; from stickman.cinema.nature import Soup, hexc, Hills, terrain
 OUT=_P(__file__).resolve().parents[1]/"images"; OUT.mkdir(exist_ok=True)
-def actor(who,clip,i,at,light,face=Pose(),am=None,px=1500,glow=1.0,**kw):
-    S,_=M.play(clip,**kw); s=S[i]; s=M.aim(s,am) if am is not None else s; return Sheet(draw_skel(who,s,face,px,light),at,TALL,FOOT,glow),s
+def actor(who,clip,i,at,light,face=Pose(),am=None,px=1500,glow=1.0,near=None,far=None,**kw):
+    S,_=M.play(clip,**kw); s=M.reach(S[i],near,far); s=M.aim(s,am) if am is not None else s; return Sheet(draw_skel(who,s,face,px,light),at,TALL,FOOT,glow),s
 def night_sky(moon=(-.5,.45,-.75),hazy=.9):
     h,w=256,512; th=(np.arange(h)+.5)/h*pi; ph=((np.arange(w)+.5)/w-.5)*2*pi; y=np.cos(th)[:,None]*np.ones(w); x=np.sin(th)[:,None]*np.sin(ph); z=-np.sin(th)[:,None]*np.cos(ph); m=np.array(moon)/np.linalg.norm(moon); d=x*m[0]+y*m[1]+z*m[2]
     k=np.clip(y,0,1)[...,None]; c=np.array([.34,.46,.62])*(1-k)**2.2*.50+np.array([.07,.11,.19])*.8; c=np.where(y[...,None]<0,np.array([.10,.12,.13])*.5,c); return (c+np.array([.75,.85,1.0])*(hazy*np.exp((d-1)*9)*.8+np.exp((d-1)*90)*1.2)[...,None]).astype("f4")
@@ -55,11 +55,16 @@ def field(q=1.0):
     ms+=[P[0].done([put(3.3,-6.2,2.4)]),P[1].done([put(-4.9,-11.5,.6,1.1),put(6.8,-15,1.9,1.05)]),N.straw_stack(1).done([put(-3.9,-6.6,.4,.95)])]
     ms+=far_trees(4,64,(32,52),(-1.0,1.0),tone=.55)
     a=(-.33,float(height(np.array(-.33),np.array(-1.5))),-1.5); a=(float(-.35+.22*np.sin(-1.5*.35)+.03),a[1],-1.5)
-    L=Light(key=(-.45,.5,.35),key_c=(.78,.86,1.0),amb=(.22,.27,.36),rim=(-.80,.55),rim_c=(.80,.93,1.15),rim_k=1.8)
-    act,s=actor("sajib","walk_scared",42,a,L,Pose(brow=.8,lift=.35,eyes="wide",mouth="flat",prop="torch"),-9,view=30,glow=(.60,.62,.66))
+    act,s=actor("sajib","walk_scared",42,a,TORCH,Pose(brow=.9,lift=.4,eyes="wide",mouth="flat",prop="torch"),-13,view=30,glow=(.56,.55,.57))
     hand=(a[0]+s.hdn[0]*.17+s.wrn[0],a[1]+s.wrn[1]+s.hdn[1]*.17,a[2]+.02)
-    lamps=[Lamp("sun",(-.55,.62,-.62),(0,0,-3),(.62,.80,1.12),size=26,haze=.62,blur=2.2),Lamp("spot",hand,(a[0]+7.5,.0,a[2]-1.6),(46,36,21),cone=10,soft=.85,haze=3.4,blur=1.5,reach=40)]
-    return Place(ms,lamps,[act],tuple(eye),(.30,1.12,-1.5),39,night_sky((-.42,.36,-.80),1.0),.27,0,1.0,.078,2.0,0,(.38,.53,.74),.058,None,.55,5.0,.35,1.80,dict(shadow=(-.004,.004,.018),light=(.02,.008,-.02),sat=.84,contrast=1.16,bloom=.55,edge=.38,grain=.005))
+    lamps=[Lamp("sun",(-.55,.62,-.62),(0,0,-3),(.050,.075,.130),size=26,haze=.55,blur=2.2),Lamp("spot",hand,(a[0]+6.0,-.55,a[2]-1.3),(52,40,23),cone=13,soft=.9,haze=2.1,blur=1.5,reach=40),Lamp("spot",(hand[0]+.02,hand[1]+.02,hand[2]+.05),(hand[0]+.9,0,hand[2]+.75),(1.5,1.12,.64),cone=62,soft=1.0,haze=.10,blur=3,reach=9)]
+    return Place(ms,lamps,[act],tuple(eye),(.42,1.02,-1.5),39,dark_sky(),.9,0,1.0,.105,2.4,0,(.42,.58,.86),.0120,None,.65,5.0,.35,2.45,dict(NIGHTFILM))
+
+TORCH=Light(key=(.85,-.15,.45),key_c=(1.10,.88,.60),amb=(.13,.17,.26),rim=(-.85,.45),rim_c=(.42,.58,.95),rim_k=1.0)
+NIGHTFILM=dict(shadow=(-.004,.003,.020),light=(.02,.008,-.02),sat=.92,contrast=1.10,bloom=.55,edge=.50,grain=.006)
+def dark_sky(low=(.020,.030,.050),high=(.006,.010,.019)):
+    """No moon, no star: only the little light that fog keeps."""
+    y=np.clip(np.cos((np.arange(128)+.5)/128*pi),0,1)[:,None,None]; return ((np.array(low)*(1-y)**3+np.array(high)*(1-(1-y)**3))*np.ones((1,256,1))).astype("f4")
 
 def clay(s,P,uv,c,seed,amp=.012,**k):
     """A hand-smoothed clay surface from a grid of points."""
@@ -83,6 +88,16 @@ def thatch(s,A,B,C,D,seed,n=15000,thick=.16):
     for k in range(4):   # bundles in rows, the lowest hang over the edge
         m=n//4; u=r.random(m); v0=[.05,.32,.60,.86][k]+r.uniform(-.13,.10,m); q=(A+(B-A)*u[:,None])*(1-v0[:,None])+(C+(D-C)*u[:,None])*v0[:,None]+nn*(r.uniform(.0,1,m)*thick)[:,None]; L=r.uniform(.28,.55,m); d=dn+sd*r.normal(0,.10,(m,1))+nn*r.normal(0,.05,(m,1)); t=q+d*L[:,None]-np.array([0,1,0])*(np.maximum(0,v0+L/np.linalg.norm(C-A)-1)*.35)[:,None]; c=np.array([hexc(x) for x in r.choice(["a68e58","8d7646","b89f66","75623a","9a9276"],m)]); s.blades(q,t,(q+t)/2+nn*.02,r.uniform(.005,.010,m),c*.8,c,STRAW,2,.6,.2)
     return s
+
+def mora(s,c,h,w,seed):
+    """A village stool: crossed bamboo strips between rope-bound rims, a woven seat."""
+    c=np.array(c,float); f=lambda t:w*(.72+.28*np.abs(2*t-1)**1.7); n=22; t=np.linspace(0,1,9)
+    for sg in(-1,1):
+        for i in range(n): a=2*pi*i/n+sg*t*1.25; s.tube(c+np.stack([f(t)*np.cos(a),h*(.06+.86*t),f(t)*np.sin(a)],1),.0065,hexc(("a98a52","8f7340","bb9c60")[i%3]),PLAIN,6,.9,.3)
+    a=np.linspace(0,2*pi,41)
+    for y,r,k,col in((.06,1.0,.013,"6e2f28"),(.13,.97,.010,"b08c4e"),(.50,.735,.010,"6e2f28"),(.84,.97,.010,"b08c4e"),(.93,1.0,.016,"6e2f28"),(.99,.97,.013,"8a3b30")): s.tube(c+np.stack([w*r*np.cos(a),0*a+h*y,w*r*np.sin(a)],1),k,hexc(col),STRAW,8)
+    for i in range(9): s.tube(c+np.stack([w*(.98-i*.108)*np.cos(a),0*a+h*(1.0+.012*(i%2)),w*(.98-i*.108)*np.sin(a)],1),.0105,hexc(("c2a264","a3834a")[i%2]),STRAW,6)
+    turned(s,c,[(.001,h*.985),(w*.97,h*.985),(w*.98,h*.95)],hexc("7a6236"),STRAW)
 
 def yard(q=1.0):
     """Dadi's clay stove, a winter night years ago."""
@@ -118,7 +133,7 @@ def yard(q=1.0):
     turned(s,(-1.02,.34,-1.12),[(.03,0),(.14,.02),(.205,.12),(.20,.20),(.12,.285),(.085,.315),(.115,.345),(.10,.35),(.075,.32)],hexc("a05c38"),CLAY,48,3,.006); turned(s,(-.52,.34,-1.22),[(.03,0),(.11,.02),(.155,.09),(.15,.15),(.10,.20),(.125,.225),(.11,.23),(.085,.20)],hexc("8a4c2e"),CLAY,44,4,.006)
     turned(s,(-.52,.57,-1.22),[(.03,0),(.09,.015),(.125,.07),(.12,.12),(.08,.16),(.10,.18),(.088,.185),(.07,.16)],hexc("96573a"),CLAY,40,5,.006); turned(s,(-.62,.012,.72),[(.001,.012),(.07,.012),(.10,.045),(.105,.047),(.075,.0)],hexc("8f8f8a"),TIN,40); turned(s,(-.42,.012,.90),[(.001,.010),(.045,.010),(.055,.065),(.058,.066),(.050,.0)],hexc("9a9a94"),TIN,32)
     KD=(-1.03,0,.42); KK=(.98,0,.52)
-    for c,h,w in((KD,.215,.17),(KK,.165,.14)): turned(s,(c[0],0,c[2]-.26),[(w*.92,0),(w*.80,h*.5),(w,h*.96),(w*.96,h),(.001,h+.004)],hexc("9a7c48"),STRAW,40)
+    mora(s,(KD[0]-.045,0,KD[2]-.13),.232,.185,1); mora(s,(KK[0]+.045,0,KK[2]-.12),.190,.155,2)
     # the lantern on its post
     lx=np.array([1.32,1.52,-.80]); tin=hexc("6e6a62"); turned(s,lx,[(.075,0),(.078,.05),(.05,.065),(.045,.07)],tin,TIN,28); turned(s,lx,[(.040,.075),(.058,.12),(.055,.165),(.036,.205)],(2.6,1.50,.50),GLOW,28,tr=1.0); turned(s,lx,[(.045,.205),(.055,.215),(.04,.25),(.02,.275),(.001,.28)],tin,TIN,28); s.tube([lx+[-.075,.05,0],lx+[-.082,.16,0],lx+[-.05,.26,0],lx+[0,.36,0],lx+[.05,.26,0],lx+[.082,.16,0],lx+[.075,.05,0]],.005,tin,TIN,6); s.tube([lx+[0,.36,0],lx+[0,.45,-.03]],.004,tin,TIN,5)
     ms.append(s.done())
@@ -126,7 +141,7 @@ def yard(q=1.0):
     x,z,ys,t,r=scatter(130,3,(-2.6,2.6,-.6,2.6),None,(.4,.9)); ms.append(N.litter(3,26).done(rows(x,height(x,z)+.004,z,ys,t)))
     ms+=[N.bamboo(2,34,8.0).done([[-4.6,-.1,-5.6,0,1,.9,.9,.9,0,0],[-7.8,-.1,-7.5,2,1.05,.9,.9,.9,0,0]]),N.banana(1).done([[-2.75,-.05,-2.9,.4,1.05,1,1,1,0,0],[-3.35,-.05,-3.5,2.4,.85,1,1,1,0,0]]),N.banana(4).done([[-2.45,-.05,-3.7,1.3,.95,1,1,1,0,0]])]+far_trees(4,14,(16,26),(-1.3,.3))
     F=lambda k:Light(key=(k,-.42,.55),key_c=(1.12,.80,.50),amb=(.30,.27,.29),rim=(k*1.3,-.05),rim_c=(1.0,.62,.30),rim_k=.8)
-    d,_=actor("dadi","sit",62,KD,F(.75),Pose(lids=.2,mouth="smile",brow=.2),view=40,upright=.5,glow=.80); k,_=actor("kid","sit",120,KK,F(-.75),Pose(eyes="wide",lift=.3,mouth="o"),view=40,upright=.4,flip=True,glow=.80)
+    d,_=actor("dadi","sit",62,KD,F(.75),Pose(lids=.15,mouth="o",brow=.25),near=(.42,.68,48),far=(.30,.42,-20),view=40,upright=.5,glow=.80); k,_=actor("kid","sit",120,KK,F(-.75),Pose(eyes="wide",lift=.3,mouth="o"),near=(-.34,.44,-10),far=(-.38,.50,0),view=40,upright=.4,flip=True,glow=.80)
     fire=Sheet(flame(3),(st[0],.02,mz+.012),.155,0,(15,9.5,4.5))
     lamps=[Lamp("sun",(-.75,.55,.10),(0,0,-1),(.26,.36,.58),size=18,haze=1.1,blur=2.5),Lamp("spot",(st[0],.30,mz+.42),(st[0],.62,-1.6),(4.6,2.55,1.15),cone=74,soft=.7,haze=.10,blur=4.5,reach=14),Lamp("spot",(st[0],.10,mz+.05),(st[0],-.10,mz+1.4),(2.8,1.40,.55),cone=66,soft=.9,haze=.06,blur=3.0,reach=9),Lamp("spot",tuple(lx+[0,.10,.10]),(1.0,0,.6),(1.9,1.15,.45),cone=72,soft=.8,haze=.5,blur=3.5,reach=12)]
     return Place(ms,lamps,[d,k,fire],tuple(eye),(.10,.86,-.4),41,night_sky((-.8,.5,-.4),.7),.16,0,1.0,.050,3.0,0,(.42,.52,.70),.050,None,.10,3.6,.5,1.75,dict(shadow=(.004,-.002,.014),light=(.02,.006,-.02),sat=.90,contrast=1.08,bloom=.60,edge=.42,grain=.005))
@@ -150,11 +165,68 @@ def beel(q=1.0):
     p.tube([(1.75,1.15,-7.48),(2.32,.86,-7.68),(2.95,1.12,-7.38)],.006,hexc("4a4436"),PLAIN,5); ms.append(p.done())
     ms+=far_trees(6,80,(38,58),(-1.0,1.0),(.75,1.2),tone=.42)
     f=(2.15,float(height(np.array(2.15),np.array(1.75))),1.75); L=Light(key=(-.45,.45,.25),key_c=(1.0,.74,.52),amb=(.42,.45,.55),rim=(-.85,.45),rim_c=(1.0,.72,.46),rim_k=1.3)
-    a,_=actor("sajib_dawn","tired",120,f,L,Pose(),view=130,back=True,glow=(.66,.74,.86))
+    a,_=actor("sajib_dawn","walk",30,f,L,Pose(),view=150,back=True,glow=(.72,.78,.88))
     lamps=[Lamp("sun",(-.36,.155,-.92),(0,0,0),(3.0,1.75,.90),size=26,haze=.30,blur=2.4)]
     e=cv2.imread(str(TEX/'sky_dawn.hdr'),-1)[...,::-1].copy(); return Place(ms,lamps,[a],tuple(eye),(.05,.86,-2.0),42,e,.36,.178,1.7,.052,1.7,0,(.62,.68,.80),.30,0.0,.45,4.4,.5,1.0,dict(shadow=(-.004,.0,.016),light=(.02,.004,-.02),sat=1.08,contrast=1.14,bloom=.45,edge=.30,grain=.004))
 
-PLACES=dict(field=field,yard=yard,beel=beel)
+def bus(s):
+    """The back of a long-distance bus of the nineties; it looks towards -z, the back is at z=0."""
+    w,B,h=2.36,.62,2.72; body,band,cream=hexc("2f6f63"),hexc("a83a2a"),hexc("d8c79c")
+    def slab(y0,y1,col,ins=0.0): x=w/2-ins; s.box((0,(y0+y1)/2,-4.6),(2*x,y1-y0,9.2),col,PLAIN,tr=.45)
+    slab(B-.22,1.18,body); slab(1.18,1.36,band,-.004); slab(1.36,2.36,cream); slab(2.36,h,body); s.box((0,h+.03,-4.6),(w-.16,.08,9.0),cream*.8,PLAIN,tr=.3)
+    s.box((0,1.86,.006),(1.72,.74,.03),(.34,.20,.085),GLOW,tr=1.0); s.box((0,1.86,.012),(.05,.76,.04),cream*.7,PLAIN,tr=.3)
+    for x in(-.90,.90): s.box((x,1.86,.012),(.06,.86,.05),cream*.55,PLAIN,tr=.3)
+    for y in(1.46,2.26): s.box((0,y,.012),(1.86,.06,.05),cream*.55,PLAIN,tr=.3)
+    s.box((0,B-.12,.06),(w+.06,.17,.14),hexc("9a978c"),TIN); s.box((0,.92,.012),(.62,.17,.02),hexc("d8b23a"),PLAIN,tr=.2); s.box((-.62,.90,.010),(.40,.36,.02),body*.7,PLAIN,tr=.4)
+    for sg in(-1,1):
+        s.box((sg*.96,.92,.02),(.17,.27,.05),(5.2,.16,.06),GLOW,tr=1.0); s.box((sg*.96,.70,.02),(.17,.11,.05),hexc("b5651d"),PLAIN,tr=.6); s.box((sg*(w/2+.002),1.86,-4.6),(.02,.62,8.6),(.010,.012,.014),PLAIN,tr=.86)
+        for z in(-1.9,-7.4): turned_x(s,(sg*(w/2-.16),.46,z),.46,.26)
+        s.tube([(sg*.45-.55,.62,.09),(sg*.45-.55+0*sg,2.9,.09)],.018,hexc("9a978c"),TIN,8)
+    for i in range(8): s.tube([(-1.0,.74+i*.28,.09),(-.10,.74+i*.28,.09)],.014,hexc("9a978c"),TIN,7)
+    r=np.random.default_rng(4)
+    for z in np.arange(-8.6,-.1,1.2): s.tube([(-w/2+.1,h+.02,z),(-w/2+.1,h+.34,z),(w/2-.1,h+.34,z),(w/2-.1,h+.02,z)],.016,hexc("8a877c"),TIN,7)
+    for x in(-w/2+.1,0,w/2-.1): s.tube([(x,h+.34,-8.8),(x,h+.34,-.1)],.016,hexc("8a877c"),TIN,7)
+    for i in range(13): x,z=r.uniform(-.75,.75),r.uniform(-6,-.6); a,b=r.uniform(.26,.42),r.uniform(.18,.30); turned(s,(x,h+.05+.22*(i>8),z),[(.02,0),(a,.03),(a*1.08,b),(a*.8,b*1.8),(.10,b*2.1),(.13,b*2.35),(.02,b*2.4)],hexc(r.choice(["8d7a52","6e5f42","9a8a68","4f5a5e"])),CLAY,28,i,.05)
+def turned_x(s,c,r,w):
+    a=np.linspace(0,2*pi,41)[:-1]; P=np.array([(r*.45,-w/2),(r*.9,-w/2),(r,-w*.36),(r,w*.36),(r*.9,w/2),(r*.45,w/2)]); s.grid(np.stack(np.broadcast_arrays(c[0]+P[:,1:],c[1]+P[:,:1]*np.sin(a),c[2]+P[:,:1]*np.cos(a)),-1),np.zeros((6,40,2)),(.018,.017,.016),PLAIN,wrap=True)
+
+def road(q=1.0):
+    """Half past twelve: the bus goes, the red light sinks into the fog."""
+    H=Hills(12); eye=np.array([.95,1.12,4.3]); rw=1.95
+    side=lambda x:np.clip((np.abs(x)-rw-.55)/2.6,0,1); height=lambda x,z:-.95*side(x)**1.4-.05*np.clip((np.abs(x)-rw)/.3,0,1)+((H(x,z,.02)-.5)*.10+(H(x,z,.12,1)-.5)*.05)*np.clip((np.abs(x)-rw+.1)/.4,0,1)+(H(x,z,.5,2)-.5)*.012
+    mask=lambda x,z,y:(np.clip((np.abs(x)-rw-.10)*1.6,0,.7)+.15*H(x,z,.05,1),np.clip(.42+.5*(H(x,z,.03)-.4),0,.85),0*x)
+    ms=[terrain(height,mask,(.5,.8),4.2,95,int(900*q))]; s=Soup()
+    # the tar: worn at the edges, patched, wet with fog
+    X,Z=np.meshgrid(np.linspace(-1,1,90),np.concatenate([np.linspace(5,-14,420),np.linspace(-14.3,-80,120)])); ed=rw+.12*(H(X*0+np.sign(X)*7,Z,.09,1)-.5)*2+.07*(H(np.sign(X)*3,Z,.5,2)-.5)*2; P=np.stack([X*ed,.045*(1-X**2)+.012-.06*np.abs(X)**24+(H(X*2,Z,.12,1)-.5)*.016,Z],-1); s.grid(P,np.stack([P[...,0]*1.0,Z],-1),(.040,.041,.044),CLAY,tr=.62)
+    mi=Soup(); r=np.random.default_rng(3)
+    for z in np.arange(3.0,-40,-9.0): s.box((2.42,.24,z),(.16,.62,.12),hexc("d9d4c4"),CLAY); s.box((2.42,.50,z),(.17,.12,.13),(.02,.02,.02),PLAIN)
+    ms.append(s.done()); b=Soup(); bus(b); bz=-8.2; ms.append(b.done([[-.62,.05,bz,.0,1,1,1,1,0,0]]))
+    x,z,ys,t,r=scatter(21000,5,(-7,7.5,-22,4.2),lambda x,z,r:(np.abs(x)>rw+.06+.35*r.random(len(x))**2)&(r.random(len(x))<np.clip((np.abs(x)-rw)*1.6,.2,1))&(np.hypot(x-eye[0],z-eye[2])>.7),(.45,1.35)); ms+=split(rows(x,height(x,z),z,ys,t,r.normal(0,.12,(len(x),2))),TF(green=("56612f","6f7840","858450","474f2a","9a8e58")),5,eye)
+    x,z,ys,t,r=scatter(260,9,(-1.9,1.9,-9,4),lambda x,z,r:np.abs(x)>1.2,(.4,.8)); ms.append(N.litter(5,14).done(rows(x,0*x+.035,z,ys,t)))
+    T=[N.trunk_tree(5,8.8,15000,3.6,(.07,.13),stem=.34),N.trunk_tree(8,7.8,14000,3.4,(.07,.13),stem=.36)]; R=np.array([[sg*(3.5+.5*np.sin(k*2.3)),-.45,1.2-6.2*k-2.6*(sg>0),k*1.9+sg,1+.15*np.sin(k*3.1),.75,.75,.75,0,0] for k in range(7) for sg in(-1,1) if not(k==0 and sg>0) and not(k in(1,2) and sg<0)]); ms+=[T[0].done(R[::2]),T[1].done(R[1::2])]
+    ms+=far_trees(14,30,(34,52),(-1.0,1.0),tone=.5)
+    f=(1.18,.05,.55); L=Light(key=(-.35,-.05,.35),key_c=(.70,.26,.20),amb=(.20,.25,.36),rim=(-.9,.15),rim_c=(1.0,.34,.24),rim_k=1.25)
+    a,_=actor("sajib","stumble",0,f,L,Pose(),view=150,back=True,glow=(.40,.42,.50)); K=Light(key=(.3,.2,.6),key_c=(.8,.6,.45),amb=(.35,.35,.42),rim=(-.8,.4),rim_c=(1,.8,.6),rim_k=.8)
+    h,_=actor("helper","walk",12,(-1.98,.42,bz-.35),K,Pose(mouth="e",brow=.3),near=(.40,1.10,60),px=700,glow=.62,view=40)
+    lamps=[Lamp("sun",(-.5,.7,.3),(0,0,-3),(.13,.18,.28),size=26,haze=.6,blur=2.5),Lamp("spot",(-.62,1.0,bz+.10),(-.35,.25,2.5),(6.0,.50,.26),cone=70,soft=.8,haze=.42,blur=3,reach=26),Lamp("spot",(-.62,1.0,bz-9.6),(-.62,.45,-40),(420,340,225),cone=34,soft=.9,haze=2.2,blur=3,reach=60),Lamp("spot",(-.62,2.35,bz+.6),(-.62,1.2,bz-.5),(.55,.42,.26),cone=70,soft=1,haze=0,blur=4,reach=9)]
+    return Place(ms,lamps,[a,h],tuple(eye),(.02,1.22,-2.0),40,dark_sky((.040,.058,.092)),.9,0,1.0,.060,3.2,0,(.44,.56,.80),.026,None,.70,4.2,.35,2.1,dict(NIGHTFILM))
+
+def scare(q=1.0):
+    """He ran into a man in the dark; the torch shows what it was."""
+    H=Hills(21); eye=np.array([-.75,.52,3.0]); height=lambda x,z:(H(x,z,.010)-.5)*.10+(H(x,z,.05,1)-.5)*.05+(H(x,z,.22,2)-.5)*.018
+    mask=lambda x,z,y:(.25+.35*H(x,z,.03,1),np.clip(.45+.8*(H(x,z,.015)-.45),0,.8),0*x); ms=[terrain(height,mask,(-.2,.6),4.2,95,int(900*q))]
+    r=np.random.default_rng(5); gx,gz=np.meshgrid(np.arange(-13,13,.205),np.arange(-20,3.2,.185)); x=gx.ravel()+r.normal(0,.024,gx.size); z=gz.ravel()+r.normal(0,.024,gx.size); k=(r.random(len(x))>.06)&(np.hypot(x-eye[0],z-eye[2])>.7); x,z=x[k],z[k]; n=len(x); ms+=split(rows(x,height(x,z),z,np.stack([r.uniform(0,6.3,n),r.uniform(.8,1.3,n)],1),np.clip(1+r.normal(0,.13,(n,1))+r.normal(0,.03,(n,3)),.5,1.5),r.normal(0,.11,(n,2))),CL(),6,eye)
+    x,z,ys,t,r=scatter(9000,8,(-9,9,-13,2.8),lambda x,z,r:(r.random(len(x))<np.clip(H(x,z,.04,1)*2.2-.55,.1,1))&(np.hypot(x-eye[0],z-eye[2])>.7),(.4,1.1)); ms+=split(rows(x,height(x,z),z,ys,t,r.normal(0,.12,(len(x),2))),TF(green=("56612f","6f7840","858450","474f2a","9a8e58")),5,eye)
+    x,z,ys,t,r=scatter(700,9,(-7,7,-9,2.8),None,(.7,1.2)); ms.append(N.litter(2).done(rows(x,height(x,z)+.004,z,ys,t)))
+    P=N.date_palm(6,5.2,48,False,.5); ms.append(P.done([[3.9,0,-8.5,1.0,1,1,1,1,0,0],[-4.6,0,-10.5,3.0,1.1,1,1,1,0,0]])); ms+=far_trees(24,40,(30,48),(-1.0,1.0),tone=.5)
+    y=lambda x,z:float(height(np.array(x),np.array(z))); a=(-1.18,y(-1.18,0.),0.0); b=(.72,y(.72,-.25),-.25)
+    act,sk=actor("sajib","stumble",ST,a,TORCH,Pose(brow=1.0,lift=.6,eyes="wide",mouth="teeth",prop="torch"),24,view=30,glow=(.66,.63,.62)); hand=(a[0]+sk.hdn[0]*.17+sk.wrn[0],a[1]+sk.wrn[1]+sk.hdn[1]*.17,.03)
+    lit=Light(key=(-.80,-.30,.50),key_c=(1.35,1.12,.76),amb=(.07,.08,.12),rim=(.85,.35),rim_c=(.35,.45,.75),rim_k=.7); sc=Sheet(scarecrow(1700,lit,-.10),b,TALL,FOOT,(.78,.74,.66))
+    lamps=[Lamp("sun",(-.55,.62,-.62),(0,0,-3),(.050,.075,.130),size=24,haze=.55,blur=2.2),Lamp("spot",hand,(b[0],b[1]+1.25,b[2]-.05),(38,29,17.5),cone=25,soft=.8,haze=.85,blur=2.0,reach=40),Lamp("spot",(hand[0]+.02,hand[1]+.02,hand[2]+.06),(hand[0]+.8,0,hand[2]+.5),(1.9,1.42,.80),cone=64,soft=1.0,haze=.10,blur=3,reach=9)]
+    return Place(ms,lamps,[act,sc],tuple(eye),(-.18,1.02,-.6),44,dark_sky(),.9,0,1.0,.115,2.6,0,(.42,.58,.86),.0105,None,.65,3.2,.35,2.0,dict(NIGHTFILM))
+ST=30
+
+PLACES=dict(road=road,scare=scare,field=field,yard=yard,beel=beel)
 if __name__=="__main__":
     small="--small" in sys.argv; names=[a for a in sys.argv[1:] if a in PLACES] or list(PLACES); f=Film(960,540,1.35) if small else Film(1920,1080,2.0)
     for n in names:

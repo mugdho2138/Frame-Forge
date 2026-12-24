@@ -115,3 +115,14 @@ def aim(S,deg,near=True):
     from stickman.cinema.rig import UP,FORE
     s=(1 if S.neck[0]>0 else -1) if abs(S.neck[0])>.13 else (1 if S.turn>=0 else -1); a=np.array(S.shn); w=(S.wrn[0]-a[0])*.10; u=np.radians(-68+w*60); f=np.radians(deg+w*50); e=a+np.array([s*cos(u),sin(u)])*UP; h=e+np.array([s*cos(f),sin(f)])*FORE; t=lambda q:tuple(round(float(z),4) for z in q)
     return replace(S,eln=t(e),wrn=t(h),hdn=t((s*cos(f),sin(f))))
+
+def reach(S,near=None,far=None):
+    """Moves a hand to a place (metres from the middle, above the ground); the bones keep their length."""
+    from dataclasses import replace
+    from stickman.cinema.rig import UP,FORE
+    for side,q in(("n",near),("f",far)):
+        if q is None: continue
+        a=np.array(getattr(S,"sh"+side)); d=np.array(q[:2],float)-a; L=min(np.hypot(*d),(UP+FORE)*.985); u=d/np.hypot(*d); x=(L*L+UP*UP-FORE*FORE)/(2*L); h=np.sqrt(max(0,UP*UP-x*x)); v=np.array([-u[1],u[0]]); e=min((a+u*x+v*h,a+u*x-v*h),key=lambda z:z[1]); w=a+u*L; g=(w-e)/np.hypot(*(w-e))
+        if len(q)>2: r=np.radians(q[2]); g=np.array([cos(r),sin(r)])
+        t=lambda z:tuple(round(float(k),4) for k in z); S=replace(S,**{"el"+side:t(e),"wr"+side:t(w),"hd"+side:t(g)})
+    return S
