@@ -12,7 +12,7 @@ Read this before you write a film. It holds what went wrong in the first two pub
 | 4. Film code | Put the words on the times of the recording, fill in `SHOW` and `LEGS`, write the camera with `camera.py`. | It runs |
 | 5. Check | `python -m stickman check my_film --output check.jpg`. Repair every line, look at the whole sheet, rate it by eye (below). Repeat. | It says `ready to render` and your own rating is 9 or more |
 | 6. Movement | `python -m stickman test my_film --output test.mp4`: small and quick. | The movement is right |
-| 7. Film | `python -m stickman film my_film --output film.mp4 --audio sound.wav`. It runs the check again and refuses a film that fails. | |
+| 7. Film | `python -m stickman film my_film --output film.mp4 --audio sound.wav`. It runs the check again and refuses a film that fails. **Run it on Kaggle's graphics card by yourself, as [KAGGLE.md](KAGGLE.md) says.** | |
 
 Do only the step that was asked for. If one scene has to change, change that scene and leave the others alone.
 
@@ -142,5 +142,5 @@ The first two films were rendered five and six times and used about a tenth of a
 - Two workers for two processor cores. Nothing else heavy beside a render: it runs out of memory.
 - From the air, use light far copies of trees and flowers. A full wood of near trees triples the time of a frame.
 - One place in memory at a time: that is what `LEGS` does.
-- For a film of several minutes use a graphics card, see [SPEED.md](SPEED.md). Write and check it in chapters of about a minute.
+- Full renders run on Kaggle: [KAGGLE.md](KAGGLE.md). Write and check it in chapters of about a minute.
 - Quality comes before speed. After a change of the renderer, compare full-size frames of an old film before and after, and look at the places that differ most.

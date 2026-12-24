@@ -31,7 +31,7 @@ A profile shows that about three quarters of what is left is plain drawing of pi
 Any engine that renders a film in minutes does it on a graphics card. This one uses a card by itself as soon as its driver is there.
 
 - **Your own computer.** Most Intel and AMD processors have graphics built in. Run `Setup.cmd`, or `python -m stickman speed`, and read the line `drawn by`.
-- **A free one.** [`notebooks/Stickman_GPU.ipynb`](../notebooks/Stickman_GPU.ipynb) runs in Google Colab and on Kaggle.
+- **A free one, and the owner's choice for every full render.** [KAGGLE.md](KAGGLE.md) has the steps. [`notebooks/Stickman_GPU.ipynb`](../notebooks/Stickman_GPU.ipynb) runs in Google Colab and on Kaggle.
 
 Measured with the 7-second film `hello` at 1080 x 1920, everything included:
 
