@@ -10,7 +10,7 @@ import numpy as np, cv2, moderngl as gl
 from math import radians, tan, pi
 TEX=Path(__file__).with_name("textures")
 F="3f 3f 2f 3f 1f 1f 1f"; N=("p","n","uv","col","mat","ao","tr"); W=14  # one vertex
-GROUND,PLAIN,PLANT,BARK,WOOD,CLAY,TIN,GLOW,WATER,STRAW=range(10)
+GROUND,PLAIN,PLANT,BARK,WOOD,CLAY,TIN,GLOW,WATER,STRAW,TAR=range(11)
 
 def look(e,a,up=(0,1,0)):
     e,a=np.array(e,float),np.array(a,float); f=a-e; f/=np.linalg.norm(f); s=np.cross(f,up); s/=np.linalg.norm(s); u=np.cross(s,f); M=np.eye(4); M[0,:3],M[1,:3],M[2,:3]=s,u,-f; M[:3,3]=-M[:3,:3]@e; return M
@@ -60,7 +60,7 @@ vec4 nz(vec2 p){return texture(tN,p);}
 vec3 bump(vec3 n,vec3 t,vec3 m,float k){t=normalize(t-n*dot(n,t));vec3 b=cross(n,t);m=m*2.-1.;return normalize(n+(t*m.x+b*m.y)*k);}
 vec3 tri(sampler2D s,vec3 p,vec3 n,float k){vec3 w=pow(abs(n),vec3(4));w/=w.x+w.y+w.z;return texture(s,p.zy*k).rgb*w.x+texture(s,p.xz*k).rgb*w.y+texture(s,p.xy*k).rgb*w.z;}
 void main(){
- vec3 V=normalize(eye-P),n=normalize(Nn);bool leaf=M>1.5&&M<2.5||M>8.5;if(dot(n,V)<0.&&M>.5)n=-n;vec3 a=C;float ro=.85,sp=.04,tr=T,ao=A;
+ vec3 V=normalize(eye-P),n=normalize(Nn);bool leaf=M>1.5&&M<2.5||(M>8.5&&M<9.5);if(dot(n,V)<0.&&M>.5)n=-n;vec3 a=C;float ro=.85,sp=.04,tr=T,ao=A;
  if(M<.5){ // earth: C.r grass and moss, C.g wetness, C.b trodden
   vec4 m=nz(P.xz*.11),m2=nz(P.xz*.83+.3),m3=nz(P.xz*3.1);vec2 q=P.xz*.62;vec2 q2=mat2(.8,.6,-.6,.8)*P.xz*.47+.37;
   float mixr=smoothstep(.40,.60,m.b);
@@ -81,10 +81,15 @@ void main(){
   vec2 q=P.xz;vec3 r1=nz(q*.21+time*.004).rgb-.5,r2=nz(q*.83-time*.006).rgb-.5;n=normalize(vec3((r1.x*.05+r2.x*.022),1,(r1.z*.05+r2.z*.022)));vec3 R=reflect(-V,n);
   vec2 s=gl_FragCoord.xy*px;vec3 rf=texture(tR,vec2(s.x+n.x*.35,s.y+n.z*.55)).rgb;float fr=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 c=C*(irr(n)*amb*.8);for(int i=0;i<NL;i++){vec3 L,S;vec3 lc=lamp(i,P,L,S);if(LP[i].w<.5){vec3 H=normalize(L+V);c+=lc*shade(i,S,1.)*pow(max(dot(n,H),0.),700.)*9.;}}
   O=vec4(mix(c,rf,clamp(fr*1.0+.03,0.,1.)),1);G=vec4(n*.5+.5,length(eye-P));return;}
+ else if(M>9.5){ // an old tar road: small stones, cracks, patches, dust at the edges; C.g damp in the wheel tracks, C.b dust
+  vec2 q=P.xz;vec4 g=nz(q*.16),g2=nz(q*1.3),g3=nz(q*5.3+.2),g4=nz(mat2(.8,.6,-.6,.8)*q*7.3+.7);float st=smoothstep(.52,.70,g4.b*.6+g3.a*.4);a=vec3(.100,.097,.093)*(.70+.6*g.r)*(.75+.5*g2.g);a=mix(a,vec3(.26,.24,.215)*(.6+.8*g3.r),st*.55);
+  float pt=smoothstep(.565,.575,nz(q*.055+.31).r);a=mix(a,a*.45,pt*.8);float w=nz(q*.7).r*.05;float cr=smoothstep(.010,.002,abs(nz(q*.19+w).b-.5))+.7*smoothstep(.012,.003,abs(nz(q*.43+w+.4).g-.46))*step(.50,g.a);cr=clamp(cr*(1.-pt),0.,1.);a*=1.-.72*cr;
+  a=mix(a,vec3(.21,.16,.11)*(.6+.7*g2.r),clamp(C.b*(.45+1.1*g3.g),0.,1.));float dm=clamp(C.g*(.35+1.3*g.a)+wet*.18,0.,1.)*(1.-C.b);a*=mix(1.,.55,dm);ro=mix(.88,.42,dm);sp=.05;
+  vec2 e=vec2(.003,0);float h0=nz(q*5.3+.2).a+nz(mat2(.8,.6,-.6,.8)*q*7.3+.7).b;vec3 d=vec3(nz((q+e.xy)*5.3+.2).a+nz(mat2(.8,.6,-.6,.8)*(q+e.xy)*7.3+.7).b-h0,0,nz((q+e.yx)*5.3+.2).a+nz(mat2(.8,.6,-.6,.8)*(q+e.yx)*7.3+.7).b-h0);n=normalize(n-d*mix(1.3,.38,dm)-vec3(cr*.10,0,0));tr=0.;}
  else{a*=.7+.6*nz(vec2(U.x*3.,U.y*.2)+P.xz*.3).g;ro=mix(.6,.4,wet);sp=.05;}
  float nv=max(dot(n,V),.02);vec3 R=reflect(-V,n);vec3 F0=vec3(sp);if(M>5.5&&M<6.5)F0=mix(F0,a,.6);
  vec3 up=irr(n)*amb;if(leaf)up=mix(up,irr(vec3(0,1,0))*amb,.35)+irr(-n)*amb*tr*.35;
- vec3 c=a*up*ao;vec3 Fr=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=sky(R,ro*8.)*amb*Fr*ao*(R.y<0.?.35:1.);
+ vec3 c=a*up*ao;vec3 Fr=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=sky(R,ro*8.)*amb*Fr*ao*(R.y<0.?.35:1.)*(M>9.5?.22:1.);
  for(int i=0;i<NL;i++){vec3 L,S;vec3 lc=lamp(i,P,L,S);if(max(lc.r,max(lc.g,lc.b))<1e-5)continue;float d=dot(n,L),nl=max(d,0.);float s=shade(i,S,abs(d));if(s<=0.)continue;
   vec3 H=normalize(L+V);float nh=max(dot(n,H),0.),al=ro*ro,q=nh*nh*(al*al-1.)+1.,D=al*al/(3.14159*q*q),k=(ro+1.)*(ro+1.)/8.,g=1./((nv*(1.-k)+k)*(nl*(1.-k)+k)*4.);vec3 f=F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.);
   vec3 dif=a*nl;if(leaf)dif=a*mix(nl,abs(d)*.55+.2,.5)+a*vec3(1.15,1.2,.6)*tr*max(-d,0.)*.75+a*tr*pow(max(dot(-V,L),0.),6.)*1.2;c+=lc*s*(dif*mix(ao,1.,.45)+min(D*g,30.)*f*nl*ao);}
@@ -200,7 +205,8 @@ class Film:
                 if mir and m[0][0,11]==WATER: continue
                 va.render(instances=n)
             if mir: c.disable_direct(0x3000)
-            c.enable(gl.BLEND); c.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); fb.color_mask=((True,)*4,(False,)*4); s.cards(L,VP,eye,(V[0,0],0,V[0,2]),.02); c.disable(gl.BLEND); fb.color_mask=((False,)*4,(True,)*4); c.depth_func="<="; s.cards(L,VP,eye,(V[0,0],0,V[0,2]),.5); c.depth_func="<"; fb.color_mask=((True,)*4,(True,)*4)
+            c.enable(gl.BLEND); c.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); fb.color_mask=((True,)*4,(False,)*4); fb.depth_mask=False; s.cards(L,VP,eye,(V[0,0],0,V[0,2]),.004); fb.depth_mask=True; c.disable(gl.BLEND);  # glass and breath leave no depth behind
+            fb.color_mask=((False,)*4,(True,)*4); c.depth_func="<="; s.cards(L,VP,eye,(V[0,0],0,V[0,2]),.5); c.depth_func="<"; fb.color_mask=((True,)*4,(True,)*4)
         if L.water is not None:
             e=eye.copy(); e[1]=2*L.water-e[1]; a=np.array(L.at,float); a[1]=2*L.water-a[1]; Fm=np.diag([1,-1,1,1.]); Fm[1,3]=2*L.water; Vm=V@Fm; scene(s.rf,persp(L.fov,asp)@Vm,e,V,True,(s.W,s.H))
         scene(s.fb,VP,eye,V,False,(s.w,s.h)); c.disable(gl.DEPTH_TEST)
@@ -210,7 +216,7 @@ class Film:
         im=np.frombuffer(s.ou.read(),"f2").reshape(s.h,s.w,4)[::-1,:,:3].astype("f4"); return s.develop(im,L.grade)
     def develop(s,im,g):
         """From light to film: size, glow round lamps, curve, colour, grain."""
-        bad=~np.isfinite(im).all(-1); im=np.nan_to_num(im,posinf=50); im[bad]=cv2.blur(im,(5,5))[bad] if bad.any() else 0; im=np.minimum(im,30); im[:,-6:]=im[:,-7:-6]; im[:,:6]=im[:,6:7]; im[:6]=im[6:7]; im[-6:]=im[-7:-6]; im=cv2.resize(im,(s.W,s.H),interpolation=cv2.INTER_AREA); b=np.maximum(im-g.get("knee",.9),0); q=0
+        bad=~np.isfinite(im).all(-1); im=np.nan_to_num(im,posinf=50); im[bad]=cv2.blur(im,(5,5))[bad] if bad.any() else 0; im=np.minimum(im,30); im[:,-2:]=im[:,-3:-2]; im[:,:2]=im[:,2:3]; im[:2]=im[2:3]; im[-2:]=im[-3:-2]; im=cv2.resize(im,(s.W,s.H),interpolation=cv2.INTER_AREA); b=np.maximum(im-g.get("knee",.9),0); q=0
         for r,k in((5,.35),(18,.30),(60,.35)): q=q+cv2.GaussianBlur(b,(0,0),r)*k
         im=im+q*g.get("bloom",.5); a=im*.62; im=np.clip((a*(2.51*a+.03))/(a*(2.43*a+.59)+.14),0,1); im=im**(1/2.2)
         l=im@np.array([.299,.587,.114],"f4"); im=l[...,None]+(im-l[...,None])*g.get("sat",1.05); sh_,hi=np.array(g.get("shadow",(0,0,0)),"f4"),np.array(g.get("light",(0,0,0)),"f4"); im=im+sh_*(1-l[...,None])**2+hi*l[...,None]**2; c=g.get("contrast",1.0); im=(im-.42)*c+.42

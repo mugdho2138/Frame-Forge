@@ -232,6 +232,12 @@ def torso(R):
             k.move_to(*B(-f*1.2,.10)); k.line_to(*B(-f*1.2,t*1.1)); k.line_to(*B(f*1.2,t*1.1)); k.line_to(*B(f*1.2,-.1)); k.close_path(); p.soft(L.low_color,*B(-f,0),*B(f,t),.84,1.05); k.fill()
             for i,x in enumerate((-.75,-.40,-.05,.30,.62)): k.move_to(*B(f*1.1,.02+.05*i)); k.curve_to(*B(f*.4,t*.35+.02*i),*B(x*f*.7,t*.62),*B(x*f*.75-.02,t*1.05)); p.ink(.008,INK,.34); k.move_to(*B(f*1.1,.032+.05*i)); k.curve_to(*B(f*.4,t*.35+.032*i),*B(x*f*.7+.012,t*.62),*B(x*f*.75-.008,t*1.05)); p.ink(.010,"ffffff",.25)
             k.move_to(*B(f*1.15,-.02)); k.curve_to(*B(f*.3,t*.22),*B(-f*.7,t*.45),*B(-f*1.0,t*.95)); p.ink(.036,L.trim); k.move_to(*B(f*1.15,.030)); k.curve_to(*B(f*.35,t*.29),*B(-f*.60,t*.50),*B(-f*.88,t*.98)); p.ink(.008,L.trim)
+        elif W.neck=="shirt":   # a thin cotton shirt with checks, buttons and a pocket
+            for i,x in enumerate(np.arange(-f*1.15,f*1.15,.042)): ln((x,-.05),(x*1.02,t),w=.007 if i%2 else .015,c="f1ead8",a=.38)
+            for i,y in enumerate(np.arange(-.04,t,.042)): k.move_to(*B(-f*1.2,y+.008)); k.curve_to(*B(-f*.4,y-.010),*B(f*.4,y-.010),*B(f*1.2,y+.008)); p.ink(.007 if i%2 else .015,"f1ead8",.34)
+            if not R.back:
+                ln((m+.018,-.04),(m+.018,t*.92),w=.007,a=.5); [(p.oval(*B(m,.07+.085*i),.008,.008),k.set_source_rgb(*RGB("f4efe2")),k.fill_preserve(),p.ink(.004)) for i in range(5)]
+                for q in(-1,1): k.move_to(*B(m,t*.86)); k.line_to(*B(m+q*.075,t*.76)); k.line_to(*B(m+q*.125,t*.98)); k.line_to(*B(m+q*.03,t*1.02)); k.close_path(); k.set_source_rgb(*SH(W.top,1.12)); k.fill_preserve(); p.ink(.012)
         elif W.neck=="jacket":
             if not R.back:
                 k.move_to(*B(m-.05,t*1.1)); k.line_to(*B(m-.035,-.1)); k.line_to(*B(m+.045,-.1)); k.line_to(*B(m+.05,t*1.1)); k.close_path(); k.set_source_rgb(*RGB("d9c48f")); k.fill()

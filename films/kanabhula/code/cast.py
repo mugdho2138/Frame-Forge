@@ -7,7 +7,8 @@ LK=lambda **a:replace(Look(low="none",scarf="",low_color="ffffff"),**a)
 SKN="d79c6c"
 CAST=dict(
  sajib=Who(LK(name="sajib",skin=SKN,hair="241b1a",belly=.92,size=1.0),top="3e6b58",legs="4a4f5c",feet="shoe",shoe="8a6a4a",hair="sajib",neck="knit",bag=True),
- sajib_dawn=Who(LK(name="sajib",skin=SKN,hair="241b1a",belly=.92),top="3e6b58",legs="4a4f5c",feet="shoe",shoe="8a6a4a",hair="sajib",neck="knit",shawl=True,mud=1.0,cold=1.0),
+ sajib_home=Who(LK(name="sajib",skin=SKN,hair="241b1a",belly=.92),top="7f9bb0",legs="5b5348",feet="shoe",shoe="8a6a4a",hair="sajib",neck="shirt",sleeve="half",bag=True),
+ sajib_dawn=Who(LK(name="sajib",skin=SKN,hair="241b1a",belly=.92),top="3e6b58",legs="4a4f5c",feet="shoe",shoe="8a6a4a",hair="sajib",neck="knit",shawl=True,mud=1.0,cold=.35),
  baba=Who(LK(name="baba",skin="c98c5e",hair="6f6863",beard="moustache",beard_color="8d8680",belly=.98,size=.985,low_color="3f6478",low_line="e6d3a4"),top="e9e4d6",low="lungi",hair="baba",neck="genji",sleeve="none",age=.75),
  baba_dawn=Who(LK(name="baba",skin="c98c5e",hair="6f6863",beard="moustache",beard_color="8d8680",belly=.98,size=.985,low_color="3f6478",low_line="e6d3a4"),top="e9e4d6",low="lungi",hair="baba",neck="genji",sleeve="none",age=.95,shawl=True,mud=1.0,cold=1.0),
  dadi=Who(LK(name="dadi",skin="c9936a",hair="a8a29a",belly=.92,size=.86,low_color="b99a78",trim="6e2530",glasses="round",lips="b5483c"),top="6e2530",low="saree",hair="dadi",neck="saree",sleeve="half",age=1.0,wrap="4d5a45"),

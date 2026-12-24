@@ -99,7 +99,7 @@ def mora(s,c,h,w,seed):
     for i in range(9): s.tube(c+np.stack([w*(.98-i*.108)*np.cos(a),0*a+h*(1.0+.012*(i%2)),w*(.98-i*.108)*np.sin(a)],1),.0105,hexc(("c2a264","a3834a")[i%2]),STRAW,6)
     turned(s,c,[(.001,h*.985),(w*.97,h*.985),(w*.98,h*.95)],hexc("7a6236"),STRAW)
 
-def yard(q=1.0):
+def yard(q=1.0,day=False):
     """Dadi's clay stove, a winter night years ago."""
     H=Hills(8); eye=np.array([.15,.80,3.75]); st=np.array([.0,0,.15]); g=np.linspace
     height=lambda x,z:(H(x,z,.02)-.5)*.05+(H(x,z,.11,1)-.5)*.018+(H(x,z,.5,2)-.5)*.007-np.clip(np.hypot(x+3,z+4)-7,0,3)*.02
@@ -110,8 +110,11 @@ def yard(q=1.0):
     Y,Z=np.meshgrid(g(.32,2.75,40),g(-5,-1.62,40),indexing="ij"); clay(s,np.stack([-.9+0*Y,Y,Z],-1),np.stack([Z,Y],-1),W*.95,2,flip=True)
     X,T=np.meshgrid(g(-1.35,5.4,140),g(0,1,26)); e=np.clip(T*2-1,0,1); PY=.34*np.minimum(1,T*2)**.8; PZ=-.72+.07*(1-np.minimum(1,T*2))-.95*e; clay(s,np.stack([X,PY,PZ],-1),np.stack([X,PY+PZ],-1),hexc("a07c58"),3,.014)
     Y,Z=np.meshgrid(g(-.02,.34,8),g(-5,-.72,40),indexing="ij"); clay(s,np.stack([-1.35-.05*(.34-Y),Y,Z],-1),np.stack([Z,Y],-1),hexc("a07c58"),4,.012,flip=True)
-    for i in range(5): s.box((2.10+i*.168,1.22,-1.575),(.160,1.86,.035),hexc(("5d4630","66503a","543f2b")[i%3]),WOOD,tr=.0)
-    for y in(.62,1.75): s.box((2.44,y,-1.545),(.80,.09,.03),hexc("4f3b28"),WOOD)
+    if day:  # the door stands open: a dark room, one leaf folded back
+        s.box((2.44,1.22,-1.60),(.84,1.86,.02),(.012,.010,.009),CLAY); [s.box((2.93+.02*i,1.22,-1.52+i*.15),(.03,1.80,.142),hexc(("5d4630","66503a")[i%2]),WOOD) for i in range(3)]
+    else:
+     for i in range(5): s.box((2.10+i*.168,1.22,-1.575),(.160,1.86,.035),hexc(("5d4630","66503a","543f2b")[i%3]),WOOD,tr=.0)
+    for y in(() if day else(.62,1.75)): s.box((2.44,y,-1.545),(.80,.09,.03),hexc("4f3b28"),WOOD)
     for x in(1.98,2.90): s.box((x,1.24,-1.56),(.075,1.84,.09),hexc("4b3725"),WOOD)
     s.box((2.44,2.15,-1.56),(1.0,.08,.09),hexc("4b3725"),WOOD)
     for x in(-1.18,1.32,3.75): t=g(0,1,30); s.tube(np.stack([x+.02*np.sin(t*5),.30+1.95*t,-.90+0*t],1),.040*(1+.12*(np.arange(30)%7==0)),hexc("8f7a48"),PLAIN,12,1,.35)
@@ -122,7 +125,7 @@ def yard(q=1.0):
     a=g(0,2*pi,73)[:-1]; y=g(0,1,22); R=.33*(1-.20*y**2.5)[:,None]*(1+.03*np.sin(a*3+1)+.02*np.sin(a*7)); G=np.stack(np.broadcast_arrays(st[0]+R*1.25*np.cos(a),.27*y[:,None],st[2]+R*np.sin(a)),-1); s.grid(G,np.stack(np.broadcast_arrays(a*.5,y[:,None]*.4),-1),hexc("6e4a32"),CLAY,wrap=True,flip=True)
     turned(s,st,[(.40,.262),(.34,.285),(.20,.285),(.165,.27),(.15,.20)],hexc("5a3b28"),CLAY,48,1,.02)
     th=g(0,pi,20); mz=st[2]+.335; ring=lambda r0,z:np.stack([st[0]+r0*np.cos(th)*1.15,r0*np.sin(th)*1.25,np.full(20,z)],1)
-    s.add(np.concatenate([[(st[0],.04,mz)],ring(.118,mz)]),(0,0,1),(0,0),(.16,.022,.004),GLOW,1,1.3,[(0,1+i,2+i) for i in range(19)]); s.tube(ring(.135,mz),.030,hexc("4a2f20"),CLAY,10,1,0,(1,2))
+    s.add(np.concatenate([[(st[0],.04,mz)],ring(.118,mz)]),(0,0,1),(0,0),(.006,.005,.005) if day else(.16,.022,.004),GLOW,1,1.3,[(0,1+i,2+i) for i in range(19)]); s.tube(ring(.135,mz),.030,hexc("4a2f20"),CLAY,10,1,0,(1,2))
     turned(s,st+[0,.300,0],[(.02,.0),(.12,.01),(.185,.06),(.20,.12),(.175,.185),(.125,.225),(.145,.25),(.150,.258),(.135,.262),(.118,.24),(.12,.20)],hexc("3a322c"),TIN,56,2,.006)
     turned(s,st+[.0,.300,0],[(.145,.262),(.09,.292),(.03,.305),(.022,.33),(.03,.345),(.001,.35)],hexc("4a413a"),TIN,40)
     # wood that burns and wood that waits
@@ -135,7 +138,7 @@ def yard(q=1.0):
     KD=(-1.03,0,.42); KK=(.98,0,.52)
     mora(s,(KD[0]-.045,0,KD[2]-.13),.232,.185,1); mora(s,(KK[0]+.045,0,KK[2]-.12),.190,.155,2)
     # the lantern on its post
-    lx=np.array([1.32,1.52,-.80]); tin=hexc("6e6a62"); turned(s,lx,[(.075,0),(.078,.05),(.05,.065),(.045,.07)],tin,TIN,28); turned(s,lx,[(.040,.075),(.058,.12),(.055,.165),(.036,.205)],(2.6,1.50,.50),GLOW,28,tr=1.0); turned(s,lx,[(.045,.205),(.055,.215),(.04,.25),(.02,.275),(.001,.28)],tin,TIN,28); s.tube([lx+[-.075,.05,0],lx+[-.082,.16,0],lx+[-.05,.26,0],lx+[0,.36,0],lx+[.05,.26,0],lx+[.082,.16,0],lx+[.075,.05,0]],.005,tin,TIN,6); s.tube([lx+[0,.36,0],lx+[0,.45,-.03]],.004,tin,TIN,5)
+    lx=np.array([1.32,1.52,-.80]); tin=hexc("6e6a62"); turned(s,lx,[(.075,0),(.078,.05),(.05,.065),(.045,.07)],tin,TIN,28); turned(s,lx,[(.040,.075),(.058,.12),(.055,.165),(.036,.205)],(.16,.17,.15) if day else(2.6,1.50,.50),GLOW,28,tr=1.0); turned(s,lx,[(.045,.205),(.055,.215),(.04,.25),(.02,.275),(.001,.28)],tin,TIN,28); s.tube([lx+[-.075,.05,0],lx+[-.082,.16,0],lx+[-.05,.26,0],lx+[0,.36,0],lx+[.05,.26,0],lx+[.082,.16,0],lx+[.075,.05,0]],.005,tin,TIN,6); s.tube([lx+[0,.36,0],lx+[0,.45,-.03]],.004,tin,TIN,5)
     ms.append(s.done())
     x,z,ys,t,r=scatter(1300,2,(-7,7,-7,2.6),lambda x,z,r:(np.hypot((x-.1)*.8,z-.6)>2.3+r.random(len(x)))&~((x>-1.5)&(z<-.6)),(.4,1.1)); ms+=split(rows(x,height(x,z),z,ys,t),TF(),6,eye)
     x,z,ys,t,r=scatter(130,3,(-2.6,2.6,-.6,2.6),None,(.4,.9)); ms.append(N.litter(3,26).done(rows(x,height(x,z)+.004,z,ys,t)))
@@ -179,7 +182,7 @@ def bus(s):
     for y in(1.46,2.26): s.box((0,y,.012),(1.86,.06,.05),cream*.55,PLAIN,tr=.3)
     s.box((0,B-.12,.06),(w+.06,.17,.14),hexc("9a978c"),TIN); s.box((0,.92,.012),(.62,.17,.02),hexc("d8b23a"),PLAIN,tr=.2); s.box((-.62,.90,.010),(.40,.36,.02),body*.7,PLAIN,tr=.4)
     for sg in(-1,1):
-        s.box((sg*.96,.92,.02),(.17,.27,.05),(5.2,.16,.06),GLOW,tr=1.0); s.box((sg*.96,.70,.02),(.17,.11,.05),hexc("b5651d"),PLAIN,tr=.6); s.box((sg*(w/2+.002),1.86,-4.6),(.02,.62,8.6),(.010,.012,.014),PLAIN,tr=.86)
+        s.box((sg*.96,.92,.02),(.17,.27,.05),(5.2,.16,.06),GLOW,tr=1.0); s.box((sg*.96,.70,.02),(.17,.11,.05),hexc("b5651d"),PLAIN,tr=.6); s.box((sg*(w/2+.002),1.86,-4.6),(.02,.62,8.6),(.20,.12,.052),GLOW,tr=1.0); [s.box((sg*(w/2+.008),1.86,-.35-k*1.06),(.02,.66,.085),cream*.6,PLAIN,tr=.3) for k in range(9)]
         for z in(-1.9,-7.4): turned_x(s,(sg*(w/2-.16),.46,z),.46,.26)
         s.tube([(sg*.45-.55,.62,.09),(sg*.45-.55+0*sg,2.9,.09)],.018,hexc("9a978c"),TIN,8)
     for i in range(8): s.tube([(-1.0,.74+i*.28,.09),(-.10,.74+i*.28,.09)],.014,hexc("9a978c"),TIN,7)
@@ -197,7 +200,8 @@ def road(q=1.0):
     mask=lambda x,z,y:(np.clip((np.abs(x)-rw-.10)*1.6,0,.7)+.15*H(x,z,.05,1),np.clip(.42+.5*(H(x,z,.03)-.4),0,.85),0*x)
     ms=[terrain(height,mask,(.5,.8),4.2,95,int(900*q))]; s=Soup()
     # the tar: worn at the edges, patched, wet with fog
-    X,Z=np.meshgrid(np.linspace(-1,1,90),np.concatenate([np.linspace(5,-14,420),np.linspace(-14.3,-80,120)])); ed=rw+.12*(H(X*0+np.sign(X)*7,Z,.09,1)-.5)*2+.07*(H(np.sign(X)*3,Z,.5,2)-.5)*2; P=np.stack([X*ed,.045*(1-X**2)+.012-.06*np.abs(X)**24+(H(X*2,Z,.12,1)-.5)*.016,Z],-1); s.grid(P,np.stack([P[...,0]*1.0,Z],-1),(.040,.041,.044),CLAY,tr=.62)
+    X,Z=np.meshgrid(np.linspace(-1,1,110),np.concatenate([np.linspace(5,-14,420),np.linspace(-14.3,-80,120)])); ed=rw+.14*(H(X*0+np.sign(X)*7,Z,.09,1)-.5)*2+.09*(H(np.sign(X)*3,Z,.5,2)-.5)*2; P=np.stack([X*ed,.040*(1-X**2)+.012-.06*np.abs(X)**24-.012*(np.exp(-((np.abs(X)-.45)/.13)**2)),Z],-1)
+    damp=np.exp(-((np.abs(X)-.45)/.16)**2)*.75+.18; dust=np.clip((np.abs(X)-.80)*5.2+(H(X*2,Z,.12,1)-.5)*1.3,0,1); s.grid(P,np.stack([P[...,0],Z],-1),np.stack([0*X,damp,dust],-1),TAR)
     mi=Soup(); r=np.random.default_rng(3)
     for z in np.arange(3.0,-40,-9.0): s.box((2.42,.24,z),(.16,.62,.12),hexc("d9d4c4"),CLAY); s.box((2.42,.50,z),(.17,.12,.13),(.02,.02,.02),PLAIN)
     ms.append(s.done()); b=Soup(); bus(b); bz=-8.2; ms.append(b.done([[-.62,.05,bz,.0,1,1,1,1,0,0]]))
