@@ -6,6 +6,8 @@ Flat, inked cartoon people in a detailed 3D world, filmed by one flowing camera.
 
 ![Scenes from the two bundled films](media/scenes.jpg)
 
+**Two kinds of people.** The classic ones are described here. The upgraded ones, with joints, real recorded movement and film light, are in [cinema](cinema/README.md).
+
 ## Start
 
 **Windows:** download the repository, open the `stickman` folder and double-click `Setup.cmd`. It installs what is needed and times your computer. Then, in a terminal in this folder:
