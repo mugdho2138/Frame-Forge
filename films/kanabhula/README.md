@@ -9,3 +9,5 @@ Everything here belongs to its owner.
 ## First minute
 
 `python shots.py` (add `--small` for a quick look) makes the 15 pictures in `images/minute-1`, `python minute.py` the render sheet: three pages of shots and one page with the time, weather and fog of every scene. Times are estimates until the voice is recorded.
+
+`python move1.py out.mp4 15` makes the whole minute as a small film to judge movement (`grid out.png 3 12.5 40` shows single moments). `stickman/cinema/body.py` holds the upright body that stands, sits, turns and reaches under a camera that may go all the way round.

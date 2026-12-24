@@ -36,9 +36,9 @@ class Place:
 
 VS="""#version 330
 in vec3 p,n;in vec2 uv;in vec3 col;in float mat,ao,tr;in vec4 i0;in vec4 i1;in vec2 i2;
-uniform mat4 VP;uniform float clipy,clips;out vec3 P,Nn,C;out vec2 U;flat out float M;out float A,T;out float gl_ClipDistance[1];
+uniform mat4 VP;uniform vec3 off;uniform float clipy,clips;out vec3 P,Nn,C;out vec2 U;flat out float M;out float A,T;out float gl_ClipDistance[1];
 void main(){float c=cos(i0.w),s=sin(i0.w);mat3 R=mat3(c,0,-s,0,1,0,s,0,c);vec3 q=R*(p*i1.w);q.xz+=i2*q.y*(.6+.4*q.y/max(i1.w,.01));
-P=q+i0.xyz;Nn=R*n;U=uv;C=col*i1.rgb;M=mat;A=ao;T=tr;gl_Position=VP*vec4(P,1);gl_ClipDistance[0]=clips==0.?1.:(P.y-clipy)*clips;}"""
+P=q+i0.xyz+off;Nn=R*n;U=uv;C=col*i1.rgb;M=mat;A=ao;T=tr;gl_Position=VP*vec4(P,1);gl_ClipDistance[0]=clips==0.?1.:(P.y-clipy)*clips;}"""
 COMMON="""
 uniform sampler2D tN;uniform sampler2DShadow sm0,sm1,sm2,sm3;uniform mat4 LM[4];uniform vec4 LP[4];uniform vec3 LD[4],LC[4];uniform vec4 LQ[4];uniform int NL;
 float shv(int i,vec3 q,float b){vec3 u=vec3(q.xy,q.z-b);return i==0?texture(sm0,u):i==1?texture(sm1,u):i==2?texture(sm2,u):texture(sm3,u);}
@@ -96,7 +96,7 @@ void main(){
  if(mirror==1){float r=length(eye-P);c=mix(fogc,c,exp(-r*fogd));}
  if(!(dot(c,c)<1e8))c=a*up;O=vec4(c,1);G=vec4(n*.5+.5,length(eye-P));}"""
 SHV="""#version 330
-in vec3 p;in vec4 i0;in vec4 i1;in vec2 i2;uniform mat4 VP;void main(){float c=cos(i0.w),s=sin(i0.w);vec3 q=mat3(c,0,-s,0,1,0,s,0,c)*(p*i1.w);q.xz+=i2*q.y*(.6+.4*q.y/max(i1.w,.01));gl_Position=VP*vec4(q+i0.xyz,1);}"""
+in vec3 p;in vec4 i0;in vec4 i1;in vec2 i2;uniform mat4 VP;uniform vec3 off;void main(){float c=cos(i0.w),s=sin(i0.w);vec3 q=mat3(c,0,-s,0,1,0,s,0,c)*(p*i1.w);q.xz+=i2*q.y*(.6+.4*q.y/max(i1.w,.01));gl_Position=VP*vec4(q+i0.xyz+off,1);}"""
 QV="""#version 330
 in vec2 q;out vec2 u;void main(){u=q*.5+.5;gl_Position=vec4(q,0,1);}"""
 CV="""#version 330
@@ -142,7 +142,8 @@ def sh(env):
     return np.array([(e*(b*w)[...,None]).sum((0,1))*a*k/pi for (b,a),k in zip(B,K)],"f4")
 
 class Film:
-    def __init__(s,W_=1920,H_=1080,ss=1.6,ctx=None):
+    def __init__(s,W_=1920,H_=1080,ss=1.6,ctx=None,shadow=3072,steps=96):
+        s.sh,s.steps,s.quick=shadow,steps,False  # quick: grass throws no shadows
         if ctx is None:
             from stickman.render import context; ctx=context()
         c=s.c=ctx; s.W,s.H,s.w,s.h=W_,H_,int(W_*ss),int(H_*ss); s.P=c.program(vertex_shader=VS,fragment_shader=FS); s.S=c.program(vertex_shader=SHV,fragment_shader="#version 330\nvoid main(){}")
@@ -158,14 +159,14 @@ class Film:
         s.ao=ht(s.w//2,s.h//2,1); s.af=c.framebuffer([s.ao]); s.fo=ht(W_,H_,4); s.ff=c.framebuffer([s.fo]); s.ou=ht(s.w,s.h,4); s.of=c.framebuffer([s.ou]); s.sm=[]
         for t in(s.col,s.g,s.rc,s.rg,s.ao,s.fo): t.repeat_x=t.repeat_y=False
         for t in(s.g,s.rg): t.filter=(gl.NEAREST,gl.NEAREST)  # never mix the depth of a leaf with the sky behind it
-        for _ in range(4): d=c.depth_texture((3072,3072)); d.compare_func="<="; d.filter=(gl.LINEAR,gl.LINEAR); s.sm.append((d,c.framebuffer(depth_attachment=d)))
+        for _ in range(4): d=c.depth_texture((shadow,shadow)); d.compare_func="<="; d.filter=(gl.LINEAR,gl.LINEAR); s.sm.append((d,c.framebuffer(depth_attachment=d)))
         s.kept={}
     def load(s,m):
-        k=id(m)
+        k=(id(m[0]),id(m[2]))
         if k not in s.kept:
-            v,i,r=m; a=s.c.buffer(v.astype("f4").tobytes()); b=s.c.buffer(i.astype("u4").tobytes()); q=s.c.buffer(r.tobytes()); 
+            v,i,r=m[:3]; a=s.c.buffer(v.astype("f4").tobytes()); b=s.c.buffer(i.astype("u4").tobytes()); q=s.c.buffer(r.tobytes()); 
             s.kept[k]=(m,s.c.vertex_array(s.P,[(a,F,*N),(q,"4f 4f 2f/i","i0","i1","i2")],b),s.c.vertex_array(s.S,[(a,"3f 44x","p"),(q,"4f 4f 2f/i","i0","i1","i2")],b),len(r))
-        return s.kept[k]
+        return s.kept[k][:4]+((m[3] if len(m)>3 else (0,0,0)),)
     def set(s,p,**kw):
         for k,v in kw.items():
             if k in p:
@@ -187,11 +188,13 @@ class Film:
         tv=s.kept[k][1]; lm,lp,ld,lc,lq,hz=[np.zeros(x,"f4") for x in((4,16),(4,4),(4,3),(4,3),(4,4),4)]
         for i,l in enumerate(L.lamps):
             if l.kind=="sun":
-                d=np.array(l.pos,float); d/=np.linalg.norm(d); a=np.array(l.aim,float); m=ortho(l.size,l.size,.1,120)@look(a+d*60,a,(0,1,0) if abs(d[1])<.95 else (1,0,0)); lp[i]=(*d,0); lq[i]=(0,0,l.blur/3072*20/l.size*3,.0009)
+                d=np.array(l.pos,float); d/=np.linalg.norm(d); a=np.array(l.aim,float); m=ortho(l.size,l.size,.1,120)@look(a+d*60,a,(0,1,0) if abs(d[1])<.95 else (1,0,0)); lp[i]=(*d,0); lq[i]=(0,0,l.blur/s.sh*20/l.size*3,.0009)
             else:
-                a=np.array(l.aim,float)-l.pos; a/=np.linalg.norm(a); m=persp(min(150,l.cone*2+6),1,.06,l.reach)@look(l.pos,l.aim,(0,1,0) if abs(a[1])<.95 else (1,0,0)); lp[i]=(*l.pos,1); ld[i]=a; co=np.cos(radians(l.cone)); lq[i]=(co,co+(1-co)*l.soft+1e-4,l.blur/3072*3,.0006)
+                a=np.array(l.aim,float)-l.pos; a/=np.linalg.norm(a); m=persp(min(150,l.cone*2+6),1,.06,l.reach)@look(l.pos,l.aim,(0,1,0) if abs(a[1])<.95 else (1,0,0)); lp[i]=(*l.pos,1); ld[i]=a; co=np.cos(radians(l.cone)); lq[i]=(co,co+(1-co)*l.soft+1e-4,l.blur/s.sh*3,.0006)
             lm[i]=m.T.ravel(); lc[i]=l.color; hz[i]=l.haze; d,f=s.sm[i]; f.use(); f.clear(depth=1.0); s.S["VP"].write(m.T.astype("f4").tobytes()); c.disable(gl.CULL_FACE)
-            for _,_,va,n in M: va.render(instances=n)
+            for _,_,va,n,o in M:
+                if s.quick and n>300: continue
+                s.S['off'].value=tuple(o); va.render(instances=n)
             r=np.cross((0,1,0),(np.array(l.pos,float) if l.kind=="sun" else np.array(l.pos,float)-l.aim)); r/=max(np.linalg.norm(r),1e-6); r=np.array([V[0,0],0,V[0,2]]) if np.linalg.norm(r)<.1 else r
             f.color_mask=(); s.cards(L,m,eye,r,.5)
         ligh=dict(LM=lm,LP=lp,LD=ld,LC=lc,LQ=lq,NL=len(L.lamps)); fogc=np.array(L.fog_color)*L.fog_sky
@@ -201,9 +204,9 @@ class Film:
             fb.use(); fb.clear(0,0,0,0); c.disable(gl.DEPTH_TEST); c.disable(gl.BLEND); tv.use(0); s.set(s.Sk,IV=np.linalg.inv(VP).T,tV=0,skyg=L.sky_gain,skyt=L.sky_turn,eye=tuple(eye)); fb.color_mask=((True,)*4,(False,)*4); s.va["Sk"].render(); fb.color_mask=((True,)*4,(True,)*4); c.enable(gl.DEPTH_TEST)
             if mir: c.enable_direct(0x3000)
             p=s.P; t=dict(tex); t["tR"]=s.rc if not mir else s.T["tN"]; s.bind(p,t); s.set(p,VP=VP.T,eye=tuple(eye),SH=S,px=(1/size[0],1/size[1]),skyg=L.sky_gain,skyt=L.sky_turn,amb=L.ambient,wet=L.wet,time=time,mirror=int(mir),fogc=tuple(fogc),fogd=L.fog*.8,clipy=(L.water or 0)+.0,clips=1.0 if mir else 0.0,**ligh)
-            for m,va,_,n in M:
+            for m,va,_,n,o in M:
                 if mir and m[0][0,11]==WATER: continue
-                va.render(instances=n)
+                p['off'].value=tuple(o); va.render(instances=n)
             if mir: c.disable_direct(0x3000)
             c.enable(gl.BLEND); c.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); fb.color_mask=((True,)*4,(False,)*4); fb.depth_mask=False; s.cards(L,VP,eye,(V[0,0],0,V[0,2]),.004); fb.depth_mask=True; c.disable(gl.BLEND);  # glass and breath leave no depth behind
             fb.color_mask=((False,)*4,(True,)*4); c.depth_func="<="; s.cards(L,VP,eye,(V[0,0],0,V[0,2]),.5); c.depth_func="<"; fb.color_mask=((True,)*4,(True,)*4)
@@ -211,9 +214,14 @@ class Film:
             e=eye.copy(); e[1]=2*L.water-e[1]; a=np.array(L.at,float); a[1]=2*L.water-a[1]; Fm=np.diag([1,-1,1,1.]); Fm[1,3]=2*L.water; Vm=V@Fm; scene(s.rf,persp(L.fov,asp)@Vm,e,V,True,(s.W,s.H))
         scene(s.fb,VP,eye,V,False,(s.w,s.h)); c.disable(gl.DEPTH_TEST)
         s.af.use(); s.g.use(0); s.set(s.Ao,tG=0,px=(1/s.w,1/s.h),f=.5/tan(radians(L.fov)/2)); s.va["Ao"].render()
-        s.ff.use(); s.bind(s.Fg,{"tG":s.g,"tN":s.T["tN"],**{f"sm{i}":s.sm[i][0] for i in range(4)}}); s.set(s.Fg,IV=np.linalg.inv(VP).T,eye=tuple(eye),fogc=tuple(fogc),dens=L.fog,top=L.fog_top,flr=L.fog_floor,far=90.0,time=time,HZ=hz,steps=96,**ligh); s.va["Fg"].render()
+        s.ff.use(); s.bind(s.Fg,{"tG":s.g,"tN":s.T["tN"],**{f"sm{i}":s.sm[i][0] for i in range(4)}}); s.set(s.Fg,IV=np.linalg.inv(VP).T,eye=tuple(eye),fogc=tuple(fogc),dens=L.fog,top=L.fog_top,flr=L.fog_floor,far=90.0,time=time,HZ=hz,steps=s.steps,**ligh); s.va["Fg"].render()
         s.of.use(); s.bind(s.En,dict(tC=s.col,tA=s.ao,tF=s.fo,tG=s.g)); s.set(s.En,px=(1/s.w,1/s.h),focus=L.focus,blur=L.blur*s.h/1080,ex=L.exposure); s.va["En"].render()
         im=np.frombuffer(s.ou.read(),"f2").reshape(s.h,s.w,4)[::-1,:,:3].astype("f4"); return s.develop(im,L.grade)
+    def forget(s,pics):
+        """Throws pictures away that are drawn anew for every frame."""
+        for q in pics:
+            k=s.kept.pop(id(q),None)
+            if k: k[1].release()
     def develop(s,im,g):
         """From light to film: size, glow round lamps, curve, colour, grain."""
         bad=~np.isfinite(im).all(-1); im=np.nan_to_num(im,posinf=50); im[bad]=cv2.blur(im,(5,5))[bad] if bad.any() else 0; im=np.minimum(im,30); im[:,-2:]=im[:,-3:-2]; im[:,:2]=im[:,2:3]; im[:2]=im[2:3]; im[-2:]=im[-3:-2]; im=cv2.resize(im,(s.W,s.H),interpolation=cv2.INTER_AREA); b=np.maximum(im-g.get("knee",.9),0); q=0

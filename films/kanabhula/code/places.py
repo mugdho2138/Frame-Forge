@@ -42,8 +42,9 @@ def field(q=1.0):
         d=bund(x,z); y=prof(d)*(1+.25*(H(x,z,.02)-.5))+(H(x,z,.007)-.5)*.10+(H(x,z,.05,1)-.5)*.055+(H(x,z,.22,2)-.5)*.022; d2=z+9.0+.4*np.sin(x*.3); return y+.8*prof(d2)*(np.abs(d)>.3)
     def mask(x,z,y):
         d=np.abs(bund(x,z)); e=np.exp(-(d/.62)**4); path=np.exp(-(d/.17)**4); g=e*(1-.75*path)*.75+.16*H(x,z,.03,1)+.10; low=np.clip((.012-(y))/.05,0,1)*(d>.6); return g*(1-.85*path),np.clip(.30+1.15*low*(H(x,z,.012,0)>.46)-.25*e,0,1),path
+    field.ground=height
     er=terrain(height,mask,(eye[0]+.6,eye[2]-2.6),4.2,95,int(950*q))
-    r=np.random.default_rng(5); gx,gz=np.meshgrid(np.arange(-16,17,.205),np.arange(-24,3.6,.185)); x=gx.ravel()+r.normal(0,.022,gx.size); z=gz.ravel()+r.normal(0,.022,gx.size); k=(np.abs(bund(x,z))>.60)&(np.abs(z+9+.4*np.sin(x*.3))>.45)&(r.random(len(x))>.06)&(np.hypot(x-eye[0],z-eye[2])>.75); x,z=x[k],z[k]; n=len(x)
+    r=np.random.default_rng(5); gx,gz=np.meshgrid(np.arange(-16,17,.205),np.arange(-24,9.0,.185)); x=gx.ravel()+r.normal(0,.022,gx.size); z=gz.ravel()+r.normal(0,.022,gx.size); k=(np.abs(bund(x,z))>.60)&(np.abs(z+9+.4*np.sin(x*.3))>.45)&(r.random(len(x))>.06)&(np.hypot(x-eye[0],z-eye[2])>.75); x,z=x[k],z[k]; n=len(x)
     t=np.clip(1+r.normal(0,.13,(n,1))+r.normal(0,.03,(n,3)),.5,1.5); S=rows(x,height(x,z),z,np.stack([r.uniform(0,6.3,n),r.uniform(.75,1.2,n)],1),t,r.normal(0,.10,(n,2)))
     ms=[er]+split(S,CL(),6.5,eye)
     x,z,ys,t,r=scatter(int(15000),7,(-5,4,-16,3.4),lambda x,z,r:(np.abs(bund(x,z))<.66)&(np.abs(bund(x,z))>.15+.10*r.random(len(x)))&(np.hypot(x-eye[0],z-eye[2])>.7),(.5,1.25)); ms+=split(rows(x,height(x,z),z,ys,t,r.normal(0,.12,(len(x),2))),TF(green=("56612f","6f7840","858450","474f2a","9a8e58")),5,eye)
@@ -158,6 +159,7 @@ def beel(q=1.0):
     shore=lambda x:.05+.55*np.sin(x*.42+.6)+.25*np.sin(x*1.1)-.10*x
     height=lambda x,z:np.clip((z-shore(x))*.115,-1.2,.42)+(H(x,z,.010)-.5)*.10+(H(x,z,.06,1)-.5)*.022+(H(x,z,.25,2)-.5)*.008+np.where(z<-34,np.clip((-34-z)*.12,0,1.5),0)
     def mask(x,z,y): return np.clip((y-.015)*5.0,-.1,.70)+.18*H(x,z,.04,1),np.clip(.95-(y-.0)*5.2,.18,.80),0*x
+    beel.ground=height
     ms=[terrain(height,mask,(.6,1.8),4.4,95,int(950*q)),N.water()]
     r=np.random.default_rng(5); gx,gz=np.meshgrid(np.arange(-11,12,.21),np.arange(-1,6.0,.19)); x=gx.ravel()+r.normal(0,.025,gx.size); z=gz.ravel()+r.normal(0,.025,gx.size); y=height(x,z); k=(y>.15+.05*r.random(len(x)))&(r.random(len(x))>.10)&(np.hypot(x-eye[0],z-eye[2])>.8)&(np.hypot(x-2.15,(z-1.75)*.7)>.45); x,z,y=x[k],z[k],y[k]; n=len(x); ms+=split(rows(x,y,z,np.stack([r.uniform(0,6.3,n),r.uniform(.75,1.2,n)],1),np.clip(1+r.normal(0,.13,(n,1))+r.normal(0,.03,(n,3)),.5,1.5),r.normal(0,.12,(n,2))),CL(),6,eye)
     x,z,ys,t,r=scatter(26000,7,(-9,9,-1.2,4.9),lambda x,z,r:(height(x,z)>.004)&(r.random(len(x))<np.clip(H(x,z,.035,1)*2.2-.30,.12,1))&(np.hypot(x-eye[0],z-eye[2])>.9),(.5,1.35)); ms+=split(rows(x,height(x,z),z,ys,t,r.normal(0,.12,(len(x),2))),TF(green=("4a5c2a","5f7238","74803f","3f4e24","8d8650")),5,eye)
