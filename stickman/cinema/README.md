@@ -46,3 +46,6 @@ The people are not yet placed in the renderer of `stickman/render.py`; the tests
 
 Movement data: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu, created with funding from NSF EIA-0196217;
 BVH conversion by Bruce Hahne. Free for films and products, but the recordings themselves must not be resold.
+
+## Places
+`world.py` draws real-looking places (fog that catches light, up to four lamps with shadows, water with reflections, people standing in the grass), `nature.py` makes what stands in them: stubble, grass, date palms, trees, bamboo, banana, straw stacks, boats, water hyacinth. Example: `films/kanabhula/code/places.py` (`python places.py field yard beel`, `--small` for a quick look).

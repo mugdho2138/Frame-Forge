@@ -11,7 +11,7 @@ CAST=dict(
  baba=Who(LK(name="baba",skin="c98c5e",hair="6f6863",beard="moustache",beard_color="8d8680",belly=.98,size=.985,low_color="3f6478",low_line="e6d3a4"),top="e9e4d6",low="lungi",hair="baba",neck="genji",sleeve="none",age=.75),
  baba_dawn=Who(LK(name="baba",skin="c98c5e",hair="6f6863",beard="moustache",beard_color="8d8680",belly=.98,size=.985,low_color="3f6478",low_line="e6d3a4"),top="e9e4d6",low="lungi",hair="baba",neck="genji",sleeve="none",age=.95,shawl=True,mud=1.0,cold=1.0),
  dadi=Who(LK(name="dadi",skin="c9936a",hair="a8a29a",belly=.92,size=.86,low_color="b99a78",trim="6e2530",glasses="round",lips="b5483c"),top="6e2530",low="saree",hair="dadi",neck="saree",sleeve="half",age=1.0,wrap="4d5a45"),
- kid=Who(LK(name="kid",skin=SKN,hair="241b1a",belly=.94,size=.70,trim="d9a441"),top="35597a",legs="s6b5a48",hair="monkey",neck="kidknit",cold=.6),
+ kid=Who(LK(name="kid",skin=SKN,hair="241b1a",belly=.94,size=.70,trim="d9a441"),top="35597a",legs="s6b5a48",hair="monkey",neck="kidknit",cold=.15),
  helper=Who(LK(name="helper",skin="b57b50",hair="1d1716",beard="moustache",beard_color="1d1716",belly=.96,size=1.02),top="6d6a4e",legs="39465e",feet="shoe",shoe="4a3a30",hair="muffler",neck="jacket"),
 )
 
