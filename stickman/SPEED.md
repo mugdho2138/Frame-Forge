@@ -40,7 +40,16 @@ Measured with the 7-second film `hello` at 1080 x 1920, everything included:
 | Kaggle, one Tesla T4, 4 processor threads | 35 s |
 | 2 processor threads, no card | 99 s |
 
-About 20 of the 35 seconds are the start: loading and lighting the street. The processor is now what holds the card back, and more than 2 to 4 workers do not help there. Heavy films and built-in graphics have not been timed yet.
+About 20 of the 35 seconds are the start: loading and lighting the street. The processor is now what holds the card back, and more than 2 to 4 workers do not help there. Built-in graphics have not been timed yet.
+
+The heaviest ten seconds of the film of the six thousand trees, 285 frames:
+
+| | Time | Of it, frames after the start |
+| --- | --- | --- |
+| Kaggle | 97 s | about 0.16 s each |
+| 2 processor threads, no card | 232 s | |
+
+Two enlarged parts of the picture from both looked the same.
 
 ## After a change
 

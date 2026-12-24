@@ -3,6 +3,10 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.20.3 · Full renders on Kaggle
+
+`stickman/kaggle.sh` renders a film on Kaggle's graphics card with one line and stops when no card draws or the picture is not full size. [KAGGLE.md](../stickman/KAGGLE.md) tells an assistant how to do it without being asked.
+
 ## v0.20.2 · Kaggle
 
 Tested on a Tesla T4: the GPU notebook finds the driver on Kaggle. The speed test no longer takes finished pieces for new work.
