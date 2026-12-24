@@ -153,7 +153,8 @@ def yard(q=1.0,day=False):
 def turn(v,yaw=0,pitch=0,roll=0):
     """Tips a made thing over: roll about its length, pitch end to end."""
     v=v.copy(); R=lambda a,i,j:[(v.__setitem__((slice(None),[k+i,k+j]),np.stack([v[:,k+i]*cos(a)-v[:,k+j]*sin(a),v[:,k+i]*sin(a)+v[:,k+j]*cos(a)],1))) for k in(0,3)]; R(pitch,0,1); R(roll,1,2); return v
-def beel(q=1.0):
+def beel(q=1.0,boat=(-1.75,-.30,-3.3,.42),tip=(-.17,.16),clear=()):
+    far_=lambda x,z:np.all([np.hypot(x-c[0],(z-c[1])*1.3)>c[2] for c in clear],0) if clear else np.ones(np.shape(x),bool)
     """Morning at the edge of the water."""
     H=Hills(5); eye=np.array([1.55,1.25,5.0])
     shore=lambda x:.05+.55*np.sin(x*.42+.6)+.25*np.sin(x*1.1)-.10*x
@@ -161,11 +162,11 @@ def beel(q=1.0):
     def mask(x,z,y): return np.clip((y-.015)*5.0,-.1,.70)+.18*H(x,z,.04,1),np.clip(.95-(y-.0)*5.2,.18,.80),0*x
     beel.ground=height
     ms=[terrain(height,mask,(.6,1.8),4.4,95,int(950*q)),N.water()]
-    r=np.random.default_rng(5); gx,gz=np.meshgrid(np.arange(-11,12,.21),np.arange(-1,6.0,.19)); x=gx.ravel()+r.normal(0,.025,gx.size); z=gz.ravel()+r.normal(0,.025,gx.size); y=height(x,z); k=(y>.15+.05*r.random(len(x)))&(r.random(len(x))>.10)&(np.hypot(x-eye[0],z-eye[2])>.8)&(np.hypot(x-2.15,(z-1.75)*.7)>.45); x,z,y=x[k],z[k],y[k]; n=len(x); ms+=split(rows(x,y,z,np.stack([r.uniform(0,6.3,n),r.uniform(.75,1.2,n)],1),np.clip(1+r.normal(0,.13,(n,1))+r.normal(0,.03,(n,3)),.5,1.5),r.normal(0,.12,(n,2))),CL(),6,eye)
-    x,z,ys,t,r=scatter(26000,7,(-9,9,-1.2,4.9),lambda x,z,r:(height(x,z)>.004)&(r.random(len(x))<np.clip(H(x,z,.035,1)*2.2-.30,.12,1))&(np.hypot(x-eye[0],z-eye[2])>.9),(.5,1.35)); ms+=split(rows(x,height(x,z),z,ys,t,r.normal(0,.12,(len(x),2))),TF(green=("4a5c2a","5f7238","74803f","3f4e24","8d8650")),5,eye)
+    r=np.random.default_rng(5); gx,gz=np.meshgrid(np.arange(-11,12,.21),np.arange(-1,6.0,.19)); x=gx.ravel()+r.normal(0,.025,gx.size); z=gz.ravel()+r.normal(0,.025,gx.size); y=height(x,z); k=(y>.15+.05*r.random(len(x)))&(r.random(len(x))>.10)&(np.hypot(x-eye[0],z-eye[2])>.8)&(np.hypot(x-2.15,(z-1.75)*.7)>.45)&far_(x,z); x,z,y=x[k],z[k],y[k]; n=len(x); ms+=split(rows(x,y,z,np.stack([r.uniform(0,6.3,n),r.uniform(.75,1.2,n)],1),np.clip(1+r.normal(0,.13,(n,1))+r.normal(0,.03,(n,3)),.5,1.5),r.normal(0,.12,(n,2))),CL(),6,eye)
+    x,z,ys,t,r=scatter(26000,7,(-9,9,-1.2,4.9),lambda x,z,r:(height(x,z)>.004)&(r.random(len(x))<np.clip(H(x,z,.035,1)*2.2-.30,.12,1))&(np.hypot(x-eye[0],z-eye[2])>.9)&far_(x,z),(.5,1.35)); ms+=split(rows(x,height(x,z),z,ys,t,r.normal(0,.12,(len(x),2))),TF(green=("4a5c2a","5f7238","74803f","3f4e24","8d8650")),5,eye)
     reed=[N.tuft(60+i,26,(.55,1.25),.10,("6d7a3c","8a8848","a89656","5c6a34")) for i in range(3)]; x,z,ys,t,r=scatter(420,8,(-12,-1.6,-3.2,1.6),lambda x,z,r:(np.abs(height(x,z)+.04)<.10)&(r.random(len(x))<np.clip(H(x,z,.05,0)*3-1.0,0,1)),(.7,1.1)); R=rows(x,height(x,z),z,ys,t,r.normal(0,.08,(len(x),2))); ms+=[m.done(R[i::3]) for i,m in enumerate(reed) if len(R[i::3])]
-    hy=[N.hyacinth(i) for i in range(5)]; x,z,ys,t,r=scatter(5200,9,(-15,16,-20,1.2),lambda x,z,r:(height(x,z)<-.03)&(H(x,z,.017,0)*.7+H(x,z,.07,1)*.3>.515+.03*r.random(len(x)))&(np.hypot((x+1.7)*.55,z+3.3)>1.75),(.8,1.35)); R=rows(x,0*x-.005,z,ys,t); ms+=[m.done(R[i::5]) for i,m in enumerate(hy)]
-    b,i_,_=N.boat().done(); ms.append((turn(b,0,-.17,.16),i_,inst([[-1.75,-.30,-3.3,.42,1,.95,.93,.92,0,0]]))); p=Soup()
+    hy=[N.hyacinth(i) for i in range(5)]; x,z,ys,t,r=scatter(5200,9,(-15,16,-20,1.2),lambda x,z,r:(height(x,z)<-.03)&(H(x,z,.017,0)*.7+H(x,z,.07,1)*.3>.515+.03*r.random(len(x)))&(np.hypot((x-boat[0])*.55,z-boat[2])>1.75),(.8,1.35)); R=rows(x,0*x-.005,z,ys,t); ms+=[m.done(R[i::5]) for i,m in enumerate(hy)]
+    b,i_,_=N.boat().done(); ms.append((turn(b,0,*tip),i_,inst([[*boat,1,.95,.93,.92,0,0]]))); p=Soup()
     for x,z,h in((-4.4,-4.4,1.15),(-4.75,-4.9,.8),(1.7,-7.5,1.3),(2.3,-7.7,1.0),(2.9,-7.4,1.25)): p.tube([(x,-.5,z),(x+.02,h*.5,z),(x+.06,h,z+.03)],.032,hexc("5f5236"),PLAIN,9,1,.1,cap=True)
     p.tube([(1.75,1.15,-7.48),(2.32,.86,-7.68),(2.95,1.12,-7.38)],.006,hexc("4a4436"),PLAIN,5); ms.append(p.done())
     ms+=far_trees(6,80,(38,58),(-1.0,1.0),(.75,1.2),tone=.42)

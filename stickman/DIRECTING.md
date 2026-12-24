@@ -76,6 +76,19 @@ FIELD = Path(*[(t, *twin(YARD(t), man_in_yard, man_in_field)) for t in (34.6, 35
 - Beard, glasses and shadows leave the eyes free. Nothing brown or dark lies around them.
 - Each person has clothes, hair and colours of their own. No flags on clothes.
 
+## Compare every frame with real life
+
+The owner's rule: **before a frame is shown, ask how this looks in reality, and make the frame match.** A shawl that covered a sitting boy from chin to shoes was a brown sack to him. Go through this list for each picture:
+
+- **Body:** how does a real person sit, stand, run, hold, tie, lift? Where are knees, elbows, feet and seat? Do it yourself if unsure. Every limb must be explained.
+- **Hands:** a hand that holds, ties or leans touches the thing. No hand in the air beside a door, a knot or a face.
+- **Clothes:** they hang from the shoulders, fall down, and show the body under them. A cloth never becomes one flat blob.
+- **Face:** no arm, cloth or prop before the eyes or mouth, unless the story needs it.
+- **Light:** each light has a source that could be there: sun, torch, lantern, fire. Light and shadow agree with it.
+- **Size and distance:** people, doors, boats and trees have true sizes; far things are smaller and paler.
+- **Season and place:** crops, water, mud, clothes and sky fit the month and the hour, and stay the same through one scene.
+- **At first glance:** look at the small picture for one second. If any shape cannot be named at once, draw it again.
+
 ## The world
 
 - Everything is a solid, detailed 3D thing in its own real colour: grey roads, green grass, brown bark. Only people have ink lines. Leave `Frame.ink` at 0 outdoors.

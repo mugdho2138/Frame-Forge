@@ -25,7 +25,7 @@ UP,FORE=.292,.285  # upper arm and forearm never change their length
 
 @dataclass(frozen=True)
 class Who:
-    look: Look; top: str; legs: str=""; feet: str="bare"; shoe: str="6b4a30"; low: str=""; hair: str=""; neck: str=""; bag: bool=False; shawl: bool=False; mud: float=0.0; age: float=0.0; cold: float=0.0; sleeve: str="full"; wrap: str=""
+    look: Look; top: str; legs: str=""; feet: str="bare"; shoe: str="6b4a30"; low: str=""; hair: str=""; neck: str=""; bag: bool=False; shawl: bool=False; mud: float=0.0; age: float=0.0; cold: float=0.0; sleeve: str="full"; wrap: str=""; blind: float=None; held: bool=False  # blind: a gamcha over the eyes, or that far above them; held: its ends are pulled tight
 
 class Rig:
     def __init__(s,W,P,px,back):
@@ -350,7 +350,7 @@ def hair(p,W,P,back):
             if back: p.curve([(-.312,-.10),(-.325,.06),(-.285,.22),(-.15,.315),(.0,.325),(.15,.315),(.285,.22),(.325,.05),(.312,-.10),(.25,-.195),(.12,-.235),(0,-.24),(-.12,-.235),(-.25,-.195)],True); return
             k.move_to(-.300,-.045); k.curve_to(-.338,.08,-.315,.21,-.235,.275); k.curve_to(-.13,.345,.10,.350,.20,.300); k.curve_to(.30,.25,.335,.13,.304,-.005)
             k.curve_to(.292,.06,.275,.105,.250,.130); k.curve_to(.235,.185,.200,.225,.150,.232); k.curve_to(.10,.205,.03,.200,-.03,.222); k.curve_to(-.10,.240,-.175,.225,-.215,.165); k.curve_to(-.245,.10,-.258,.03,-.264,-.045); k.close_path()
-        h(); p.soft(L.hair,-.2,.0,.1,.33,.85,1.7); k.fill(); strands(p,h,190,2,"d9d2ca",.55,-.2 if back else -.05,.32,lambda x,y:(.85 if not back else x*3,-.25-(x+.1)*1.3 if not back else -.7)); strands(p,h,110,7,"3a322f",.5,-.2 if back else -.05,.32,lambda x,y:(.85 if not back else x*3,-.25-(x+.1)*1.3 if not back else -.7)); h(); p.ink(.020)
+        h(); p.soft(L.hair,-.2,.0,.1,.33,.85,1.7); k.fill(); strands(p,h,190,2,"d9d2ca" if W.age else "6b574c",.55,-.2 if back else -.05,.32,lambda x,y:(.85 if not back else x*3,-.25-(x+.1)*1.3 if not back else -.7)); strands(p,h,110,7,"3a322f" if W.age else "120b0a",.5,-.2 if back else -.05,.32,lambda x,y:(.85 if not back else x*3,-.25-(x+.1)*1.3 if not back else -.7)); h(); p.ink(.020)
     elif kind=="muffler":
         def h():
             p.curve([(-.355,-.02),(-.355,.14),(-.27,.30),(-.10,.385),(.10,.385),(.27,.30),(.355,.14),(.355,-.02),(.325,-.18),(.22,-.31),(0,-.345),(-.22,-.31),(-.325,-.18)],True)
@@ -395,11 +395,38 @@ def hair(p,W,P,back):
             u=T*.080; k.save(); k.translate(u,-.01); k.scale(1.055,1.055); p.curve([(-.150,-.345),(-.226,-.21),(-.256,-.02),(-.230,.125),(-.12,.222),(.12,.222),(.230,.125),(.256,-.02),(.226,-.21),(.150,-.345)]); p.ink(.028,L.trim); k.restore()
     k.restore()
 
+GAMCHA="c2282a"
+def checks(p,sh,x0,x1,y0,y1,step=.030):
+    """The woven checks of a village gamcha."""
+    def f():
+        for i,x in enumerate(np.arange(x0,x1,step)): p.k.move_to(x,y0); p.k.line_to(x+.01,y1); p.ink(.0085 if i%3 else .0045,"f6e3c2" if i%3 else "7d1417",.62)
+        for i,y in enumerate(np.arange(y0,y1,step)): p.k.move_to(x0,y); p.k.curve_to(x0*.4,y-.012,x1*.4,y-.012,x1,y); p.ink(.0085 if i%3 else .0045,"f6e3c2" if i%3 else "7d1417",.55)
+    clipd(p,sh,f)
+def gamcha(p,W,P,fx,ey):
+    """The cloth across the eyes, tight round the skull."""
+    k=p.k; y=ey+.026+W.blind; h=.096 if W.blind<.05 else .062; b=-.018
+    def sh():
+        k.move_to(-.318,y+h*.62); k.curve_to(-.16,y+h+b,.16,y+h+b,.318,y+h*.62); k.line_to(.318,y-h*.72); k.curve_to(.16,y-h*1.15+b,-.16,y-h*1.15+b,-.318,y-h*.72); k.close_path()
+    sh(); p.soft(GAMCHA,-.3,y-h,.3,y+h,.72,1.14); k.fill(); checks(p,sh,-.33,.33,y-.12,y+.11)
+    for a,c in((.35,.020),(-.10,.026),(-.55,.016)): k.move_to(-.31,y+h*a); k.curve_to(-.12,y+h*a-c,.10,y+h*a-c*.4,.31,y+h*a+.012); p.ink(.009,INK,.34)
+    sh(); p.ink(O)
+def tails(R):
+    W,L,P=R.W,R.L,R.P; p=R.layer(.05); k=p.k; k.translate(*R.head); k.rotate(-P.lean*.6-P.roll); k.scale(HEAD,HEAD); y=P.nod*.065+.024+W.blind; s=-1 if P.turn>=0 else 1
+    def piece(q,x0,x1,y0,y1): f=lambda:p.curve(q,True); f(); p.soft(GAMCHA,x0,y0,x1,y1,.70,1.12); k.fill(); checks(p,f,x0,x1,y0,y1); f(); p.ink(O)
+    if W.held:
+        for q in(-1,1): piece([(q*.20,y+.060),(q*.36,y+.050),(q*.52,y+.034),(q*.72,y+.040),(q*.73,y-.030),(q*.52,y-.020),(q*.36,y-.052),(q*.20,y-.062)],min(q*.18,q*.76),max(q*.18,q*.76),y-.1,y+.1)
+        return
+    for d,l,w in((-.10,.30,.050),(-.26,.25,.046)): x=s*.27; piece([(x,y+.035),(x+s*l*.45,y+.045+d*.25),(x+s*l,y+d+w*.6),(x+s*l*1.04,y+d-w),(x+s*l*.5,y-.055+d*.45),(x,y-.040)],min(x,x+s*l*1.15),max(x,x+s*l*1.15),y+d-.1,y+.1)
+    p.oval(s*.292,y,.038,.046); p.soft(GAMCHA,s*.29-.04,y-.05,s*.29+.04,y+.05,.75,1.2); k.fill_preserve(); p.ink(O*.9)
+
 def head(R):
-    W,L,P=R.W,R.L,R.P; p=R.layer(.30*HEAD); k=p.k; k.translate(*R.head); k.rotate(-P.lean*.6-P.roll); k.scale(HEAD,HEAD)
+    W,L,P=R.W,R.L,R.P
+    if W.blind is not None and not R.back: tails(R)
+    p=R.layer(.30*HEAD); k=p.k; k.translate(*R.head); k.rotate(-P.lean*.6-P.roll); k.scale(HEAD,HEAD)
     if R.back:
         for s in(-1,1): p.oval(s*RX*.99,-.015,.044,.060); k.set_source_rgb(*SH(L.skin,.9)); k.fill_preserve(); p.ink(.022)
         p.oval(0,-.285,.085,.055); k.set_source_rgb(*SH(L.skin,.80)); k.fill(); skull(p); k.set_source_rgb(*RGB(L.skin)); k.fill(); skull(p); p.ink(O); hair(p,W,P,True); return
+    if W.blind is not None and W.blind<.05: P=replace(P,eyes="shut",brow=0.0,lift=0.0)
     stick.face(p,replace(L,style="none" if W.hair else L.style,extra=()),P,O)
     T,N=P.turn,P.nod; fx,fy=T*.118,N*.065-.012; w=1-.16*abs(T); ex,ey=.094*w,fy+.030
     if W.age:
@@ -415,6 +442,7 @@ def head(R):
         g=cr.RadialGradient(fx+T*.04,fy-.05,0,fx+T*.04,fy-.05,.055); g.add_color_stop_rgba(0,.90,.25,.20,.50*W.cold); g.add_color_stop_rgba(1,.90,.25,.20,0); k.set_source(g); p.oval(fx+T*.04,fy-.05,.055,.055); k.fill()
     if L.beard=="stubble2":
         pass
+    if W.blind is not None: gamcha(p,W,P,fx,ey)
     if W.hair: hair(p,W,P,False)
 
 def relight(im,r,L,px):
@@ -520,6 +548,43 @@ def scarecrow(px=1000,light=STUDIO,tilt=-.10):
     def rim(): k.move_to(-.135,.205); k.line_to(-.165,.265); k.line_to(.04,.272); k.line_to(.07,.235); k.line_to(.10,.268); k.line_to(.165,.262); k.line_to(.135,.205); k.close_path()
     rim(); p.soft("5c3a2e",-.1,.2,.1,.27,.75,1.2); k.fill_preserve(); p.ink(.020)
     return compose(Ls,px,light)
+
+@lru_cache(32)
+def huddle(who,face=Pose(),px=1500,light=STUDIO,hands=1.0,cloth="5b3a2a",hem="b08a5a"):
+    """Sits on the ground as people do: seat and feet down, knees drawn up, the shawl over the shoulders and open in front,
+    palms flat on the ears. hands 0: the arms lie round the knees."""
+    W=replace(PEOPLE[who],bag=False,shawl=False); R=Rig(W,replace(face,x=-.03,y=.135-HIP,lean=0),px,False); L=W.look; R.head=np.array((face.turn*.03,.885)); hx,hy=R.head
+    def weave(k,p):
+        for i in range(48): y=-.02+i*.016; k.move_to(-.6,y); k.curve_to(-.15,y-.016,.15,y-.016,.6,y); p.ink(.0032,INK,.16)
+    def fold(p,pts,w,al,c=INK,n=4):
+        for z in range(n): p.k.move_to(*pts[0]); p.k.curve_to(*pts[1],*pts[2],*pts[3]); p.ink(w*(1-z/n*.8),c,al/n*1.5)
+    # the part of the shawl behind the back
+    p=R.layer(.10); k=p.k
+    def bk(): p.curve([(-.12,.70),(-.27,.62),(-.33,.40),(-.37,.16),(-.40,.015),(-.20,-.004),(.05,.0),(.26,.0),(.335,.02),(.31,.20),(.285,.42),(.22,.62),(.08,.70)],True)
+    bk(); p.soft(cloth,-.3,0,.25,.7,.50,.80); k.fill(); clipd(p,bk,lambda:weave(k,p)); bk(); p.ink(O)
+    torso(R)
+    E=((-1,(-.165,.575),(-.375,.490),(hx-.284,hy-.080)),(1,(.115,.575),(.345,.500),(hx+.284,hy-.080))); H=[]
+    for q,a,e,w in E:
+        a,e,w=(np.array(z,float) for z in(a,e,w))
+        if hands<=0: w=np.array((.02+q*.06,.33)); e=np.array((q*.30-.02,.40))
+        d=(w-e)/hypot(*(w-e)); g=np.array((-q*.22,.97)) if hands>0 else np.array((-q*.9,-.2)); H.append((q,w,d,g/hypot(*g))); arm(R,None,0,q,at=(a,e,w,g/hypot(*g)))
+    for q in(-1,1):   # its two sides hang from the shoulders, over the upper arms, to the ground
+        p=R.layer(.075); k=p.k; X=lambda x:q*x-.03
+        def sd(X=X,p=p): p.curve([(X(.055),.665),(X(.120),.700),(X(.205),.655),(X(.285),.560),(X(.330),.440),(X(.345),.250),(X(.375),.060),(X(.350),.004),(X(.240),.000),(X(.175),.020),(X(.180),.200),(X(.165),.380),(X(.120),.540)],True)
+        sd(); p.soft(cloth,X(.1),0,X(.35),.7,.80,1.18); k.fill()
+        def dd(X=X,p=p,k=k):
+            weave(k,p)
+            for x0,x1,x2 in((.115,.215,.225),(.165,.270,.275),(.215,.315,.325)): fold(p,[(X(x0),.68),(X(x0+.09),.56),(X(x1),.36),(X(x2),.0)],.024,.40); fold(p,[(X(x0+.014),.68),(X(x0+.104),.56),(X(x1+.014),.36),(X(x2+.014),.0)],.011,.20,"e0b48a",3)
+            for y,w in((.032,.016),(.058,.005)): k.move_to(X(.14),y+.012); k.line_to(X(.40),y); p.ink(w,hem,.8)
+            fold(p,[(X(.070),.665),(X(.135),.54),(X(.182),.38),(X(.192),.02)],.010,.55,hem,2)
+        clipd(p,sd,dd); sd(); p.ink(O)
+        for i in range(8): x=.195+i*.022; k.move_to(X(x),.004); k.line_to(X(x+.003),-.020); p.ink(.009); k.move_to(X(x),.004); k.line_to(X(x+.003),-.018); p.ink(.004,hem)
+    for a_,j,e,dx in(((-.062,.150),(-.080,.425),(-.055,.052),-1),((.128,.150),(.110,.440),(.142,.052),1)): _leg(R,a_,j,e,1,.72,0,dx)   # knees up, feet on the ground
+    q_=[(-.160,.680),(-.105,.628),(-.02,.606),(.060,.628),(.115,.680)]; p=R.layer(.05); tube(p,q_,.060,cloth,.016,1.10); p.curve([(x,y+.010) for x,y in q_]); p.ink(.007,INK,.35)
+    head(R)
+    if hands>0:
+        for q,w,d,g in H: p=R.layer(.045); hand(R,p,w+d*.012+g*.022,g,False,q)
+    return compose(R.layers,px,light)
 
 # ---- movement -----------------------------------------------------------------------------------------------------
 REST=dict(hl=(-.205,-.573),hr=(.205,-.573),lids=.17)
