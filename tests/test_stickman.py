@@ -104,6 +104,14 @@ class Speed(unittest.TestCase):
             q = m.v[m.f[a:a + n]][:, :, :3]
             self.assertTrue((q >= lo - 1e-4).all() and (q <= hi + 1e-4).all())
 
+    def test_mixed_materials_get_the_full_shader(self):
+        """Snow that turns into rock inside one triangle once got a hard edge from a shader for one of the two."""
+        s = Shape()
+        s.quad((0, 0, 0), (1, 0, 0), (0, 0, -1), "ffffff", "rock"); s.quad((20, 0, 0), (1, 0, 0), (0, 0, -1), "ffffff", "rock")
+        m = s.done()
+        m.v[m.v[:, 0] > 20.5, 12] = 0
+        self.assertEqual(sorted(x[0] for x in m.cells()), [8, 10])
+
     def test_large_sets_draw_the_same_picture(self):
         """Leaving out what stands behind something must not change the picture, and must leave something out."""
         from stickman import visible

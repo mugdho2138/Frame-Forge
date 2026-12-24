@@ -11,7 +11,7 @@ CELL = 5  # metres
 LARGE = 60_000  # triangles from which a mesh is worth cutting
 BLOCK = 8
 BANDS = (6, 16, 32, 70, 170)  # metres; relief ends at 16 and on cliffs at 170. near things first, in steps of distance: hidden pixels are then never shaded
-FIRST = {7: 0, 0: 1, 5: 2, 9: 3, 4: 4, 2: 5, 8: 6, 6: 7, 1: 8}  # order of the kinds inside a step
+FIRST = {7: 0, 0: 1, 5: 2, 9: 3, 4: 4, 2: 5, 8: 6, 10: 7, 6: 8, 1: 9}  # order of the kinds inside a step
 
 
 def boxes(vp, c, e):

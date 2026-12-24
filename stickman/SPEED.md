@@ -21,8 +21,8 @@ Six hard frames of the second film (a valley with a wood, flowers and mountains,
 
 | | Seconds a frame |
 | --- | --- |
-| 0.19 | 1.39 |
-| 0.20 | 1.22 to 1.32 |
+| 0.19 | 1.41 |
+| 0.20.1 | 1.32 to 1.38 |
 
 A profile shows that about three quarters of what is left is plain drawing of pixels. A processor cannot do that much faster. What can:
 
@@ -56,7 +56,6 @@ Run the same command for the whole film again. Finished pieces are kept in `~/.c
 
 - Sky light, sun shadows and reflections of everything that stands still are worked out once and stored.
 - The world is cut into 5 m cells. Only cells in the picture are drawn, and closed walls never draw their backs. In large sets a cell that stands behind something is left out too (`visible.py`).
-- Motion blur takes many samples only in the parts of the picture that move.
 - People are drawings that change twelve times a second and are remembered while they are held.
 - Shaders are built without the effects a surface or a frame does not use, because a processor runs both sides of every branch.
 - The film is cut into short pieces and each free worker takes the next one, so a heavy shot does not leave cores idle.

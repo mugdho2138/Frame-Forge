@@ -14,7 +14,6 @@ from stickman.geom import Solid, norm, STRIDE
 
 SH = Path(__file__).with_name("shaders")
 FAR, NEAR = 900.0, 0.06
-TILE = 40  # pixels
 CACHE = Path(os.environ.get("FRAMEFORGE_CACHE", Path.home() / ".cache" / "frameforge"))
 
 
@@ -186,8 +185,7 @@ class ClipRenderer:
         full = "#version 330\nout vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2-1,DEPTH,1);}"
         ps = (SH / "post.frag").read_text().replace("#version 330\n", "")
         self.post = [c.program(vertex_shader=full.replace("DEPTH", "0"), fragment_shader=f"#version 330\n#define PASS {i}\n{ps}") for i in range(2)]
-        tile = "#version 330\nin vec2 at;out vec2 uv;void main(){uv=at;gl_Position=vec4(at*2-1,0,1);}"
-        self.last = tile.replace("out vec2 uv;", "out vec2 uv;out vec3 ray;uniform mat3 rays;").replace("gl_Position", "ray=rays*vec3(uv*2-1,1);gl_Position"), ps, {}
+        self.last = full.replace("DEPTH", "0").replace("out vec2 uv;", "out vec2 uv;out vec3 ray;uniform mat3 rays;").replace("gl_Position", "ray=rays*vec3(uv*2-1,1);gl_Position"), ps, {}
         self.skyp = c.program(vertex_shader=full.replace("DEPTH", ".999999"), fragment_shader="""#version 330
 in vec2 uv;out vec4 o;uniform mat3 rays;uniform sampler2D sky;
 void main(){vec3 d=normalize(rays*vec3(uv*2.-1.,1.));vec2 q=vec2(atan(d.x,-d.z)*.1591549+.5,.5-asin(d.y)*.3183099);o=vec4(textureLod(sky,q,0.).rgb,1.);}""")
@@ -202,7 +200,7 @@ void main(){vec3 d=normalize(rays*vec3(uv*2.-1.,1.));vec2 q=vec2(atan(d.x,-d.z)*
         self.velc = c.program(vertex_shader=vel.replace("in vec2 uv", "in vec2 uv;in vec3 w").replace("WAS", "w"), fragment_shader=see.replace("CUT", "if(texture(pic,U).a<.5)discard;"))
         self.tilep = c.program(vertex_shader=full.replace("DEPTH", "0"), fragment_shader="""#version 330
 in vec2 uv;out vec4 o;uniform sampler2D vel;uniform vec2 r;
-void main(){vec2 b=vec2(0);float m=0.,any=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,uv+(vec2(i&7,i>>3)/3.5-1.)*r);float l=dot(t.xy,t.xy)*t.a;any=max(any,t.a);if(l>m){m=l;b=t.xy;}}o=vec4(b,any,1.);}""")
+void main(){vec2 b=vec2(0);float m=0.;for(int i=0;i<64;i++){vec4 t=texture(vel,uv+(vec2(i&7,i>>3)/3.5-1.)*r);float l=dot(t.xy,t.xy)*t.a;if(l>m){m=l;b=t.xy;}}o=vec4(b,0.,1.);}""")
         self.tileva = c.vertex_array(self.tilep, [])
         self.empty = [c.vertex_array(p, []) for p in self.post] + [c.vertex_array(self.skyp, [])]  # two small passes, then the sky
         L = surface.layers()
@@ -213,12 +211,6 @@ void main(){vec2 b=vec2(0);float m=0.,any=0.;for(int i=0;i<64;i++){vec4 t=textur
         for n in self.sizes:
             t = c.depth_texture((n, n)); t.repeat_x = t.repeat_y = False
             self.maps.append((t, c.framebuffer([], t)))
-        # The last pass is drawn in tiles, each with the effects it needs.
-        self.grid = -(-W // TILE), -(-H // TILE)
-        x, y = (np.minimum(np.arange(n + 1) * TILE / m, 1) for n, m in zip(self.grid, (W, H)))
-        q = np.array([[[x[i + a], y[j + b]] for a, b in ((0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1))] for j in range(self.grid[1]) for i in range(self.grid[0])], "f4")
-        self.corners = q
-        self.tiles = c.buffer(reserve=q.nbytes, dynamic=True)
         self.white = c.texture((1, 1), 4, b"\xff" * 4)
         samples = (0 if self.soft else 4) if samples is None else samples
         k = 1.0 if scale is None else scale
@@ -265,7 +257,7 @@ void main(){vec2 b=vec2(0);float m=0.,any=0.;for(int i=0;i<64;i++){vec4 t=textur
         k = tuple((x, y) for x, y in on.items() if y)
         if k not in self.last[2]:
             p = self.c.program(vertex_shader=self.last[0], fragment_shader="#version 330\n#define PASS 2\n" + "".join(f"#define {x} {int(y)}\n" for x, y in k) + self.last[1])
-            self.last[2][k] = p, self.c.vertex_array(p, [(self.tiles, "2f", "at")])
+            self.last[2][k] = p, self.c.vertex_array(p, [])
         return self.last[2][k]
 
     def prog(self, kind, lamps, live=True, near=True):
@@ -273,7 +265,7 @@ void main(){vec2 b=vec2(0);float m=0.,any=0.;for(int i=0;i<64;i++){vec4 t=textur
             near = True
         k = kind, bool(lamps), live, near
         if k not in self.progs:
-            d = f"#version 330\n{'#define GLOSS' if kind in (3, 5, 9) else ''}\n{'#define NEAR' if near else ''}\n{'#define LIVE' if live else ''}\n#define KIND {0 if kind in (4, 5) else kind}\n#define LAMPS {4 if lamps else 0}\n"
+            d = f"#version 330\n{'#define GLOSS' if kind in (3, 5, 9) else ''}\n{'#define NEAR' if near else ''}\n{'#define LIVE' if live else ''}\n#define KIND {0 if kind in (4, 5) else 9 if kind == 10 else kind}\n#define LAMPS {4 if lamps else 0}\n"
             v, f = (self.cv, self.cf) if isinstance(kind, str) else (self.vs, self.fs)
             if kind == "shadow":
                 d = "#version 330\n#define SHADOW\n#define LAMPS 0\n"
@@ -297,7 +289,7 @@ void main(){vec2 b=vec2(0);float m=0.,any=0.;for(int i=0;i<64;i++){vec4 t=textur
             g["r"] = np.linalg.norm(g["e"], axis=1)
             if large:
                 k = np.array([x[:3] for x in cells], np.int64)
-                g.update(kind=k[:, 0], first=k[:, 1], count=k[:, 2], order=np.array([visible.FIRST.get(x, 5) for x in range(10)])[k[:, 0]], shown=None)
+                g.update(kind=k[:, 0], first=k[:, 1], count=k[:, 2], order=np.array([visible.FIRST.get(x, 5) for x in range(11)])[k[:, 0]], shown=None)
         return self.gpu[id(s)]
 
     def va(self, g, p):
@@ -523,7 +515,7 @@ void main(){vec2 b=vec2(0);float m=0.,any=0.;for(int i=0;i<64;i++){vec4 t=textur
             rows = rows[np.argsort(far[rows], kind="stable")]
             for k, a, n in self.runs(g, rows, key[rows]):
                 kind = kinds[k // 2 % 16]
-                p = self.prog(5 if kind == 4 else kind, F.lamps, bool(k & 1), k // 32 < (5 if kind in (8, 9) else 2))
+                p = self.prog(5 if kind == 4 else kind, F.lamps, bool(k & 1), k // 32 < (5 if kind in (8, 9, 10) else 2))
                 if p not in ready:
                     self.put(p, vp=vp, fogCol=np.asarray(self.set.mood.fog), model=one, turn=one[:3, :3], tint=(1, 1, 1), **base)
                     ready.add(p)
@@ -586,7 +578,7 @@ void main(){vec2 b=vec2(0);float m=0.,any=0.;for(int i=0;i<64;i++){vec4 t=textur
                     self.put(p, vp=vp, fogCol=np.asarray(m.fog), **base)
                     ready.add(p)
                 # Closed walls and boxes never show their back; skip those triangles early.
-                (c.enable if kind in (0, 5, 6, 7, 8, 9) and M is world else c.disable)(gl.CULL_FACE)
+                (c.enable if kind in (0, 5, 6, 7, 8, 9, 10) and M is world else c.disable)(gl.CULL_FACE)
                 if (p, id(M)) != last:
                     self.put(p, model=M, turn=turn, tint=tint)
                     last = p, id(M)
@@ -714,53 +706,15 @@ void main(){vec2 b=vec2(0);float m=0.,any=0.;for(int i=0;i<64;i++){vec4 t=textur
         far = self.motion(F, vp, eye) if blur and F.past is not None else 0.0
         if max(most, far) * blur <= 1.2:
             blur = 0.0
-        rows = self.shares(F, eye, blur, far > 0) if blur else [(0, False, slice(None))]
+        n = next((k for k in (6, 10, 16) if max(most, far) * blur < k * 3), 16)
+        p, va = self.finish(AA=self.aa, EXACT=(self.w, self.h) == (self.W, self.H), SHUT=n if blur else 0, THINGS=blur and far > 0, LENS=F.lens, INK=F.ink)
         c.disable(gl.DEPTH_TEST)
         self.outf.use(); self.flat.use(0)
         if blur and far > 0:
             self.vel.use(8); self.tile.use(9)
-        for n, things, part in rows:
-            q = self.corners[part]
-            if not len(q):
-                continue
-            self.tiles.orphan(); self.tiles.write(q.tobytes())
-            p, va = self.finish(AA=self.aa, EXACT=(self.w, self.h) == (self.W, self.H), SHUT=n, THINGS=things, LENS=F.lens, INK=F.ink)
-            self.put(p, pic=0, soft=6, glow=7, vel=8, tile=9, px=(1 / self.w, 1 / self.h), focus=focus, lens=float(F.lens), bloom=m.bloom, ink=float(F.ink), vig=0.26,
-                     shut=float(blur), was=self.view(F.prev, F.roll) if blur else np.eye(4), rays=self.R, eye=eye, lo=m.grade_lo, hi=m.grade_hi, con=m.contrast, sat=m.saturation)
-            va.render(gl.TRIANGLES, vertices=len(q) * 6)
-
-    def shares(self, F, eye, blur, things):
-        """How many blur steps each tile needs: [(steps, does something move by itself there, tiles), ...]."""
-        i, j = self.grid
-        need = np.full((j, i), 1e9)
-        own = np.full((j, i), things)
-        if self.zed is not None:
-            z = np.frombuffer(self.zed.read(alignment=1), "f4").reshape(self.h, self.w)
-            ys, xs = (np.minimum(np.arange(n) * TILE * k // K, k - 1) for n, k, K in ((j, self.h, self.H), (i, self.w, self.W)))
-            near, deep = (f.reduceat(f.reduceat(z, ys, 0), xs, 1) for f in (np.minimum, np.maximum))
-            away = lambda z: 2 * FAR * NEAR / (FAR + NEAR - (2 * np.minimum(z, 0.9999999) - 1) * (FAR - NEAR))
-            was = self.view(F.prev, F.roll)
-            need[:] = 0
-            q = self.corners.reshape(j, i, 6, 2)[:, :, [0, 1, 2, 5]]
-            ray = np.concatenate([q * 2 - 1, np.ones((j, i, 4, 1))], 3) @ self.R.T
-            for k in (near, deep):
-                p = np.concatenate([eye + ray * away(k)[:, :, None, None], np.ones((j, i, 4, 1))], 3) @ was.T
-                d = (p[..., :2] / np.maximum(p[..., 3:], 0.01) * 0.5 + 0.5 - q) * (self.w, self.h)
-                need = np.maximum(need, np.linalg.norm(d, axis=3).max(2) * 1.05)
-            if things:
-                t = np.frombuffer(self.tile.read(alignment=1), "f2").reshape(self.tile.height, self.tile.width, 4).astype("f4")
-                go = np.hypot(t[..., 0] * self.w, t[..., 1] * self.h)
-                y0, x0 = (np.clip(np.floor(np.arange(n) * TILE * k / K).astype(int) - 1, 0, k - 1) for n, k, K in ((j, self.tile.height, self.H), (i, self.tile.width, self.W)))
-                y1, x1 = (np.clip(np.ceil((np.arange(n) + 1) * TILE * k / K).astype(int) + 1, 1, k) for n, k, K in ((j, self.tile.height, self.H), (i, self.tile.width, self.W)))
-                for y in range(j):
-                    for x in range(i):
-                        cut = slice(y0[y], y1[y]), slice(x0[x], x1[x])
-                        own[y, x] = t[..., 2][cut].any()
-                        need[y, x] = max(need[y, x], go[cut].max()) if own[y, x] else need[y, x]
-        need = need.ravel() * blur
-        n = np.select([need <= 1.2, need < 18, need < 30], [0, 6, 10], 16)
-        own = own.ravel() & (n > 0)
-        return [(int(k), w, np.flatnonzero((n == k) & (own == w))) for k in (0, 6, 10, 16) for w in (False, True)]
+        self.put(p, pic=0, soft=6, glow=7, vel=8, tile=9, px=(1 / self.w, 1 / self.h), focus=focus, lens=float(F.lens), bloom=m.bloom, ink=float(F.ink), vig=0.26,
+                 shut=float(blur), was=self.view(F.prev, F.roll) if blur else np.eye(4), rays=self.R, eye=eye, lo=m.grade_lo, hi=m.grade_hi, con=m.contrast, sat=m.saturation)
+        va.render(gl.TRIANGLES, vertices=3)
 
     def motion(self, F, vp, eye):
         """Draw what moved by itself into the motion picture. Returns the longest way on the screen in pixels."""

@@ -143,3 +143,4 @@ The first two films were rendered five and six times and used about a tenth of a
 - From the air, use light far copies of trees and flowers. A full wood of near trees triples the time of a frame.
 - One place in memory at a time: that is what `LEGS` does.
 - For a film of several minutes use a graphics card, see [SPEED.md](SPEED.md). Write and check it in chapters of about a minute.
+- Quality comes before speed. After a change of the renderer, compare full-size frames of an old film before and after, and look at the places that differ most.

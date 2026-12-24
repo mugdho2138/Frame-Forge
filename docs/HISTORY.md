@@ -3,9 +3,13 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.20.1 · Full quality again
+
+Version 0.20 saved time in the motion blur and drew triangles of two materials with a shader for one. Both left hard edges in blurred parts and where snow meets rock. Every pixel has the full blur again, and mixed triangles the full shader.
+
 ## v0.20 · Only what changed
 
-A film that is rendered again takes every piece whose pictures are unchanged from the last render, so repairing one scene costs only that scene. Large sets leave out what stands behind something, motion blur works only where the picture moves, and grass, crowns and cliffs have shaders of their own: about a tenth less time on a processor with the same picture. `check` reports dark panels between places. A notebook renders stickman films on a free graphics card. DIRECTING.md has a budget of time and usage for each film.
+A film that is rendered again takes every piece whose pictures are unchanged from the last render, so repairing one scene costs only that scene. Large sets leave out what stands behind something, and grass, crowns and cliffs have shaders of their own: a few hundredths less time on a processor. `check` reports dark panels between places. A notebook renders stickman films on a free graphics card. DIRECTING.md has a budget of time and usage for each film.
 
 ## v0.19.1 · Matches
 
