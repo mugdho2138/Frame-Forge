@@ -519,6 +519,9 @@ def relight(im,r,L,px):
     out=rgb*li+rm[...,None]*np.array(L.rim_c,np.float32)*A*(.30+.70*np.minimum(lum*1.6,1))
     c[...,:3]=np.minimum(out,A); return c,(y0,y1,x0,x1)
 
+import os; from stickman.cinema import compose as fastc
+FAST=[os.environ.get("FRAMEFORGE_COMPOSE")!="old"]   # compose.c; the sums below are the reference it is tested against
+
 @lru_cache(256)
 def draw(who,pose=Pose(),px=1000,light=STUDIO,back=False):
     W=PEOPLE[who]; R=Rig(W,pose,px,back); prop=pose.prop
@@ -534,6 +537,7 @@ def draw(who,pose=Pose(),px=1000,light=STUDIO,back=False):
     return compose(R.layers,px,light)
 
 def compose(layers,px,light):
+    if FAST[0] and fastc.lib(): return fastc.compose(layers,px,light,TALL)
     H,Wd=layers[0][0].H,layers[0][0].W; out=np.zeros((H,Wd,4),np.float32); m=px/TALL
     for p,r,sd in layers:
         im=p.image(); c,b=relight(im,r,light,px)

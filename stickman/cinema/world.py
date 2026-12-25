@@ -151,6 +151,22 @@ def sh(env):
     B=[(.282095*np.ones_like(x),pi),(.488603*y,2*pi/3),(.488603*z,2*pi/3),(.488603*x,2*pi/3),(1.092548*x*y,pi/4),(1.092548*y*z,pi/4),(.315392*(3*z*z-1),pi/4),(1.092548*x*z,pi/4),(.546274*(x*x-y*y),pi/4)]; K=[.282095,.488603,.488603,.488603,1.092548,1.092548,.315392,1.092548,.546274]
     return np.array([(e*(b*w)[...,None]).sum((0,1))*a*k/pi for (b,a),k in zip(B,K)],"f4")
 
+class Kept(dict):
+    """What lies on the graphics card. Emptying it gives the memory back; a plain dict only forgets where it was."""
+    def clear(s):
+        done=set()
+        for v in s.values():
+            for x in v:
+                if hasattr(x,"release") and id(x) not in done: done.add(id(x)); x.release()
+        super().clear(); s.__dict__.pop("used",None)
+    def rest(s,now,k=None,most=45):
+        """rest(now,k): picture k is in use. rest(now): pictures not seen for a while go; a film makes thousands of them."""
+        u=s.__dict__.setdefault("used",{})
+        if k is not None: u[k]=now; return
+        for k in [k for k,t in u.items() if now-t>most]:
+            u.pop(k); v=s.pop(k,None)
+            if v: v[1].release()
+
 class Film:
     def __init__(s,W_=1920,H_=1080,ss=1.6,ctx=None,shadow=3072,steps=96):
         s.sh,s.steps,s.quick,s.many,s.grass_shadow=shadow,steps,False,1,False  # quick: grass throws no shadows; many: pictures laid over each other for one calm frame
@@ -170,12 +186,12 @@ class Film:
         for t in(s.col,s.g,s.rc,s.rg,s.ao,s.fo): t.repeat_x=t.repeat_y=False
         for t in(s.g,s.rg): t.filter=(gl.NEAREST,gl.NEAREST)  # never mix the depth of a leaf with the sky behind it
         for _ in range(4): d=c.depth_texture((shadow,shadow)); d.compare_func="<="; d.filter=(gl.LINEAR,gl.LINEAR); s.sm.append((d,c.framebuffer(depth_attachment=d)))
-        s.kept={}
+        s.kept=Kept(); s.n=0
     def load(s,m):
         k=(id(m[0]),id(m[2]))
         if k not in s.kept:
             v,i,r=m[:3]; a=s.c.buffer(v.astype("f4").tobytes()); b=s.c.buffer(i.astype("u4").tobytes()); q=s.c.buffer(r.tobytes()); 
-            s.kept[k]=(m,s.c.vertex_array(s.P,[(a,F,*N),(q,"4f 4f 2f/i","i0","i1","i2")],b),s.c.vertex_array(s.S,[(a,"3f 44x","p"),(q,"4f 4f 2f/i","i0","i1","i2")],b),len(r))
+            s.kept[k]=(m,s.c.vertex_array(s.P,[(a,F,*N),(q,"4f 4f 2f/i","i0","i1","i2")],b),s.c.vertex_array(s.S,[(a,"3f 44x","p"),(q,"4f 4f 2f/i","i0","i1","i2")],b),len(r),a,b,q)
         return s.kept[k][:4]+((m[3] if len(m)>3 else (0,0,0)),)
     def set(s,p,**kw):
         for k,v in kw.items():
@@ -190,9 +206,9 @@ class Film:
         for q in sorted(L.sheets,key=lambda q:-np.linalg.norm(np.subtract(q.at,L.eye))):
             k=id(q.pic)
             if k not in s.kept: h,w=q.pic.shape[:2]; t=s.c.texture((w,h),4,q.pic.tobytes()); t.build_mipmaps(); t.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR); t.repeat_x=t.repeat_y=False; s.kept[k]=(q.pic,t)
-            t=s.kept[k][1]; h,w=q.pic.shape[:2]; t.use(15); g=q.glow; s.set(s.Cd,VP=VP.T,at=tuple(q.at),rt=tuple(rt),sz=(q.high*w/h,q.high,q.foot),pic=15,eye=tuple(eye),mul=(g,g,g) if isinstance(g,(int,float)) else tuple(g),cut=cut); s.cq.render(gl.TRIANGLE_STRIP)
+            s.kept.rest(s.n,k); t=s.kept[k][1]; h,w=q.pic.shape[:2]; t.use(15); g=q.glow; s.set(s.Cd,VP=VP.T,at=tuple(q.at),rt=tuple(rt),sz=(q.high*w/h,q.high,q.foot),pic=15,eye=tuple(eye),mul=(g,g,g) if isinstance(g,(int,float)) else tuple(g),cut=cut); s.cq.render(gl.TRIANGLE_STRIP)
     def shot(s,L,time=0.0):
-        c=s.c; c.enable(gl.DEPTH_TEST); M=[s.load(m) for m in L.meshes]; eye=np.array(L.eye,float); asp=s.W/s.H; V=look(eye,L.at); VP=persp(L.fov,asp)@V
+        s.n+=1; s.kept.rest(s.n); c=s.c; c.enable(gl.DEPTH_TEST); M=[s.load(m) for m in L.meshes]; eye=np.array(L.eye,float); asp=s.W/s.H; V=look(eye,L.at); VP=persp(L.fov,asp)@V
         env=L.sky.astype("f4"); k=id(L.sky)
         if k not in s.kept: t=c.texture(env.shape[1::-1],3,env.tobytes(),dtype="f4"); t.build_mipmaps(); t.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR); t.repeat_y=False; s.kept[k]=(L.sky,t)
         tv=s.kept[k][1]; lm,lp,ld,lc,lq,hz=[np.zeros(x,"f4") for x in((4,16),(4,4),(4,3),(4,3),(4,4),4)]

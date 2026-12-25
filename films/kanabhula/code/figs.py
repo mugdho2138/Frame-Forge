@@ -49,6 +49,7 @@ def _g4(p,x,y,Q):
     for i in range(4): k.move_to(-.055,.105-i*.030); k.line_to(.05-.03*(i==3),.105-i*.030); p.ink(.006,"31415f",.8)
 @stick.hold("pen")
 def _g5(p,x,y,Q): k=p.k; k.move_to(x-.045,y+.10); k.line_to(x+.040,y-.050); p.ink(.030); k.move_to(x-.045,y+.10); k.line_to(x+.026,y-.026); p.ink(.015,"2f5fa8")
+@__import__("functools").lru_cache(8)
 def bagpic(px=700,light=STUDIO):
     """His cotton bag, packed, standing on the ground."""
     p=Pen(px); k=p.k; f=lambda:p.curve([(-.17,.005),(-.205,.14),(-.185,.30),(-.10,.345),(.10,.345),(.185,.30),(.205,.14),(.17,.005)],True); q=Pen(px); tube(q,[(-.12,.33),(-.10,.47),(0,.53),(.10,.47),(.12,.33)],.024,"b7552f",.012)
@@ -57,6 +58,8 @@ def bagpic(px=700,light=STUDIO):
         for y,c in((.275,"f0d9a0"),(.25,"4a3028"),(.075,"f0d9a0"),(.05,"4a3028")): k.move_to(-.3,y); k.line_to(.3,y); p.ink(.014,c,.95)
         for i in range(8): x=-.175+.05*i; k.move_to(x-.016,.165); k.line_to(x,.19); k.line_to(x+.016,.165); k.line_to(x,.14); k.close_path(); p.ink(.009,"f0d9a0",.95)
     clipd(p,f,d); f(); p.ink(.024); tube(p,[(-.13,.335),(0,.365),(.13,.335)],.036,"8a4a28",.013); return compose([(q,.02,1),(p,.12,1)],px,light)
+from functools import lru_cache as _keep
+@_keep(32)
 def footshadow(w=1.2,a=.55,n=300):
     """The soft shade under a body that lies or kneels."""
     y,x=np.mgrid[-1:1:n*1j,-1:1:int(n*w)*1j]; k=np.clip(1-np.hypot(x,y),0,1)**1.1*a; return (np.dstack([0*k,0*k,0*k,k])*255).astype("u1")

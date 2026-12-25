@@ -49,3 +49,12 @@ BVH conversion by Bruce Hahne. Free for films and products, but the recordings t
 
 ## Places
 `world.py` draws real-looking places (fog that catches light, up to four lamps with shadows, water with reflections, people standing in the grass), `nature.py` makes what stands in them: stubble, grass, date palms, trees, bamboo, banana, straw stacks, boats, water hyacinth. Example: `films/kanabhula/code/places.py` (`python places.py road field yard scare beel`, `--small` for a quick look).
+
+## Fast preview
+`python -m stickman.cinema.preview film1 out.mp4 --sound DIR/sound.wav` (inside `films/<film>/code`) draws the whole film with its real timeline, cameras, people, lips and captions, but without light. `... film1 view` opens it in a browser to play and drag. Never judge movement with a full render.
+
+## Movement that stands on the ground
+`gait.go("walk", 4, fps=60, start=.5, stop=.7)` and `gait.plant(S, x, fps)` keep every standing foot on one spot; use them in new scenes instead of `body.walk` and `body.stroll`, whose feet slide 8 to 10 cm. `qa.check(S, x, fps)` lists what a body cannot do; `python -m unittest tests.test_cinema` shows that it finds broken examples.
+
+## Speed
+`compose.c` lights the people about 40 times faster than the Python sums (within 1 of 255 levels). It needs `gcc`; without it, or with `FRAMEFORGE_COMPOSE=old`, the old sums run. `films/kanabhula/code/bench120.py` times 120 fixed hard frames from launch to a checked MP4.
