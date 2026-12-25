@@ -140,7 +140,7 @@ def black(T): return None
 F1=[("night",0,25.0,night),("father",25.0,29.75,father),("son",29.30,39.8,son),("meal1",38.5,43.45,meal_),("tellsa",43.15,46.15,tells_("a")),("meal2",45.85,50.0,meal_),("bag1",49.45,54.35,bag_),("tellsb",54.05,57.6,tells_("b")),("bag2",57.3,60.75,bag_),("tellsc",60.45,64.2,tells_("c")),("ask",63.1,69.95,ask_),("shout",69.65,75.0,shout_),("silent",74.7,78.9,silent_),("walkoff",78.2,86.7,walkoff),("plates",85.5,90.0,plates),("rain",94.0,100.9,rain_),("autumn",99.5,104.6,autumn_),("dark",103.2,111.2,dark),("stall",109.8,END,stall_)]
 PLACE=dict(night=0,father=1,ask=1,shout=1,silent=1,walkoff=1,son=2,meal1=3,meal2=3,tellsa=3,bag1=4,bag2=4,tellsb=4,tellsc=4,plates=4,rain=5,autumn=6,dark=7,stall=8)
 HOW=dict(meal1="trunk",ask="dip")
-def enc(out,w,h,fps,q="16",extra=()): return subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{w}x{h}","-r",str(fps),"-i","-",*extra,"-c:v","libx264","-crf",q,"-preset","medium" if extra else "veryfast","-pix_fmt","yuv420p" if extra else "yuv444p","-movflags","+faststart",str(out)],stdin=subprocess.PIPE)
+def enc(out,w,h,fps,q="16",extra=()): return subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{w}x{h}","-r",str(fps),"-i","-",*extra,"-c:v","libx264","-crf",q,"-preset","fast" if extra else "veryfast","-pix_fmt","yuv420p" if extra else "yuv444p","-movflags","+faststart",str(out)],stdin=subprocess.PIPE)
 def film_(): big=W>=1200; f=Film(W,H,1.35 if big else 1.0,shadow=3072 if big else 1024,steps=14 if big else 30); f.quick=True; f.many,f.grass_shadow=(12,True) if big else (1,False); return f
 def draw(f,fn,T): SEEN.clear(); return f.shot(fn(T),T)
 def shots(d,fps,names):
@@ -184,7 +184,7 @@ def whole(pics,T):
         if a<=T<e: put(o,x,b*.58,W/2,b+H+b*.47,ss(a,a+.12,T)*(1-ss(e-.12,e,T)),shadow=False)
     return o
 def cut(d,out,fps):
-    d=Path(d); R={}; fw=W*H*3; e=enc(out,W,H+2*BAR(),fps,"17",("-i",str(d/"sound.wav"),"-c:a","aac","-b:a","192k","-shortest")); tm=time.time()
+    d=Path(d); R={}; fw=W*H*3; e=enc(out,W,H+2*BAR(),fps,"16",("-i",str(d/"sound.wav"),"-c:a","aac","-b:a","192k","-shortest")); tm=time.time()
     for i in range(round(END*fps)):
         T=i/fps; P=[]
         for n,a,b,_ in F1:
