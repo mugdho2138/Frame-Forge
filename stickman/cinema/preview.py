@@ -86,7 +86,7 @@ class Quick:
 class Player:
     """Any moment of a film, in any order."""
     def __init__(s, module, h):
-        sys.path.insert(0, os.getcwd()); F = s.F = importlib.import_module(module); F.H = h; F.W = round(h * 16 / 9 / 2) * 2; F.OPN.Q = .4; s.f = Quick(F.W, F.H); s.place = None; s.t = dict(people=0.0, draw=0.0, finish=0.0)
+        sys.path.insert(0, os.getcwd()); F = s.F = importlib.import_module(module); F.H = h; F.W = round(h * getattr(F, "ASPECT", 16 / 9) / 2) * 2; F.OPN.Q = .4; s.f = Quick(F.W, F.H); s.place = None; s.t = dict(people=0.0, draw=0.0, finish=0.0)
 
     def frame(s, T):
         F, q = s.F, []
@@ -112,7 +112,10 @@ def part(a, k):
 
 
 def make(a):
-    sys.path.insert(0, os.getcwd()); t0 = time.time(); F = importlib.import_module(a.film); end = min(a.to or F.END, F.END); i0, i1 = round(a.start * a.fps), round(end * a.fps); out = Path(a.out); d = out.with_suffix(".parts")
+    sys.path.insert(0, os.getcwd()); t0 = time.time(); F = importlib.import_module(a.film)
+    from stickman.cinema.director import gate
+    if not gate(F): raise SystemExit("the plan has faults: nothing was drawn (FRAMEFORGE_ANYWAY=1 draws it all the same)")
+    end = min(a.to or F.END, F.END); i0, i1 = round(a.start * a.fps), round(end * a.fps); out = Path(a.out); d = out.with_suffix(".parts")
     if d.exists(): [x.unlink() for x in d.iterdir()]
     d.mkdir(parents=True, exist_ok=True); edge = sorted({i0, i1, *(round(s[1] * a.fps) for s in F.F1 if i0 < round(s[1] * a.fps) < i1)}); J = []
     for x, y in zip(edge, edge[1:]):

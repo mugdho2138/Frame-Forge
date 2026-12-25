@@ -60,14 +60,14 @@ class Plan:
 
     # ---- who and what is where: everything follows from the events, nothing is remembered elsewhere
     def tall(s, w): return s.people[w].get("tall", TALL_)
-    def state(s, t):
-        """The world at one moment: {who: {place, at, face, wears, holds, does, low}}, {what: {place, at, by, is}}, hour by place."""
+    def state(s, t, before=None):
+        """The world at one moment: {who: {place, at, face, wears, holds, does, low}}, {what: {place, at, by, is}}, hour by place. before: only the events ahead of that one."""
         P = {w: dict(place=p.get("place"), at=list(p.get("at", (0, 0, 0))), face=p.get("face", 90), wears=p.get("wears", "same"), holds=[], does="stand", low=p.get("low", 1.0), speed=0.0) for w, p in s.people.items()}
         Q = {w: dict(place=p.get("place"), at=list(p.get("at", (0, 0, 0))), by=p.get("by"), **{"is": p.get("is")}) for w, p in s.props.items()}; H = {k: v.get("hour", 12) for k, v in s.places.items()}
         for w, q in Q.items():
             if q["by"]: P[q["by"]]["holds"].append(w)
-        for e in s.events:
-            if e["t"] > t + 1e-9: break
+        for n, e in enumerate(s.events):
+            if e["t"] > t + 1e-9 or n == before: break
             w, k, x = e.get("who"), e["do"], e.get("what"); u = min(1.0, (t - e["t"]) / max(e.get("dur", 0), 1e-6))
             if k == "time": H[e["place"]] = e["hour"]
             elif w in P:
@@ -102,7 +102,8 @@ class Plan:
 
     # ---- the camera is spoken of as on a set; where it stands is calculated
     def stand(s, k, sh):
-        """k: {t, on: [who or what], size, angle: degrees from the front (+z), + to the right, up: metres above the eyes, x: where they are in the frame, fov} or {eye, at, fov}."""
+        """k: {t, on: [who or what], size, angle: degrees from the front (+z), + to the right, up: metres above the eyes, x: where they are in the frame, fov} or {eye, at, fov}, or
+        {beside: who, off: [x, y, z], aim: [x, y, z], fov}: it goes along with him, softly, and never stops at a key."""
         if "eye" in k: return A(k["eye"]), A(k["at"]), float(k.get("fov", 40))
         t, size, fov = k["t"], k.get("size", "ms"), float(k.get("fov", 40)); M = np.array(s.marks(k["on"], t, size)); a = radians(k.get("angle", 0)); who = [w for w in k["on"] if w in s.people]; ref = max([s.tall(w) for w in who] or [s.props[k["on"][0]].get("size", .3) * 1.6]); T = tan(radians(fov) / 2)
         span = SPAN[size] * ref; span = max(span, (.40 * ref if who else ref * .7) * 1.25 / s.asp if ref else span); c = (M.max(0) + M.min(0)) / 2; d = span / (2 * T); lo = LIMIT["low"] - .02; tilt = k.get("up", 0.0)
@@ -118,14 +119,28 @@ class Plan:
 
     def keys(s, sh):
         i = id(sh)
-        if i not in s.C: s.C[i] = [(k["t"], *s.stand(k, sh)) for k in sorted(sh["camera"], key=lambda k: k["t"])]
+        if i not in s.C:
+            fixed = lambda c: lambda t: c
+            s.C[i] = [(k["t"], s.along(k) if "beside" in k else fixed(s.stand(k, sh))) for k in sorted(sh["camera"], key=lambda k: k["t"])]
         return s.C[i]
+    def along(s, k):
+        """The place of somebody, averaged over about a second, so the camera feels his steps less than he does."""
+        o, m, fov = A(k["off"]), A(k["aim"]), float(k.get("fov", 40)); memo = {}; w = np.hanning(15)[1:-1]; w /= w.sum()
+        def at(q):
+            if q not in memo: memo[q] = A(s.state(q)["people"][k["beside"]]["at"])
+            return memo[q]
+        def f(t):
+            now = s.state(t)["people"][k["beside"]]["place"]; Q = []
+            for d in np.linspace(-.8, .8, 13):
+                q = round(max(0.0, t + d), 2); same = s.shot(q)["place"] == s.shot(t)["place"] and s.state(q)["people"][k["beside"]]["place"] == now; Q.append(at(q) if same else 2 * at(round(t, 2)) - at(round(max(0.0, t - d), 2)))   # at the edge of a place he is thought to go on as he went
+            b = (np.array(Q) * w[:, None]).sum(0); return b + o, b + m, fov
+        return f
     def camera(s, t, sh=None):
         sh = sh or s.shot(t); K = s.keys(sh)
-        if t <= K[0][0]: return K[0][1:]
+        if t <= K[0][0]: return K[0][1](t)
         for a, b in zip(K, K[1:]):
-            if t < b[0]: u = ss((t - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u
-        return K[-1][1:]
+            if t < b[0]: u = ss((t - a[0]) / (b[0] - a[0])); p, q = a[1](t), b[1](t); return p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u
+        return K[-1][1](t)
     def seen(s, t, w, cam=None):
         """(share of the picture's height, in frame, what hides it) of a person's head or a thing."""
         cam = cam or s.camera(t); S = s.state(t); pl = s.shot(t)["place"]
@@ -223,15 +238,15 @@ def check(plan):
             if pan.max() > L["pan"]: add(T[k], n, "dizzy", f"the camera turns {pan.max():.0f}° a second", "too far in too little time", f"at most {L['pan']:.0f}°: longer or shorter move", "slower")
             if go.max() > L["go"] + follow: add(T[int(go.argmax())], n, "camera too fast", f"{go.max():.1f} m a second", "too far in too little time", "longer or shorter move", "slower")
             elif jerk > L["jerk"] + follow * 2: add(T[int(np.abs(np.diff(go)).argmax())], n, "camera jolts", f"speed changes by {jerk:.1f} m/s²", "keys too close", "fewer keys, soft starts", "slower")
-            sub = s.marks([w for w in q["sees"][:1]], T[0], "ms") if q["sees"][0] in s.people or q["sees"][0] in s.props else [At[0]]; r = np.linalg.norm(E - np.mean(sub, 0), axis=1); z = np.sign(np.diff(r)[np.abs(np.diff(r)) > .012]); moves = abs(r[-1] - r[0]) > .25
+            known = q["sees"][0] in s.people or q["sees"][0] in s.props; sub = np.array([np.mean(s.marks(q["sees"][:1], t, "ms"), 0) if known else At[0] for t in T]); to = sub - E; to /= np.maximum(np.linalg.norm(to, axis=1, keepdims=True), 1e-6); r = -np.r_[0, np.cumsum((np.diff(E, axis=0) * to[:-1]).sum(1))]; z = np.sign(np.diff(r)[np.abs(np.diff(r)) > .012]); moves = abs(r[-1] - r[0]) > .25
             if len(z) and (np.diff(z) != 0).any() and moves: add(a, n, "in and out", "the camera comes and goes in one shot", "it cannot decide", "one direction for one thought")
             kind = "in" if r[-1] < r[0] - .25 else "out" if r[-1] > r[0] + .25 else "side" if go.max() > .12 else "still"; q["_move"] = kind; zoom += kind == "in"
             if kind == "in" and zoom > st.get("zooms", max(L["zooms"], round(s.end / 25))): add(a, n, "too many moves in", f"push-in number {zoom}", "a push is an exclamation mark", "hold still, or go beside the action")
-            if prev and prev.get("_move") == kind != "still" and i > 1 and s.shots[i - 2].get("_move") == kind: add(a, n, "same move again", f"three times “{kind}”", "a habit", "a camera that stands still is a choice too")
+            if prev and not flow and prev.get("_move") == kind != "still" and i > 1 and s.shots[i - 2].get("_move") == kind: add(a, n, "same move again", f"three times “{kind}”", "a habit", "a camera that stands still is a choice too")
             if q.get("moves") == "still" and kind != "still": add(a, n, "drifts", "planned to stand still, but moves", "camera keys", "one key")
         c0 = C[0]
         if last and prev["place"] == q["place"] and i:
-            c1, who = last; common = [w for w in q["sees"] if w in prev["sees"] and w in s.people]; S = s.state(a)
+            c1 = s.camera(a - 1e-3, prev); common = [w for w in q["sees"] if w in prev["sees"] and w in s.people]; S = s.state(a)
             if flow and (np.linalg.norm(c0[0] - c1[0]) > .12 or abs(c0[2] - c1[2]) > 1.5 or degrees(np.arccos(np.clip(view(*c0[:2])[2] @ view(*c1[:2])[2], -1, 1))) > 3): add(a, n, "broken flow", f"the camera leaps {np.linalg.norm(c0[0] - c1[0]):.2f} m", "a flowing join must begin where the last shot ends", "begin with the last camera", "flow")
             if not flow and common:
                 w = common[0]; x = A(S["people"][w]["at"]); a0, a1 = (degrees(atan2(c[0][0] - x[0], c[0][2] - x[2])) for c in (c1, c0)); r0, r1 = (np.linalg.norm(c[0] - x) * tan(radians(c[2]) / 2) for c in (c1, c0))
@@ -245,7 +260,7 @@ def check(plan):
             if w not in s.people and w not in s.props: add(a, n, "unknown", f"{w} is in no list", "typing or a thing that was never planned", "add it to people or props")
     # ---- what people and things do
     for i, e in enumerate(s.events):
-        t, k, w, x = e["t"], e["do"], e.get("who"), e.get("what"); S = s.state(t - 1e-3); n = s.shot(t)["id"]; P, Q = S["people"], S["props"]; pl = s.shot(t)["place"]
+        t, k, w, x = e["t"], e["do"], e.get("who"), e.get("what"); S = s.state(t, before=i); n = s.shot(t)["id"]; P, Q = S["people"], S["props"]; pl = s.shot(t)["place"]
         if w and w not in P or x and x not in Q and x not in P: add(t, n, "unknown", f"{w or ''} {k} {x or ''}: not planned", "missing in people or props", "add it"); continue
         if k in ("walk", "run"):
             v = np.linalg.norm(A(e["to"]) - A(P[w]["at"])) / max(e.get("dur", 0), 1e-3)
@@ -316,16 +331,16 @@ def options(d, f, BN):
                     if not (da or size or up): continue
                     e, q = new(); ok = False
                     for c in q["camera"]:
-                        if "eye" not in c: c["angle"] = c.get("angle", 0) + da; c["size"] = ORDER[min(len(ORDER) - 1, max(0, ORDER.index(c.get("size", "ms")) + size))]; c["up"] = c.get("up", 0) + up; ok = True
+                        if "on" in c: c["angle"] = c.get("angle", 0) + da; c["size"] = ORDER[min(len(ORDER) - 1, max(0, ORDER.index(c.get("size", "ms")) + size))]; c["up"] = c.get("up", 0) + up; ok = True
                     if ok: yield e, f"camera {da:+d}°" + (f", {'wider' if size > 0 else 'nearer'}" if size else "") + (f", {up} m higher" if up else "")
         for w in () if k == "side" else ("wide",):
             e, q = new(); on = [w for w in q["sees"]]
             for c in q["camera"]:
-                if "eye" not in c: c["on"] = on; c["size"] = ORDER[min(len(ORDER) - 1, ORDER.index(c.get("size", "ms")) + 1)]
+                if "on" in c: c["on"] = on; c["size"] = ORDER[min(len(ORDER) - 1, ORDER.index(c.get("size", "ms")) + 1)]
             yield e, "everybody of the shot in the frame"
     elif k == "slower":
         for part in (.75, .5, .25, 0):
-            e, q = new(); p = Plan(d); K = p.keys(p.shots[i])
+            e, q = new(); p = Plan(d); K = [(k[0], *k[1](k[0])) for k in p.keys(p.shots[i])]
             q["camera"] = [dict(t=K[0][0], eye=[round(float(x), 3) for x in K[0][1]], at=[round(float(x), 3) for x in K[0][2]], fov=K[0][3]), dict(t=max(K[-1][0], q["to"] - .3), eye=[round(float(x), 3) for x in K[0][1] + (K[-1][1] - K[0][1]) * part], at=[round(float(x), 3) for x in K[0][2] + (K[-1][2] - K[0][2]) * part], fov=K[0][3] + (K[-1][3] - K[0][3]) * part)]; yield e, f"one soft move over the whole shot, {part:.0%} of the way"
     elif k == "flow": e, q = new(); p = Plan(d); c = p.camera(d["shots"][i - 1]["to"] - .02, p.shots[i - 1]); q["camera"].insert(0, dict(t=q["from"], eye=[round(float(x), 3) for x in c[0]], at=[round(float(x), 3) for x in c[1]], fov=float(c[2]))); q["camera"][1]["t"] = max(q["camera"][1]["t"], q["to"] - .3); old = d["shots"][i - 1]["sees"]; q["later"] = {w: round(q["from"] + .75 * (q["to"] - q["from"]), 2) for w in q["sees"] if w not in old}; yield e, "begins with the last camera"
     elif k == "join":
@@ -418,6 +433,16 @@ def palm(S, z):
     """The middle of the drawn hand of a skeleton, from its middle above the ground: the same sums as rig.hand()."""
     e, d = A(getattr(S, "wr" + z)), A(getattr(S, "hd" + z)); g = e - A(getattr(S, "el" + z)); g /= max(hypot(*g), 1e-6); from stickman.cinema.rig import WRIST
     b = (atan2(d[1], d[0]) - atan2(g[1], g[0]) + np.pi) % (2 * np.pi) - np.pi; b = max(-radians(WRIST), min(radians(WRIST), b)); a = atan2(g[1], g[0]) + b; return e + g * .012 + A((cos(a), sin(a))) * .0366
+
+
+def gate(F):
+    """Called by preview and produce. A film module with PLAN (a dict, or the path of a plan) is only drawn when its plan has no fault;
+    FRAMEFORGE_ANYWAY=1 draws it all the same. Modules without a plan, such as the older films, are not held up."""
+    import os
+    p = getattr(F, "PLAN", None)
+    if p is None: return True
+    bad = check(p if isinstance(p, dict) else json.loads(open(p, encoding="utf-8").read())); print(f"PLAN {'good' if not bad else str(len(bad)) + ' faults'}" + ("\n" + report(bad) if bad else ""), flush=True)
+    return not bad or os.environ.get("FRAMEFORGE_ANYWAY") == "1"
 
 
 def report(F): return "\n".join(f"{f['t']:7.2f}-{f['to']:<7.2f}{f['shot']:9s}{f['kind']}: {f['problem']}. Cause: {f['cause']}. Do: {f['fix']}{' [auto]' if f['auto'] else ''}" for f in F) or "no fault found"

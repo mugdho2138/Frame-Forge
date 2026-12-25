@@ -1,0 +1,1688 @@
+{
+ "title": "Kanabhula 2",
+ "aspect": "16:9",
+ "style": {
+  "long": 7.0,
+  "zooms": 3
+ },
+ "places": {
+  "road": {
+   "hour": 0.5,
+   "solids": {
+    "bus": [
+     -1.8,
+     0.56,
+     0,
+     2.9,
+     -11.8,
+     0.5
+    ]
+   }
+  },
+  "field": {
+   "hour": 0.6
+  },
+  "mud": {
+   "hour": 1.5
+  },
+  "yard": {
+   "hour": 20
+  }
+ },
+ "people": {
+  "sajib": {
+   "place": "road",
+   "at": [
+    1.45,
+    0.1,
+    -2.3
+   ],
+   "face": 60
+  },
+  "helper": {
+   "place": "road",
+   "at": [
+    0.93,
+    0.44,
+    -2.46
+   ],
+   "face": 60
+  },
+  "dadi": {
+   "place": "yard",
+   "at": [
+    -1.0,
+    -0.12,
+    0.42
+   ],
+   "tall": 1.52,
+   "low": 0.72
+  },
+  "kid": {
+   "place": "yard",
+   "at": [
+    0.98,
+    -0.14,
+    0.52
+   ],
+   "tall": 1.25,
+   "low": 0.72
+  }
+ },
+ "props": {
+  "torch": {
+   "by": "sajib",
+   "size": 0.2
+  },
+  "palms": {
+   "place": "field",
+   "at": [
+    -2.0,
+    1.4,
+    -5.2
+   ],
+   "size": 2.4,
+   "moves": false
+  },
+  "flame": {
+   "place": "field",
+   "at": [
+    15.9,
+    1.35,
+    -2.2
+   ],
+   "size": 0.25,
+   "moves": false
+  },
+  "prints": {
+   "place": "mud",
+   "at": [
+    0.35,
+    0.02,
+    0.1
+   ],
+   "size": 1.0,
+   "moves": false
+  },
+  "shoe": {
+   "place": "mud",
+   "at": [
+    0.2,
+    0.08,
+    0.17
+   ],
+   "size": 0.3,
+   "moves": false
+  }
+ },
+ "beats": [
+  {
+   "id": "alone",
+   "from": 0,
+   "to": 2.4,
+   "because": "",
+   "see": "one man gets off a bus into fog",
+   "feel": "loneliness"
+  },
+  {
+   "id": "warned",
+   "from": 2.4,
+   "to": 22.4,
+   "because": "alone",
+   "see": "the helper warns, he laughs",
+   "feel": "doubt"
+  },
+  {
+   "id": "alone2",
+   "from": 22.4,
+   "to": 31.8,
+   "because": "warned",
+   "see": "the bus leaves, he lights the torch",
+   "feel": "being left"
+  },
+  {
+   "id": "blind",
+   "from": 31.8,
+   "to": 38.8,
+   "because": "alone2",
+   "see": "he feels his way with one hand",
+   "feel": "lost"
+  },
+  {
+   "id": "call",
+   "from": 38.8,
+   "to": 47.4,
+   "because": "blind",
+   "see": "he stops, looks to the voice, nobody is there",
+   "feel": "hope and fear"
+  },
+  {
+   "id": "lured",
+   "from": 47.4,
+   "to": 58.6,
+   "because": "call",
+   "see": "he smiles and goes after it",
+   "feel": "worry for him"
+  },
+  {
+   "id": "light",
+   "from": 58.6,
+   "to": 69.2,
+   "because": "lured",
+   "see": "he runs to a light, it goes out",
+   "feel": "shock"
+  },
+  {
+   "id": "thought",
+   "from": 69.2,
+   "to": 81.4,
+   "because": "light",
+   "see": "he slows, stops, looks behind him",
+   "feel": "cold"
+  },
+  {
+   "id": "prints",
+   "from": 81.4,
+   "to": 89.0,
+   "because": "thought",
+   "see": "fresh shoe prints, he follows",
+   "feel": "relief"
+  },
+  {
+   "id": "double",
+   "from": 89.0,
+   "to": 95.9,
+   "because": "prints",
+   "see": "his own shoe fits the print",
+   "feel": "horror"
+  },
+  {
+   "id": "self",
+   "from": 95.9,
+   "to": 102.9,
+   "because": "double",
+   "see": "he understands",
+   "feel": "shame"
+  },
+  {
+   "id": "rule",
+   "from": 102.9,
+   "to": 123.7,
+   "because": "self",
+   "see": "grandmother tells the rule: do not walk",
+   "feel": "safety"
+  },
+  {
+   "id": "obey",
+   "from": 123.7,
+   "to": 133.3,
+   "because": "rule",
+   "see": "he puts out the torch and stands still",
+   "feel": "held breath"
+  },
+  {
+   "id": "behind",
+   "from": 133.3,
+   "to": 136.7,
+   "because": "obey",
+   "see": "dark fog moves behind him",
+   "feel": "dread"
+  }
+ ],
+ "events": [
+  {
+   "t": 0.2,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    2.3,
+    -0.02,
+    -1.9
+   ],
+   "dur": 1.0
+  },
+  {
+   "t": 1.0,
+   "do": "look",
+   "who": "helper"
+  },
+  {
+   "t": 1.2,
+   "do": "say",
+   "who": "helper",
+   "dur": 3.0
+  },
+  {
+   "t": 1.6,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    2.02,
+    -0.02,
+    -2.4
+   ],
+   "dur": 0.8,
+   "sound": "steps"
+  },
+  {
+   "t": 3.1,
+   "do": "look",
+   "who": "sajib",
+   "dur": 0.4
+  },
+  {
+   "t": 5.9,
+   "do": "say",
+   "who": "sajib",
+   "dur": 2.6
+  },
+  {
+   "t": 6.5,
+   "do": "look",
+   "who": "helper",
+   "dur": 0.4
+  },
+  {
+   "t": 8.9,
+   "do": "say",
+   "who": "helper",
+   "dur": 3.2
+  },
+  {
+   "t": 9.5,
+   "do": "look",
+   "who": "sajib",
+   "dur": 0.4
+  },
+  {
+   "t": 12.5,
+   "do": "say",
+   "who": "helper",
+   "dur": 2.8000000000000003
+  },
+  {
+   "t": 13.1,
+   "do": "look",
+   "who": "sajib",
+   "dur": 0.4
+  },
+  {
+   "t": 15.7,
+   "do": "say",
+   "who": "helper",
+   "dur": 2.6
+  },
+  {
+   "t": 16.3,
+   "do": "look",
+   "who": "sajib",
+   "dur": 0.4
+  },
+  {
+   "t": 18.7,
+   "do": "say",
+   "who": "sajib",
+   "dur": 3.4
+  },
+  {
+   "t": 19.3,
+   "do": "look",
+   "who": "helper",
+   "dur": 0.4
+  },
+  {
+   "t": 22.4,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    1.66,
+    0.03,
+    0.3
+   ],
+   "dur": 2.1
+  },
+  {
+   "t": 22.4,
+   "do": "exit",
+   "who": "helper"
+  },
+  {
+   "t": 26.8,
+   "do": "light",
+   "who": "sajib",
+   "sound": "click"
+  },
+  {
+   "t": 31.8,
+   "do": "appear",
+   "who": "sajib",
+   "place": "field",
+   "at": [
+    -11.2,
+    0.51,
+    -1.41
+   ]
+  },
+  {
+   "t": 31.8,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    -9.4,
+    -0.03,
+    -1.41
+   ],
+   "dur": 3.4
+  },
+  {
+   "t": 35.2,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    -6.3,
+    -0.02,
+    -1.53
+   ],
+   "dur": 3.6
+  },
+  {
+   "t": 39.1,
+   "do": "look",
+   "who": "sajib"
+  },
+  {
+   "t": 42.4,
+   "do": "look",
+   "who": "sajib",
+   "dur": 0.6
+  },
+  {
+   "t": 45.0,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    -5.0,
+    -0.13,
+    -1.58
+   ],
+   "dur": 1.7
+  },
+  {
+   "t": 45.1,
+   "do": "say",
+   "who": "sajib",
+   "dur": 2.0
+  },
+  {
+   "t": 47.4,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    -3.4,
+    -0.04,
+    -1.6
+   ],
+   "dur": 1.5
+  },
+  {
+   "t": 48.9,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    -0.6,
+    -0.02,
+    -1.53
+   ],
+   "dur": 2.1
+  },
+  {
+   "t": 51.01,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    4.2,
+    -0.14,
+    -1.41
+   ],
+   "dur": 3.39
+  },
+  {
+   "t": 51.2,
+   "do": "smile",
+   "who": "sajib"
+  },
+  {
+   "t": 54.4,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    9.6,
+    -0.18,
+    -1.59
+   ],
+   "dur": 4.2
+  },
+  {
+   "t": 58.6,
+   "do": "run",
+   "who": "sajib",
+   "to": [
+    14.4,
+    -0.2,
+    -1.48
+   ],
+   "dur": 3.4
+  },
+  {
+   "t": 58.7,
+   "do": "say",
+   "who": "sajib",
+   "dur": 3.0
+  },
+  {
+   "t": 62.2,
+   "do": "look",
+   "who": "sajib"
+  },
+  {
+   "t": 65.1,
+   "do": "gasp",
+   "who": "sajib"
+  },
+  {
+   "t": 68.6,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    19.4,
+    -0.08,
+    -1.44
+   ],
+   "dur": 3.2
+  },
+  {
+   "t": 72.3,
+   "do": "look",
+   "who": "sajib"
+  },
+  {
+   "t": 76.3,
+   "do": "look",
+   "who": "sajib",
+   "dur": 0.6
+  },
+  {
+   "t": 78.2,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    25.6,
+    -0.08,
+    -1.59
+   ],
+   "dur": 3.2
+  },
+  {
+   "t": 81.4,
+   "do": "appear",
+   "who": "sajib",
+   "place": "mud",
+   "at": [
+    -0.66,
+    -0.04,
+    -1.02
+   ]
+  },
+  {
+   "t": 81.5,
+   "do": "say",
+   "who": "sajib",
+   "dur": 3.6
+  },
+  {
+   "t": 85.9,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    -0.3,
+    -0.01,
+    -1.0
+   ],
+   "dur": 3.1
+  },
+  {
+   "t": 89.0,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    0.03,
+    -0.01,
+    0.18
+   ],
+   "dur": 3.1999999999999997
+  },
+  {
+   "t": 89.2,
+   "do": "look",
+   "who": "sajib",
+   "dur": 0.5
+  },
+  {
+   "t": 93.0,
+   "do": "step",
+   "who": "sajib",
+   "what": "shoe",
+   "sound": "mud"
+  },
+  {
+   "t": 94.9,
+   "do": "walk",
+   "who": "sajib",
+   "to": [
+    -0.45,
+    -0.01,
+    -1.02
+   ],
+   "dur": 1.0
+  },
+  {
+   "t": 96.3,
+   "do": "look",
+   "who": "sajib"
+  },
+  {
+   "t": 100.0,
+   "do": "gasp",
+   "who": "sajib"
+  },
+  {
+   "t": 105.4,
+   "do": "say",
+   "who": "kid",
+   "dur": 3.0
+  },
+  {
+   "t": 106.0,
+   "do": "look",
+   "who": "dadi",
+   "dur": 0.4
+  },
+  {
+   "t": 108.8,
+   "do": "say",
+   "who": "dadi",
+   "dur": 3.2
+  },
+  {
+   "t": 109.4,
+   "do": "look",
+   "who": "kid",
+   "dur": 0.4
+  },
+  {
+   "t": 112.4,
+   "do": "say",
+   "who": "dadi",
+   "dur": 3.4
+  },
+  {
+   "t": 113.0,
+   "do": "look",
+   "who": "kid",
+   "dur": 0.4
+  },
+  {
+   "t": 116.2,
+   "do": "say",
+   "who": "kid",
+   "dur": 2.2
+  },
+  {
+   "t": 116.8,
+   "do": "look",
+   "who": "dadi",
+   "dur": 0.4
+  },
+  {
+   "t": 118.8,
+   "do": "say",
+   "who": "dadi",
+   "dur": 4.6
+  },
+  {
+   "t": 119.4,
+   "do": "look",
+   "who": "kid",
+   "dur": 0.4
+  },
+  {
+   "t": 124.5,
+   "do": "reach",
+   "who": "sajib",
+   "what": "torch"
+  },
+  {
+   "t": 125.2,
+   "do": "operate",
+   "who": "sajib",
+   "what": "torch",
+   "sound": "click",
+   "is": "off"
+  },
+  {
+   "t": 126.7,
+   "do": "hold breath",
+   "who": "sajib"
+  },
+  {
+   "t": 130.6,
+   "do": "look",
+   "who": "sajib",
+   "dur": 0.6
+  },
+  {
+   "t": 133.7,
+   "do": "hold breath",
+   "who": "sajib"
+  }
+ ],
+ "shots": [
+  {
+   "id": "R1",
+   "beats": [
+    "alone"
+   ],
+   "place": "road",
+   "sees": [
+    "sajib",
+    "helper"
+   ],
+   "why": "wide: one bus, one man, a whole night around them",
+   "join": "start",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 0.01,
+     "eye": [
+      3.05,
+      1.55,
+      4.1
+     ],
+     "at": [
+      1.35,
+      1.28,
+      -3.0
+     ],
+     "fov": 47
+    }
+   ],
+   "from": 0,
+   "to": 2.4
+  },
+  {
+   "id": "R2",
+   "beats": [
+    "warned"
+   ],
+   "place": "road",
+   "sees": [
+    "sajib",
+    "helper"
+   ],
+   "why": "both faces stay in one picture, so the warning and the laugh answer each other",
+   "join": "cut",
+   "join_why": "he turns back to the voice at the door",
+   "camera": [
+    {
+     "t": 2.4,
+     "eye": [
+      2.62,
+      1.4,
+      0.72
+     ],
+     "at": [
+      1.5,
+      1.15,
+      -2.45
+     ],
+     "fov": 42
+    },
+    {
+     "t": 22.4,
+     "eye": [
+      2.57,
+      1.4,
+      0.45
+     ],
+     "at": [
+      1.5,
+      1.15,
+      -2.45
+     ],
+     "fov": 42
+    }
+   ],
+   "hold": "a talk is one breath and is not cut",
+   "from": 2.4,
+   "to": 22.4
+  },
+  {
+   "id": "R3",
+   "beats": [
+    "alone2"
+   ],
+   "place": "road",
+   "sees": [
+    "sajib"
+   ],
+   "why": "the same place, now empty: the red lights take the last people away",
+   "join": "cut",
+   "join_why": "on the bus that starts",
+   "camera": [
+    {
+     "t": 22.41,
+     "eye": [
+      1.35,
+      1.24,
+      3.55
+     ],
+     "at": [
+      1.22,
+      1.04,
+      -1.2
+     ],
+     "fov": 43
+    }
+   ],
+   "hold": "the silence after the engine is the point",
+   "cue": "the bus drives off",
+   "from": 22.4,
+   "to": 31.8
+  },
+  {
+   "id": "F1",
+   "beats": [
+    "blind"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "the camera walks beside him, as blind as he is",
+   "join": "cut",
+   "join_why": "on his first step down the bank",
+   "camera": [
+    {
+     "t": 31.8,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "cue": "torch on, the bank of the road goes down",
+   "hold": "the walk itself",
+   "from": 31.8,
+   "to": 38.8
+  },
+  {
+   "id": "F2",
+   "beats": [
+    "call"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "it stops when he stops: we listen with him",
+   "join": "flow",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 38.8,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "from": 38.8,
+   "to": 42.2
+  },
+  {
+   "id": "F3",
+   "beats": [
+    "call"
+   ],
+   "place": "field",
+   "sees": [
+    "palms"
+   ],
+   "why": "his look becomes ours: where the voice is, nobody stands",
+   "join": "flow",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 42.300000000000004,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    },
+    {
+     "t": 44.4,
+     "eye": [
+      -4.9,
+      1.42,
+      1.5
+     ],
+     "at": [
+      -2.2,
+      1.06,
+      -5.0
+     ],
+     "fov": 46
+    }
+   ],
+   "from": 42.2,
+   "to": 45.0
+  },
+  {
+   "id": "F4",
+   "beats": [
+    "call"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "back to the face that wants to believe",
+   "join": "flow",
+   "join_why": "on his answer",
+   "camera": [
+    {
+     "t": 45.0,
+     "eye": [
+      -4.9,
+      1.42,
+      1.5
+     ],
+     "at": [
+      -2.2,
+      1.06,
+      -5.0
+     ],
+     "fov": 46
+    },
+    {
+     "t": 46.7,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "later": {
+    "sajib": 46.1
+   },
+   "from": 45.0,
+   "to": 47.4
+  },
+  {
+   "id": "F5",
+   "beats": [
+    "lured"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "from the place that calls: something looks at him",
+   "join": "cut",
+   "join_why": "on the call, to where it comes from",
+   "camera": [
+    {
+     "t": 47.41,
+     "eye": [
+      3.75,
+      1.45,
+      -1.15
+     ],
+     "at": [
+      -3.4,
+      1.21,
+      -1.85
+     ],
+     "fov": 33
+    }
+   ],
+   "from": 47.4,
+   "to": 51.0
+  },
+  {
+   "id": "F6",
+   "beats": [
+    "lured"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "beside him again, he goes faster and the camera with him",
+   "join": "cut",
+   "join_why": "on his smile",
+   "camera": [
+    {
+     "t": 51.0,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "hold": "his certainty grows step by step",
+   "from": 51.0,
+   "to": 58.6
+  },
+  {
+   "id": "F7",
+   "beats": [
+    "light"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "he runs, and the camera has to run",
+   "join": "flow",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 58.6,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    },
+    {
+     "t": 60.1,
+     "beside": "sajib",
+     "off": [
+      0.9,
+      1.34,
+      3.9
+     ],
+     "aim": [
+      1.0,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "from": 58.6,
+   "to": 62.0
+  },
+  {
+   "id": "F8",
+   "beats": [
+    "light"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib",
+    "flame"
+   ],
+   "why": "it stands still, only the light goes out",
+   "join": "flow",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 58.6,
+     "beside": "sajib",
+     "off": [
+      0.9,
+      1.34,
+      3.9
+     ],
+     "aim": [
+      1.0,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "hold": "the empty hand needs time",
+   "from": 62.0,
+   "to": 69.2
+  },
+  {
+   "id": "F9",
+   "beats": [
+    "thought"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "slower and slower: thinking stops the feet",
+   "join": "flow",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 69.2,
+     "beside": "sajib",
+     "off": [
+      0.9,
+      1.34,
+      3.9
+     ],
+     "aim": [
+      1.0,
+      1.02,
+      0
+     ],
+     "fov": 41
+    },
+    {
+     "t": 72.2,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "from": 69.2,
+   "to": 75.4
+  },
+  {
+   "id": "F10",
+   "beats": [
+    "thought"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "nothing moves but his eyes",
+   "join": "flow",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 69.2,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "from": 75.4,
+   "to": 78.2
+  },
+  {
+   "id": "F11",
+   "beats": [
+    "thought"
+   ],
+   "place": "field",
+   "sees": [
+    "sajib"
+   ],
+   "why": "now he flees and does not call it that",
+   "join": "flow",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 69.2,
+     "beside": "sajib",
+     "off": [
+      0.49,
+      1.34,
+      3.25
+     ],
+     "aim": [
+      0.55,
+      1.02,
+      0
+     ],
+     "fov": 41
+    }
+   ],
+   "from": 78.2,
+   "to": 81.4
+  },
+  {
+   "id": "M1",
+   "beats": [
+    "prints"
+   ],
+   "place": "mud",
+   "sees": [
+    "sajib"
+   ],
+   "why": "high enough for the ground: the prints are the partner of this scene",
+   "join": "cut",
+   "join_why": "on the shoe that sinks in wet earth",
+   "camera": [
+    {
+     "t": 81.4,
+     "eye": [
+      0.55,
+      1.6,
+      2.05
+     ],
+     "at": [
+      0.5,
+      0.68,
+      -0.9
+     ],
+     "fov": 45
+    },
+    {
+     "t": 86.4,
+     "eye": [
+      0.62,
+      1.62,
+      1.95
+     ],
+     "at": [
+      0.62,
+      0.62,
+      -0.9
+     ],
+     "fov": 46
+    }
+   ],
+   "cue": "wet ground, the sound of the steps changes",
+   "hold": "he follows them",
+   "from": 81.4,
+   "to": 89.0
+  },
+  {
+   "id": "M2",
+   "beats": [
+    "double"
+   ],
+   "place": "mud",
+   "sees": [
+    "prints"
+   ],
+   "why": "what he sees: one track has become two",
+   "join": "cut",
+   "join_why": "on his look down",
+   "camera": [
+    {
+     "t": 89.01,
+     "eye": [
+      0.3,
+      1.75,
+      1.55
+     ],
+     "at": [
+      0.35,
+      0.0,
+      0.06
+     ],
+     "fov": 44
+    }
+   ],
+   "from": 89.0,
+   "to": 92.4
+  },
+  {
+   "id": "M3",
+   "beats": [
+    "double"
+   ],
+   "place": "mud",
+   "sees": [
+    "shoe"
+   ],
+   "why": "the shoe goes into the print and fits: no word is needed",
+   "join": "cut",
+   "join_why": "on the foot that comes into the light",
+   "camera": [
+    {
+     "t": 92.41,
+     "eye": [
+      0.52,
+      1.12,
+      1.42
+     ],
+     "at": [
+      0.45,
+      0.09,
+      -0.03
+     ],
+     "fov": 36
+    }
+   ],
+   "from": 92.4,
+   "to": 95.9
+  },
+  {
+   "id": "M4",
+   "beats": [
+    "self"
+   ],
+   "place": "mud",
+   "sees": [
+    "sajib"
+   ],
+   "why": "the face, still, until he understands",
+   "join": "cut",
+   "join_why": "on his breath",
+   "camera": [
+    {
+     "t": 95.91,
+     "eye": [
+      0.05,
+      1.4,
+      2.03
+     ],
+     "at": [
+      0.1,
+      0.98,
+      -1.02
+     ],
+     "fov": 41
+    }
+   ],
+   "hold": "understanding takes time",
+   "from": 95.9,
+   "to": 102.9
+  },
+  {
+   "id": "D1",
+   "beats": [
+    "rule"
+   ],
+   "place": "yard",
+   "sees": [
+    "dadi",
+    "kid"
+   ],
+   "why": "grandmother and child in one picture, the fire between them; the camera stands still, only the fire moves",
+   "join": "match",
+   "join_why": "the torch becomes the fire of the stove",
+   "camera": [
+    {
+     "t": 102.9,
+     "eye": [
+      0.02,
+      1.0,
+      3.34
+     ],
+     "at": [
+      -0.01,
+      0.7,
+      -0.2
+     ],
+     "fov": 42
+    }
+   ],
+   "cue": "fire, the voice of a child",
+   "hold": "a talk is one breath and is not cut",
+   "from": 102.9,
+   "to": 123.7
+  },
+  {
+   "id": "E1",
+   "beats": [
+    "obey"
+   ],
+   "place": "mud",
+   "sees": [
+    "sajib"
+   ],
+   "why": "exactly the picture he was left in: nothing may have moved",
+   "join": "match",
+   "join_why": "the fire becomes the torch again",
+   "camera": [
+    {
+     "t": 123.7,
+     "eye": [
+      0.05,
+      1.4,
+      2.03
+     ],
+     "at": [
+      0.1,
+      0.98,
+      -1.02
+     ],
+     "fov": 41
+    },
+    {
+     "t": 129.7,
+     "eye": [
+      0.05,
+      1.4,
+      2.03
+     ],
+     "at": [
+      0.1,
+      0.98,
+      -1.02
+     ],
+     "fov": 41
+    },
+    {
+     "t": 133.2,
+     "eye": [
+      0.14,
+      1.4,
+      2.03
+     ],
+     "at": [
+      0.2,
+      0.98,
+      -1.02
+     ],
+     "fov": 41
+    }
+   ],
+   "cue": "fire becomes torch, crickets",
+   "hold": "he holds his breath, and so do we",
+   "from": 123.7,
+   "to": 133.3
+  },
+  {
+   "id": "E2",
+   "beats": [
+    "behind"
+   ],
+   "place": "mud",
+   "sees": [
+    "sajib"
+   ],
+   "why": "slowly past his shoulder into the dark that spoke",
+   "join": "flow",
+   "join_why": "",
+   "camera": [
+    {
+     "t": 133.3,
+     "eye": [
+      0.14,
+      1.4,
+      2.03
+     ],
+     "at": [
+      0.2,
+      0.98,
+      -1.02
+     ],
+     "fov": 41
+    },
+    {
+     "t": 136.5,
+     "eye": [
+      0.47,
+      1.4,
+      1.88
+     ],
+     "at": [
+      0.57,
+      0.98,
+      -1.02
+     ],
+     "fov": 41
+    }
+   ],
+   "from": 133.3,
+   "to": 136.7
+  }
+ ],
+ "captions": [
+  {
+   "text": "ভাই, বাড়ি থেইকা কেউ নিতে আসব না?",
+   "from": 1.2,
+   "to": 5.65
+  },
+  {
+   "text": "কেউ জানেই না যে আমি আইতেছি।",
+   "from": 5.9,
+   "to": 8.65
+  },
+  {
+   "text": "তাইলে এই কুয়াশায় মাঠে নাইমেন না।",
+   "from": 8.9,
+   "to": 12.25
+  },
+  {
+   "text": "এই বিলে মানুষরে কানাভুলায় ধরে।",
+   "from": 12.5,
+   "to": 15.45
+  },
+  {
+   "text": "চেনা মানুষের গলায় ডাকে।",
+   "from": 15.7,
+   "to": 18.45
+  },
+  {
+   "text": "এই মাঠ আমি চোখ বাইন্ধা পার হইছি, ভাই।",
+   "from": 18.7,
+   "to": 22.25
+  },
+  {
+   "text": "মাঠের ওপারেই বাড়ি। সোজা হাঁটলে দশ মিনিট।",
+   "from": 26.5,
+   "to": 31.65
+  },
+  {
+   "text": "কুয়াশাটা ছিল ঠিক চোখে বাঁধা গামছার মতো।",
+   "from": 31.9,
+   "to": 35.05
+  },
+  {
+   "text": "শুধু এবার ওটা খোলার কোনো উপায় ছিল না।",
+   "from": 35.3,
+   "to": 38.65
+  },
+  {
+   "text": "সজীব... ও সজীব...",
+   "from": 38.9,
+   "to": 42.05
+  },
+  {
+   "text": "আব্বা?",
+   "from": 45.1,
+   "to": 47.25
+  },
+  {
+   "text": "এইদিকে আয়, বাপ। এইদিকে।",
+   "from": 47.5,
+   "to": 50.85
+  },
+  {
+   "text": "ঠিক সেই কথা, ঠিক সেই গলা।",
+   "from": 51.1,
+   "to": 54.25
+  },
+  {
+   "text": "আর আমি তো জানি, এই গলা নকল করা যায় না।",
+   "from": 54.5,
+   "to": 58.45
+  },
+  {
+   "text": "আব্বা! আমি এইখানে!",
+   "from": 58.7,
+   "to": 61.85
+  },
+  {
+   "text": "আমি যত এগোই, গলাটা তত দূরে সরে যায়।",
+   "from": 64.7,
+   "to": 69.05
+  },
+  {
+   "text": "তখনই কথাটা মাথায় এলো।",
+   "from": 69.3,
+   "to": 71.65
+  },
+  {
+   "text": "আমি যে আসছি, সেটা তো কেউ জানেই না।",
+   "from": 71.9,
+   "to": 75.25
+  },
+  {
+   "text": "তাহলে আমাকে ডাকছে কে?",
+   "from": 75.5,
+   "to": 78.05
+  },
+  {
+   "text": "ও ভাই! সামনে কেউ আছেন?",
+   "from": 81.5,
+   "to": 85.25
+  },
+  {
+   "text": "এতক্ষণ আমি কোনো মানুষের পিছু নিইনি।",
+   "from": 96.0,
+   "to": 99.35
+  },
+  {
+   "text": "আমি নিজেরই পিছু নিয়েছিলাম।",
+   "from": 99.6,
+   "to": 102.75
+  },
+  {
+   "text": "কানাভুলা ধরলে কী করে, দাদি?",
+   "from": 105.4,
+   "to": 108.55
+  },
+  {
+   "text": "মারে না, ধরেও না। খালি হাঁটায়।",
+   "from": 108.8,
+   "to": 112.15
+  },
+  {
+   "text": "হাঁটাইতে হাঁটাইতে বিলের পানিতে নিয়া যায়।",
+   "from": 112.4,
+   "to": 115.95
+  },
+  {
+   "text": "তাইলে বাঁচব কেমনে?",
+   "from": 116.2,
+   "to": 118.55
+  },
+  {
+   "text": "হাঁটবি না। যে বইসা থাকে, তারে সে পায় না।",
+   "from": 118.8,
+   "to": 123.55
+  },
+  {
+   "text": "কী রে বাপ, থামলি ক্যান?",
+   "from": 129.8,
+   "to": 133.15
+  }
+ ],
+ "question": {
+  "ask": "Nobody knows he is coming: who calls him?",
+  "asked": 1.2,
+  "answered": 129.7
+ },
+ "secrets": [
+  {
+   "what": "the prints are his own",
+   "words": [
+    "নিজেরই পিছু"
+   ],
+   "shown": 94.0,
+   "thing": "shoe"
+  }
+ ],
+ "sounds": [
+  {
+   "t": 1.6,
+   "what": "steps"
+  },
+  {
+   "t": 26.8,
+   "what": "click"
+  },
+  {
+   "t": 93.0,
+   "what": "mud"
+  },
+  {
+   "t": 125.2,
+   "what": "click"
+  },
+  {
+   "t": 58.6,
+   "what": "running on dry stubble"
+  },
+  {
+   "t": 65.1,
+   "what": "breath"
+  },
+  {
+   "t": 100.0,
+   "what": "breath"
+  }
+ ]
+}

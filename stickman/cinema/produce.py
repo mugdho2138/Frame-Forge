@@ -132,7 +132,10 @@ def valid(path, W, H, fps, n, sound):
 
 
 def main(a):
-    t0 = time.time(); say = lambda *x: print(f"[{time.time() - t0:6.0f} s]", *x, flush=True); W, H = a.size; F = load(a.film, W, H); d = Path(a.dir); [(d / x).mkdir(parents=True, exist_ok=True) for x in ("pictures", "film", "claims", "live")]; [x.unlink() for q in ("claims", "live") for x in (d / q).iterdir()]
+    t0 = time.time(); say = lambda *x: print(f"[{time.time() - t0:6.0f} s]", *x, flush=True); W, H = a.size; F = load(a.film, W, H)
+    from stickman.cinema.director import gate
+    if not gate(F): raise SystemExit("the plan has faults: nothing was drawn (FRAMEFORGE_ANYWAY=1 draws it all the same)")
+    d = Path(a.dir); [(d / x).mkdir(parents=True, exist_ok=True) for x in ("pictures", "film", "claims", "live")]; [x.unlink() for q in ("claims", "live") for x in (d / q).iterdir()]
     i0, i1 = round(a.start * a.fps), round(min(a.to or F.END, F.END) * a.fps); P = []
     for n, s, t, _ in sorted(F.F1, key=lambda q: F.PLACE[q[0]]):
         x, y = round(s * a.fps), round(t * a.fps)  # pieces are cut from the start of the shot, so another stretch of the film finds them again

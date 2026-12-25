@@ -50,6 +50,9 @@ BVH conversion by Bruce Hahne. Free for films and products, but the recordings t
 ## Places
 `world.py` draws real-looking places (fog that catches light, up to four lamps with shadows, water with reflections, people standing in the grass), `nature.py` makes what stands in them: stubble, grass, date palms, trees, bamboo, banana, straw stacks, boats, water hyacinth. Example: `films/kanabhula/code/places.py` (`python places.py road field yard scare beel`, `--small` for a quick look).
 
+## Plan first
+Every film starts as a shot plan that a critic checks in seconds, before anything is drawn: see `DIRECTOR.md`. A film module names it with `PLAN = "film2_plan.json"`; preview and final render refuse a plan with faults.
+
 ## Fast preview
 `python -m stickman.cinema.preview film1 out.mp4 --sound DIR/sound.wav` (inside `films/<film>/code`) draws the whole film with its real timeline, cameras, people, lips and captions, but without light. `... film1 view` opens it in a browser to play and drag. Never judge movement with a full render.
 

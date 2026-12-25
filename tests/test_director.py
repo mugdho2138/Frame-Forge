@@ -113,6 +113,25 @@ class Hands(unittest.TestCase):
         s.assertEqual(qa.grip(hand, thing, held), []); s.assertLess(np.linalg.norm(np.diff(hand, axis=0), axis=1).max(), .07)
 
 
+class Gate(unittest.TestCase):
+    def test_a_film_with_a_faulty_plan_is_not_drawn(s):
+        import contextlib, io, os
+        with contextlib.redirect_stdout(io.StringIO()):
+            bad = plan(); bad["shots"][1]["join"] = "whip"; N = types.SimpleNamespace; s.assertTrue(D.gate(N())); s.assertTrue(D.gate(N(PLAN=plan()))); s.assertFalse(D.gate(N(PLAN=bad)))
+
+    def test_final_render_and_preview_refuse_it(s):
+        import os, subprocess, tempfile
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "toy.py").write_text(f"import sys; sys.path.insert(0, {str(root / 'tests/data')!r})\nfrom plan_clock import plan\nPLAN = plan(); PLAN['shots'][1]['join'] = 'whip'\nW, H, END, KEEP, PIC, SEEN, CH, F1, PLACE = 960, 540, 1, {{}}, {{}}, [], [], [], {{}}\nclass OPN: Q = 1.0\n")
+            for c in (["produce", "toy", "w", "o.mp4"], ["preview", "toy", "o.mp4"]):
+                r = subprocess.run([sys.executable, "-m", "stickman.cinema." + c[0], *c[1:]], cwd=d, env={**os.environ, "PYTHONPATH": str(root)}, capture_output=True, text=True); s.assertNotEqual(r.returncode, 0); s.assertIn("nothing was drawn", r.stderr); s.assertIn("whip", r.stdout)
+
+    def test_the_plan_of_the_second_film_is_sound_and_its_sheet_was_not(s):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "films/kanabhula/code")); import film2_plan as F
+        s.assertEqual(D.report(D.check(F.plan())), "no fault found"); s.assertTrue({"teleport", "camera too fast", "late question"} <= {f["kind"] for f in D.check(F.plan(True))})
+
+
 class Finished(unittest.TestCase):
     """The same eye on a film module, without drawing."""
     def module(s, at=lambda T: (0, 0, 0), eye=lambda T: (0, 1.2, 4), hand=None):
