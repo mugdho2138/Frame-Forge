@@ -19,6 +19,14 @@ ROOT = Path(__file__).resolve().parent; HOME = Path(os.environ.get("FRAMEFORGE_F
 BASH = os.environ.get("FF_CMD", "python studio.py")
 
 
+def home():
+    """Packages may live in .venv: then go on with that Python, whichever one was called."""
+    v = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if not v.exists() or Path(sys.prefix).resolve() == (ROOT / ".venv").resolve(): return
+    try: import numpy, moderngl, cv2  # noqa: F401
+    except ImportError: sys.exit(subprocess.run([str(v), str(ROOT / "studio.py"), *sys.argv[1:]]).returncode)
+
+
 def env(): return {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT), os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep), "PYTHONUTF8": "1"}
 def run(*a, cwd=ROOT, **k): return subprocess.run([str(x) for x in a], cwd=cwd, env=env(), **k).returncode
 def next_(x): print("\nNEXT: " + x, flush=True)
@@ -167,6 +175,7 @@ def status(a):
 
 
 if __name__ == "__main__":
+    home()
     for q in (sys.stdout, sys.stderr): hasattr(q, "reconfigure") and q.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("do", choices="doctor new plan check look preview approve render status".split()); p.add_argument("film", nargs="?"); p.add_argument("at", nargs="*", help="look: seconds")
     p.add_argument("--style", choices=("cinema", "ink", "block"), default="cinema"); p.add_argument("--shape", choices=("9:16", "16:9"), default="9:16"); p.add_argument("--fps", type=int); p.add_argument("--size"); p.add_argument("--workers", type=int); p.add_argument("--slow", action="store_true"); a = p.parse_args()

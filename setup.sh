@@ -9,9 +9,11 @@ if command -v apt-get >/dev/null; then
   ls /usr/lib/*/dri/swrast_dri.so /usr/lib/*/libgallium*.so >/dev/null 2>&1 || need="$need libgl1-mesa-dri"
   [ -n "$need" ] && { echo "installing:$need"; $as apt-get -qq update; $as env DEBIAN_FRONTEND=noninteractive apt-get -qq install -y $need >/dev/null || echo "could not install:$need"; }
 elif command -v brew >/dev/null; then for p in ffmpeg cairo; do brew list "$p" >/dev/null 2>&1 || brew install "$p"; done; fi
-py=$(command -v python3.12 || command -v python3 || command -v python)
+py=""
+for q in ${VIRTUAL_ENV:+"$VIRTUAL_ENV/bin/python"} python3 python python3.13 python3.12 python3.11; do command -v "$q" >/dev/null && "$q" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null && { py=$q; break; }; done
+[ -n "$py" ] || { echo "Python 3.11 or newer is missing. Install Python 3.12 and run this again."; exit 1; }
 if "$py" -m pip install -q -r requirements.txt 2>/tmp/ff-pip; then "$py" studio.py doctor; exit $?; fi
 # a system Python that must not be changed: a place of its own
 [ -d .venv ] || "$py" -m venv .venv || { cat /tmp/ff-pip; exit 1; }
 .venv/bin/python -m pip install -q -r requirements.txt || exit 1
-echo "Packages are in .venv. In every new terminal first run: . .venv/bin/activate"; .venv/bin/python studio.py doctor
+echo "Packages are in .venv; studio.py finds them by itself."; .venv/bin/python studio.py doctor
