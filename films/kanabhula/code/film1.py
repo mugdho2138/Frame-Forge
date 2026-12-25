@@ -8,6 +8,7 @@ from pathlib import Path
 from fix import *; import move2 as M2; from move1 import ss, cur, axes, thin; from move2 import lids, letters, D2
 from stickman.lettering import letters as cap_letters
 from scipy.interpolate import PchipInterpolator
+from stickman.cinema import keep
 W,H=960,540; OPN.Q=1.0; V=json.load(open(RS.parents[1]/"voices"/"lips.json"))
 AT_=[2.4,7.2,12.0,15.2,26.6,31.2,39.4,42.4,45.0,52.2,54.6,57.9,61.0,65.4,70.2,79.3,95.2,105.6,111.9]; END=121.0
 SAY=[(a,a+v["dur"],v) for a,v in zip(AT_,V)]
@@ -157,14 +158,15 @@ def shots(d,fps,names):
     want={x.split(":")[0]:tuple(map(int,x.split(":")[1].split("/"))) if ":" in x else (0,1) for x in names}   # night:0/3 is the first third of it
     for n,a,b,fn in sorted([s for s in F1 if not names or s[0] in want],key=lambda s:PLACE[s[0]]):
         k,m=want.get(n,(0,1)); n_=f"{n}.{k}of{m}"
-        if (d/f"{n_}.mp4").exists(): continue
         if PLACE[n]!=last: f.kept.clear(); KEEP.clear(); last=PLACE[n]
-        PIC.clear(); i0,i1=round(a*fps),round(b*fps); i0,i1=i0+(i1-i0)*k//m,i0+(i1-i0)*(k+1)//m; e=enc(d/f"_{n_}.mp4",W,H,fps,"10"); im=None; t0=time.time()
+        PIC.clear(); i0,i1=round(a*fps),round(b*fps); i0,i1=i0+(i1-i0)*k//m,i0+(i1-i0)*(k+1)//m; ky=keep.key(sys.modules[__name__],fn,range(i0,i1),fps,W,H,f.many,f.sh,f.steps,f.w,OPN.Q); kf=d/f"{n_}.key"
+        if (d/f"{n_}.mp4").exists() and kf.exists() and kf.read_text()==ky: print(n_,"unchanged, kept",flush=True); continue
+        e=enc(d/f"_{n_}.mp4",W,H,fps,"10"); im=None; t0=time.time()
         for i in range(i0,i1):
             T=i/fps
             if not(n=="night" and T>22.7 and im is not None): im=draw(f,fn,T).copy()
             e.stdin.write(im.tobytes())
-        e.stdin.close(); e.wait(); f.forget([v for v in PIC.values() if isinstance(v,np.ndarray)]); (d/f"_{n_}.mp4").rename(d/f"{n_}.mp4"); print(n_,i1-i0,"frames",round(time.time()-t0),"s, all",round(time.time()-tm),len(PIC),"drawings",flush=True)
+        e.stdin.close(); e.wait(); f.forget([v for v in PIC.values() if isinstance(v,np.ndarray)]); (d/f"_{n_}.mp4").replace(d/f"{n_}.mp4"); kf.write_text(ky); print(n_,i1-i0,"frames",round(time.time()-t0),"s, all",round(time.time()-tm),len(PIC),"drawings",flush=True)
 # ---- the cut
 def put(im,text,size,cx,y,k,col=(245,243,236),shadow=True,left=False):
     if k<=0: return
