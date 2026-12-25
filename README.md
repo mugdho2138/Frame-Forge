@@ -20,7 +20,7 @@ FrameForge turns a script into an animated Short or film: people who walk, look,
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/mugdho2138/Frame-Forge
 cd Frame-Forge
-git sparse-checkout set stickman frameforge fonts docs tests
+git sparse-checkout set stickman frameforge fonts docs tests .claude .github .cursor .vscode
 ```
 
 **2. Set it up.** Windows: double-click `Setup.cmd`. Linux, Mac and cloud: `bash setup.sh`.
