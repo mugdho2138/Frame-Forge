@@ -216,12 +216,27 @@ class Film:
         s.af.use(); s.g.use(0); s.set(s.Ao,tG=0,px=(1/s.w,1/s.h),f=.5/tan(radians(L.fov)/2)); s.va["Ao"].render()
         s.ff.use(); s.bind(s.Fg,{"tG":s.g,"tN":s.T["tN"],**{f"sm{i}":s.sm[i][0] for i in range(4)}}); s.set(s.Fg,IV=np.linalg.inv(VP).T,eye=tuple(eye),fogc=tuple(fogc),dens=L.fog,top=L.fog_top,flr=L.fog_floor,far=90.0,time=time,HZ=hz,steps=s.steps,**ligh); s.va["Fg"].render()
         s.of.use(); s.bind(s.En,dict(tC=s.col,tA=s.ao,tF=s.fo,tG=s.g)); s.set(s.En,px=(1/s.w,1/s.h),focus=L.focus,blur=L.blur*s.h/1080,ex=L.exposure); s.va["En"].render()
+        if s.quick: return s.quick_develop(s.ou.read(),L.grade)
         im=np.frombuffer(s.ou.read(),"f2").reshape(s.h,s.w,4)[::-1,:,:3].astype("f4"); return s.develop(im,L.grade)
     def forget(s,pics):
         """Throws pictures away that are drawn anew for every frame."""
         for q in pics:
             k=s.kept.pop(id(q),None)
             if k: k[1].release()
+    def quick_develop(s,raw,g):
+        """The same as develop, about twenty times faster: wide glows at a small size, the sums in C, grain and edge kept."""
+        import ctypes, subprocess, tempfile, os
+        P=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
+        if not hasattr(Film,"_c"):
+            so=os.path.join(tempfile.mkdtemp(),"develop.so"); src=os.path.join(os.path.dirname(os.path.abspath(__file__)),"develop.c"); subprocess.run(["gcc","-O3","-march=native","-ffast-math","-shared","-fPIC",src,"-o",so,"-lm"],check=True); Film._c=ctypes.CDLL(so)
+        im=np.frombuffer(raw,np.int16).reshape(s.h,s.w,4)[::-1,:,:3]; im=cv2.convertFp16(np.ascontiguousarray(im)) if hasattr(cv2,"convertFp16") else np.frombuffer(im.tobytes(),"f2").reshape(s.h,s.w,3).astype("f4")
+        if not np.isfinite(im.sum()): bad=~np.isfinite(im).all(-1); im=np.nan_to_num(im,posinf=50); im[bad]=cv2.blur(im,(5,5))[bad]
+        im=cv2.min(im,(30.,30.,30.,30.)); im[:,-2:]=im[:,-3:-2]; im[:,:2]=im[:,2:3]; im[:2]=im[2:3]; im[-2:]=im[-3:-2]; im=cv2.resize(im,(s.W,s.H),interpolation=cv2.INTER_AREA)
+        k=g.get("knee",.9); b=cv2.max(cv2.subtract(im,(k,k,k,k)),0.0); q=cv2.resize(b,(s.W//4,s.H//4),interpolation=cv2.INTER_AREA); e=cv2.resize(q,(s.W//16,s.H//16),interpolation=cv2.INTER_AREA); up=lambda a,z:cv2.resize(a,z,interpolation=cv2.INTER_LINEAR)
+        q=cv2.GaussianBlur(q,(0,0),5/4)*.35+cv2.GaussianBlur(q,(0,0),18/4)*.30+up(cv2.GaussianBlur(e,(0,0),60/16)*.35,(s.W//4,s.H//4)); q=np.ascontiguousarray(up(q,(s.W,s.H)))
+        key=(g.get("edge",.28),g.get("grain",.007))
+        if getattr(s,"_ek",None)!=key: y,x=np.mgrid[-1:1:s.H*1j,-1:1:s.W*1j]; s._ek=key; s._e=np.ascontiguousarray((1-key[0]*np.clip((x*x*.9+y*y*.7)/1.6,0,1)**1.4).astype("f4")); s._g=np.ascontiguousarray(np.random.default_rng(1).normal(0,key[1],(s.H,s.W)).astype("f4"))
+        a=np.array([g.get("sat",1.05),g.get("contrast",1.0),g.get("bloom",.5),*g.get("shadow",(0,0,0)),*g.get("light",(0,0,0))],"f4"); o=np.empty((s.H,s.W,3),"u1"); im=np.ascontiguousarray(im); Film._c.develop(P(im),P(q),P(s._e),P(s._g),s.H*s.W,P(a),o.ctypes.data_as(ctypes.POINTER(ctypes.c_uint8))); return o
     def develop(s,im,g):
         """From light to film: size, glow round lamps, curve, colour, grain."""
         bad=~np.isfinite(im).all(-1); im=np.nan_to_num(im,posinf=50); im[bad]=cv2.blur(im,(5,5))[bad] if bad.any() else 0; im=np.minimum(im,30); im[:,-2:]=im[:,-3:-2]; im[:,:2]=im[:,2:3]; im[:2]=im[2:3]; im[-2:]=im[-3:-2]; im=cv2.resize(im,(s.W,s.H),interpolation=cv2.INTER_AREA); b=np.maximum(im-g.get("knee",.9),0); q=0
