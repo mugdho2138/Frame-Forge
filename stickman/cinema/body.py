@@ -54,3 +54,40 @@ def mix(a,b,u):
     d={}
     for f in Skel.__dataclass_fields__: p,q=getattr(a,f),getattr(b,f); d[f]=(p if u<.5 else q) if isinstance(p,bool) else tuple(x+(y-x)*u for x,y in zip(p,q)) if isinstance(p,tuple) else p+(q-p)*u
     d["sn"],d["sf"]=(a.sn,a.sf) if u<.5 else (b.sn,b.sf); return Skel(**d)
+
+
+def jog(t,view=14.0,rate=1.0,lean=8.0,torch=False):
+    """Somebody runs: the legs of a recorded runner, the body a little forward, elbows bent, fists that swing against the legs.
+    Draw it with rig.FIST[0]=True. Returns the Skel and the metres run."""
+    from stickman.cinema import motion as M; from stickman.cinema.rig import UP, FORE
+    from math import radians, tan
+    S,x=M.play("run_fast",upright=.6,view=view); S=plumb(S,.6); x=np.abs(x-x[0]); n=22; q=t*30*rate; k=int(q//n); q-=k*n; i=int(q); s=mix(S[i],S[i+1],q-i); d=float(np.interp(q,np.arange(len(x)),x)+k*x[n]); y0=s.pel[1]; T=tan(radians(lean)); sh=lambda p:(p[0]+T*(p[1]-y0),p[1])
+    s=replace(s,mid=sh(s.mid),neck=sh(s.neck),shf=sh(s.shf),shn=sh(s.shn),nod=0.0,roll=0.0); o={}
+    for z,kn,hp in(("n",s.kneen,s.hipn),("f",s.kneef,s.hipf)):
+        w=float(np.clip(-(kn[0]-hp[0]-.06)/.22,-1,1)); a=radians(-90-8+34*w) if not(torch and z=="n") else radians(-62+6*w); b=a+radians(92 if not(torch and z=="n") else 58); S0=np.array(getattr(s,"sh"+z)); E=S0+UP*.92*np.array([np.cos(a),np.sin(a)]); H=E+FORE*.92*np.array([np.cos(b),np.sin(b)]); o["el"+z]=tuple(E); o["wr"+z]=tuple(H); o["hd"+z]=(float(np.cos(b)),float(np.sin(b)))
+    return replace(s,**o),d
+
+def flee(t,view=20.0,torch=True,look=0.0,seed=0):
+    """Somebody runs for his life in the dark, on mud. Not a jog: the body falls ahead of the feet, the shoulders are up at the ears,
+    one hand feels its way in front, the other is thrown out for balance, steps are uneven and a foot slips now and then."""
+    from stickman.cinema import motion as M; from stickman.cinema.rig import UP, FORE
+    from math import radians, tan, sin, cos
+    S,x=M.play("run_fast",upright=.6,view=view); S=plumb(S,.6); x=np.abs(x-x[0]); n=22
+    q=t*30*1.12+1.6*sin(t*5.3+seed)+.9*sin(t*8.9+1.3*seed); k=int(q//n); q-=k*n; i=int(q); s=mix(S[i],S[i+1],q-i); d=float(np.interp(q,np.arange(len(x)),x)+k*x[n]); y0=s.pel[1]
+    T=tan(radians(19+4*sin(t*4.1+seed))); up=.030; sh=lambda p,u=0.0:(p[0]+T*(p[1]-y0),p[1]+u-.10*T*(p[1]-y0)); lo=-.030
+    s=replace(s,mid=sh(s.mid),neck=sh(s.neck),shf=sh(s.shf,up),shn=sh(s.shn,up),nod=0.0,roll=0.0); o={}
+    def put(z,a,b): a,b=radians(a),radians(b); A=np.array(getattr(s,"sh"+z)); E=A+UP*np.array([cos(a),sin(a)])*.94; H=E+FORE*np.array([cos(b),sin(b)])*.94; o["el"+z]=tuple(E); o["wr"+z]=tuple(H); o["hd"+z]=(cos(b),sin(b))
+    w=sin(t*7.7+seed)
+    put("f",-28+16*w,14+14*w)                                     # feels ahead in the dark
+    put("n",-68+26*sin(t*6.1+1+seed),-8+30*sin(t*6.1+.4+seed)) if torch else put("n",-140+24*w,-60+40*w)
+    return replace(s,**o),d
+
+def stroll(i,view=14.0,swing=21.0):
+    """An easy walk: the recorded legs, the back upright, each arm swings against the leg of its own side, almost straight."""
+    from stickman.cinema import motion as M; from stickman.cinema.rig import UP, FORE
+    from math import radians, sin, cos
+    S,_=M.play("walk",upright=1.0,view=view); s=plumb(S,1.0)[i]; o={}
+    dx=s.pel[0]-s.neck[0]; f=lambda q:(q[0]+dx*(q[1]-s.pel[1])/(s.neck[1]-s.pel[1]),q[1]); s=replace(s,mid=f(s.mid),neck=f(s.neck),shf=f(s.shf),shn=f(s.shn),nod=0.0,roll=0.0)
+    for z,an,hp in(("n",s.ankn,s.hipn),("f",s.ankf,s.hipf)):
+        w=float(np.clip(-(an[0]-hp[0])/.22,-1,1)); a=radians(-90+swing*w); b=a+radians(16+8*max(w,0)); A=np.array(getattr(s,"sh"+z)); E=A+UP*.97*np.array([cos(a),sin(a)]); H=E+FORE*.97*np.array([cos(b),sin(b)]); o["el"+z]=tuple(E); o["wr"+z]=tuple(H); o["hd"+z]=(cos(b),sin(b))
+    return replace(s,**o)

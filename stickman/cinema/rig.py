@@ -43,9 +43,25 @@ def tube(p,pts,w,c,o=O,light=1.0):
 def clipd(p,shape,f):
     p.k.save(); shape(); p.k.clip(); f(); p.k.restore()
 
+FIST=[False]   # both hands closed, as when somebody runs
+def earhand(R,p,e,q):
+    """A palm pressed on an ear, seen from the front. The hand has the size of his other hand and is straight; it covers the ear
+    and nothing else. e: the wrist, at the jaw. Four straight fingers close together, pointing up, a little back over the hair."""
+    k=p.k; c=R.L.skin; k.save(); k.translate(*e); k.rotate(q*.10); k.scale(q*1.0,1.0)   # x now grows away from the face
+    F=[(-.026,.176),(-.004,.190),(.018,.184),(.037,.160)]
+    def palm(): k.move_to(-.034,.0); k.curve_to(-.046,.030,-.045,.070,-.040,.098); k.line_to(.050,.098); k.curve_to(.056,.065,.050,.025,.036,.0); k.close_path()
+    k.set_line_cap(cr.LINE_CAP_ROUND)
+    for x,y in F: k.move_to(x,.085); k.line_to(x,y); p.ink(.043)
+    palm(); p.ink(.034); k.move_to(-.022,.028); k.line_to(-.052,.074); p.ink(.043)
+    for x,y in F: k.move_to(x,.080); k.line_to(x,y); p.ink(.0265,c)
+    palm(); k.set_source_rgb(*RGB(c)); k.fill()
+    for x in(-.015,.007,.0285): k.move_to(x,.102); k.line_to(x,.158); p.ink(.0060,INK,.70)
+    k.move_to(-.022,.028); k.line_to(-.052,.074); p.ink(.0265,c); k.move_to(-.038,.082); k.line_to(-.028,.052); p.ink(.0060,INK,.6)   # the thumb lies in front of the ear
+    k.restore()
+
 def hand(R,p,e,d,grip,s):
     """Palm, thumb and three fingers; closed round a thing when grip."""
-    k=p.k; L=R.L; k.save(); k.translate(*e); k.rotate(atan2(d[1],d[0])+pi/2); k.scale(1.22,1.22); c=L.skin
+    k=p.k; L=R.L; k.save(); k.translate(*e); k.rotate(atan2(d[1],d[0])+pi/2); k.scale(1.22,1.22); c=L.skin; grip=grip or FIST[0]
     if grip:
         p.oval(0,-.012,.040,.037); k.set_source_rgb(*RGB(c)); k.fill_preserve(); p.ink(.015)
         for i in(-1,0,1): k.move_to(-.022,-.012+i*.020); k.line_to(.012,-.014+i*.020); p.ink(.0075,INK,.75)
@@ -89,9 +105,16 @@ def arm(R,h,bend,s,prop="",r=.055,at=None):
     j,e=limb(a,q,UP+FORE,bend); j,e=np.array(j),np.array(e); d=e-j; d=d/max(hypot(*d),1e-6)
     return _arm(R,p,a,j,e,d,d,s,prop)
 
+WRIST=38.0; ARMS=[]   # how far a hand may turn against its forearm; every arm drawn is noted here for the critic
+def wrist(a,j,e,d,dh,P):
+    """People bend the wrist about 60 degrees at most and hold it far straighter at rest: the hand is kept within WRIST of the forearm."""
+    f=atan2(d[1],d[0]); h=atan2(dh[1],dh[0]); b=(h-f+pi)%(2*pi)-pi; u=np.array(j,float)-a; el=(f-atan2(u[1],u[0])+pi)%(2*pi)-pi
+    ARMS.append(dict(wrist=np.degrees(b),elbow=np.degrees(el),up=float(hypot(*u)),fore=float(hypot(*(np.array(e,float)-j))),turn=float(P.turn)))
+    b=max(-WRIST*pi/180,min(WRIST*pi/180,b)); return np.array((cos(f+b),sin(f+b)))
+
 def _arm(R,p,a,j,e,d,dh,s,prop):
     """a shoulder, j elbow, e wrist, d along the forearm, dh along the hand."""
-    k=p.k; W,L,P=R.W,R.L,R.P; grip=bool(prop)
+    k=p.k; W,L,P=R.W,R.L,R.P; grip=bool(prop); dh=wrist(a,j,e,d,dh,P)
     if prop and prop in stick.PROPS:
         k.save(); q=e+d*.045
         if prop=="torch": k.translate(*q); k.rotate(atan2(d[1],d[0])); k.translate(-q[0],-q[1])  # it points where the arm points
@@ -582,7 +605,7 @@ def scarecrow(px=1000,light=STUDIO,tilt=-.10,shirt=""):
 def huddle(who,face=Pose(),px=1500,light=STUDIO,hands=1.0,cloth="5b3a2a",hem="b08a5a"):
     """Sits on the ground as people do: seat and feet down, knees drawn up, the shawl over the shoulders and open in front,
     palms flat on the ears. hands 0: the arms lie round the knees."""
-    W=replace(PEOPLE[who],bag=False,shawl=False); R=Rig(W,replace(face,x=-.03,y=.135-HIP,lean=0),px,False); L=W.look; R.head=np.array((face.turn*.03,.885)); hx,hy=R.head
+    W=replace(PEOPLE[who],bag=False,shawl=False); R=Rig(W,replace(face,x=-.03,y=.135-HIP,lean=0),px,False); L=W.look; R.head=np.array((face.turn*.03-.02,.862)); hx,hy=R.head
     def weave(k,p):
         for i in range(48): y=-.02+i*.016; k.move_to(-.6,y); k.curve_to(-.15,y-.016,.15,y-.016,.6,y); p.ink(.0032,INK,.16)
     def fold(p,pts,w,al,c=INK,n=4):
@@ -592,11 +615,11 @@ def huddle(who,face=Pose(),px=1500,light=STUDIO,hands=1.0,cloth="5b3a2a",hem="b0
     def bk(): p.curve([(-.12,.70),(-.27,.62),(-.33,.40),(-.37,.16),(-.40,.015),(-.20,-.004),(.05,.0),(.26,.0),(.335,.02),(.31,.20),(.285,.42),(.22,.62),(.08,.70)],True)
     bk(); p.soft(cloth,-.3,0,.25,.7,.50,.80); k.fill(); clipd(p,bk,lambda:weave(k,p)); bk(); p.ink(O)
     torso(R); CREASE[0]=False
-    E=((-1,(-.165,.575),(-.375,.490),(hx-.284,hy-.080)),(1,(.115,.575),(.345,.500),(hx+.284,hy-.080))); H=[]
+    E=((-1,(-.185,.600),(-.450,.500),(hx-.300,hy-.118)),(1,(.135,.600),(.410,.500),(hx+.300,hy-.118))); H=[]
     for q,a,e,w in E:
         a,e,w=(np.array(z,float) for z in(a,e,w))
         if hands<=0: w=np.array((.02+q*.06,.33)); e=np.array((q*.30-.02,.40))
-        d=(w-e)/hypot(*(w-e)); g=np.array((-q*.22,.97)) if hands>0 else np.array((-q*.9,-.2)); H.append((q,w,d,g/hypot(*g))); arm(R,None,0,q,at=(a,e,w,g/hypot(*g)))
+        d=(w-e)/hypot(*(w-e)); g=(w-e)/hypot(*(w-e)) if hands>0 else np.array((-q*.9,-.2)); H.append((q,w,d,g/hypot(*g))); arm(R,None,0,q,at=(a,e,w,g/hypot(*g)))
     for q in(-1,1):   # its two sides hang from the shoulders, over the upper arms, to the ground
         p=R.layer(.075); k=p.k; X=lambda x:q*x-.03
         def sd(X=X,p=p): p.curve([(X(.055),.665),(X(.120),.700),(X(.205),.655),(X(.285),.560),(X(.330),.440),(X(.345),.250),(X(.375),.060),(X(.350),.004),(X(.240),.000),(X(.175),.020),(X(.180),.200),(X(.165),.380),(X(.120),.540)],True)
@@ -608,13 +631,49 @@ def huddle(who,face=Pose(),px=1500,light=STUDIO,hands=1.0,cloth="5b3a2a",hem="b0
             fold(p,[(X(.070),.665),(X(.135),.54),(X(.182),.38),(X(.192),.02)],.010,.55,hem,2)
         clipd(p,sd,dd); sd(); p.ink(O)
         for i in range(8): x=.195+i*.022; k.move_to(X(x),.004); k.line_to(X(x+.003),-.020); p.ink(.009); k.move_to(X(x),.004); k.line_to(X(x+.003),-.018); p.ink(.004,hem)
-    for a_,j,e,dx in(((-.062,.150),(-.080,.425),(-.055,.052),-1),((.128,.150),(.110,.440),(.142,.052),1)): _leg(R,a_,j,e,1,.72,0,dx)   # knees up, feet on the ground
+    for a_,j,e,dx in(((-.235,.150),(-.140,.440),(-.105,.052),-1),((.200,.150),(.112,.446),(.082,.052),1)): _leg(R,a_,j,e,1,.72,0,dx)   # knees up, feet on the ground
+    p=R.layer(.03); k=p.k
+    for x0,x1 in((-.158,-.150),(.136,.124)): k.move_to(x0,.215); k.curve_to(x0,.27,x1,.31,x1+.004,.375); p.ink(.011,INK,.75)   # the shin before the thigh
     q_=[(-.160,.680),(-.105,.628),(-.02,.606),(.060,.628),(.115,.680)]; p=R.layer(.05); tube(p,q_,.060,cloth,.016,1.10); p.curve([(x,y+.010) for x,y in q_]); p.ink(.007,INK,.35)
     CREASE[0]=True
     head(R)
     if hands>0:
-        for q,w,d,g in H: p=R.layer(.045); hand(R,p,w+d*.012+g*.022,g,False,q)
+        for q,w,d,g in H: p=R.layer(.045); earhand(R,p,w+d*.004,q)
     return compose(R.layers,px,light)
+
+@lru_cache(32)
+def crossed(who,face=Pose(),px=1500,light=STUDIO,right=(.150,.215),left=(-.215,.235),cloth=None):
+    """Cross-legged on a mat, drawn after photographs of people who eat on the floor: the knees lie low and wider than the
+    shoulders, the shins cross in front, each foot under the other knee. right, left: where the wrists are. cloth: something over a shoulder."""
+    W=replace(PEOPLE[who],bag=False,shawl=False); R=Rig(W,replace(face,x=0,y=.150-HIP,lean=0),px,False); L=W.look; R.head=np.array((face.turn*.05,.905)); low=bool(W.low); c=L.skin if low else W.legs[-6:]; s=1 if face.turn>=0 else -1
+    A=[]
+    for q,a,w in((1,(.150,.625),right),(-1,(-.150,.625),left)):
+        a,w=np.array(a),np.array(w,float); j=a+np.array((q*.095,-.262)); g=(w-j)/hypot(*(w-j)); dh=g*.55+np.array((0,-1))*.45; A.append((q,a,j,w,dh/hypot(*dh)))
+    def foot(q,x,y):
+        p=R.layer(.04); k=p.k; k.save(); k.translate(x,y); k.scale(-q,1)
+        k.move_to(-.03,.034); k.curve_to(.02,.046,.07,.040,.112,.026); k.curve_to(.140,.014,.132,-.022,.104,-.026); k.line_to(-.03,-.028); k.close_path(); k.set_source_rgb(*RGB(L.skin)); k.fill_preserve(); p.ink(.018)
+        for i in range(3): k.move_to(.104+.009*i,-.016+.012*i); k.line_to(.122+.004*i,-.012+.012*i); p.ink(.006,INK,.6)
+        k.restore()
+    torso(R)
+    def thigh(q): p=R.layer(.06); tube(p,[(q*.075,.165),(q*.200,.172),(q*.315,.128)],.128,c)
+    def shin(q): p=R.layer(.055); tube(p,[(q*.322,.092),(q*.190,.088),(q*.020,.052)],.092,c)
+    if not low:
+        for q in(-s,s): thigh(q)
+        foot(-s,s*.045,.044); shin(-s); foot(s,-s*.045,.036); shin(s)
+    else:   # a lungi: one cloth over both thighs, tight from knee to knee, falling between them; the feet look out below
+        foot(-s,-s*.010,.050); foot(s,s*.010,.030); p=R.layer(.075); k=p.k
+        def sh():
+            k.move_to(-.150,.255); k.curve_to(-.250,.250,-.370,.205,-.385,.130); k.curve_to(-.392,.070,-.330,.042,-.250,.052); k.curve_to(-.150,.062,-.090,.085,0,.082); k.curve_to(.090,.085,.150,.062,.250,.052); k.curve_to(.330,.042,.392,.070,.385,.130); k.curve_to(.370,.205,.250,.250,.150,.255); k.curve_to(.05,.262,-.05,.262,-.150,.255); k.close_path()
+        sh(); p.soft(L.low_color,-.35,.04,.30,.26,.80,1.10); k.fill()
+        def deco():
+            for i in range(-11,12):
+                j=i%4==0; k.move_to(i*.022,.275); k.curve_to(i*.030,.20,i*.040,.13,i*.043,.03); p.ink(.012 if j else .005,L.low_line,.60 if j else .42)
+            for i in range(7): y=.255-i*.034; k.move_to(-.42,y-.085); k.curve_to(-.20,y+.012,.20,y+.012,.42,y-.085); p.ink(.012 if i%3==1 else .005,L.low_line,.60 if i%3==1 else .42)
+            for q in(-1,1): k.move_to(q*.090,.235); k.curve_to(q*.16,.20,q*.25,.165,q*.335,.120); p.ink(.012,INK,.34); k.move_to(q*.030,.215); k.curve_to(q*.050,.16,q*.085,.12,q*.150,.075); p.ink(.012,INK,.34)
+        clipd(p,sh,deco); sh(); p.ink(O)
+    for q,a,j,w,g in sorted(A,key=lambda z:z[0]*s): arm(R,None,0,q,at=(a,j,w,g))
+    if cloth: cloth(R,-s)
+    head(R); return compose(R.layers,px,light)
 
 # ---- movement -----------------------------------------------------------------------------------------------------
 REST=dict(hl=(-.205,-.573),hr=(.205,-.573),lids=.17)
