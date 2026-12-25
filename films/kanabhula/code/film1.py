@@ -156,7 +156,7 @@ def shots(d,fps,names):
 # ---- the cut
 def put(im,text,size,cx,y,k,col=(245,243,236),shadow=True,left=False):
     if k<=0: return
-    m=np.pad(np.asarray(cap_letters(text,int(size),True),np.float32)/255,int(size*.3)); h,w=m.shape; X=int(cx if left else cx-w/2); Y=int(y-h/2); r=im[Y:Y+h,X:X+w].astype("f4"); s=cv2.GaussianBlur(m,(0,0),size*.10)[...,None]*(.75*k if shadow else 0); r=r*(1-np.clip(s*1.4,0,.85)); im[Y:Y+h,X:X+w]=(r*(1-k*m[...,None])+np.array(col)*k*m[...,None]).clip(0,255).astype("u1")
+    m=np.pad(np.asarray(cap_letters(text,int(size),True),np.float32)/255,int(size*.3)); h,w=m.shape; X=int(cx if left else cx-w/2); Y=int(y-h/2); c=max(0,-Y); m=m[c:]; Y+=c; m=m[:im.shape[0]-Y]; h=len(m); r=im[Y:Y+h,X:X+w].astype("f4"); s=cv2.GaussianBlur(m,(0,0),size*.10)[...,None]*(.75*k if shadow else 0); r=r*(1-np.clip(s*1.4,0,.85)); im[Y:Y+h,X:X+w]=(r*(1-k*m[...,None])+np.array(col)*k*m[...,None]).clip(0,255).astype("u1")
 def finish(im,T,n):
     if n=="night": M2.W,M2.H=W,H; return M2.title_on(im,T)
     if n=="father" and T<26.3: w=1-ss(25.0,26.25,T); y,x=np.mgrid[-1:1:H*1j,-1:1:W*1j]; r=M2.white(w,x,y); im=((im/255.*(1-r)+np.array([1.0,.955,.86])*r)*255).astype("u1")
