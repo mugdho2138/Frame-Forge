@@ -161,7 +161,7 @@ def context():
         return gl.create_standalone_context(require=330)
     except Exception:
         try:
-            return gl.create_standalone_context(require=330, backend="egl")
+            return gl.create_standalone_context(require=330, backend="egl", **({"device_index": int(__import__("os").environ["FF_GPU"])} if "FF_GPU" in __import__("os").environ else {}))
         except Exception as e:
             raise SystemExit(f"OpenGL 3.3 is not available ({e}). On Windows install the graphics driver from Intel, AMD or NVIDIA; on Linux install Mesa.")
 
