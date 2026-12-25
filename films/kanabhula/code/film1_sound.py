@@ -42,7 +42,7 @@ bed("rainfall",env((0,0),(91.2,0),(94.6,1),(99.4,.8),(101.2,0),(T,0)),.30,rain);
 h=sfx("heart"); h=hit(62,46,.22) if h is None else h; h=unit(h)
 for k in((5.4,.30),(9.0,.42),(107.0,.36)): at(out,k[0],h,k[1])
 bo=sfx("boom"); bo=hit(120,31,3.4,2.0) if bo is None else np.pad(unit(bo),(0,SR*2))+.8*np.pad(hit(90,31,3.0,.5),(0,max(0,len(bo)+2*SR-3*SR)))[:len(bo)+2*SR] if len(bo)>SR else hit(120,31,3.4,2)
-at(out,21.0,unit(bo),.80); at(out,19.3,unit(bp(W(1.8),200,1800))*np.linspace(0,1,int(1.8*SR))**3,.16); at(out,90.7,hit(70,36,2.4),.34); at(out,23.7,unit(bp(W(1.8),900,6000))*np.sin(np.linspace(0,np.pi,int(1.8*SR)))**2,.05)
+at(out,21.0,unit(bo),.80); at(out,19.3,unit(bp(W(1.8),200,1800))*np.linspace(0,1,int(1.8*SR))**3,.16); at(out,90.4,hit(70,40,.8),.26); at(out,23.7,unit(bp(W(1.8),900,6000))*np.sin(np.linspace(0,np.pi,int(1.8*SR)))**2,.05)
 def step(): m=int(.13*SR); q=np.arange(m)/SR; return unit(lp(r.normal(0,1,m),300))*np.exp(-q*42)+.35*unit(bp(r.normal(0,1,m),1500,5000))*np.exp(-q*30)
 for a,g,p in F.STEPS: at(out,a,step(),g,p)
 pc=sfx("paper"); 
