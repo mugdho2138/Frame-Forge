@@ -1,16 +1,72 @@
-# FrameForge assistant guide
+# FrameForge: instructions for every AI assistant
 
-Start with [README.md](README.md), [docs/ASSISTANTS.md](docs/ASSISTANTS.md), [docs/REALISM.md](docs/REALISM.md) and [docs/DIRECTION.md](docs/DIRECTION.md).
+You make films with this engine: Claude Code, Copilot, Codex, Cursor, Gemini or any other assistant that can run commands. This page is all you need to begin. Follow it in order.
 
-- **House style:** new Voxfinch films use the block-cinema kit in [docs/BLOCK_CINEMA.md](docs/BLOCK_CINEMA.md): block world, natural trees, detailed people, real props, flowing camera. Read it first and reuse it.
-- **Real-object rule:** look up every object the audience looks at, add it to `frameforge/physics/reference.py`, build its real mechanism and compare it with `python -m frameforge.quality.compare` before filming.
-- Keep private productions, scripts, voice tracks, credentials, renders and caches outside the public repository. The only exception is a film its owner asked to publish: it lives in `films/<name>/` with its own rights note. Keep one shared engine.
-- Engine fixes, critiques and planning are text-only unless a requested deliverable needs rendering. For long-form edits follow the approved-plan workflow in docs/STORY_DIRECTION.md. Preserve approved lines and duration. Start with the smallest visual fix and report the affected shot IDs. Keep long-form phrase captions separate from Shorts.
-- For new story films, follow [docs/STORY_DIRECTION.md](docs/STORY_DIRECTION.md) before writing scene code. Lock narration, map every event to timecoded visible action, direct a distinct hook and payoff, and validate a private story plan against the render manifest. Review the actual draft at normal speed before full-quality rendering.
-- Research real objects, physical behavior and set dimensions. Use consistent metric scale, characters, prop states and weather. For every narrated beat show setup, cause, action and reaction.
-- Use the frameforge package. Renderer/shaders are in core; character models and performances in characters; sets in environment; motion and physical checks in physics; camera checks in cinema; editing in editor; validation in quality; the runner in pipeline. Follow examples/cue_demo.py and examples/firefly.py within the package.
-- Use `python -m frameforge` and docs/PRODUCTION.md. Add real measured markers to new shots, run preflight, inspect actual review sheets and watch the edit at normal speed. Rerender only affected shots. Keep caches and seed stable. Distinguish automated checks, AI review and actual human review. Report unresolved issues.
-- For authorized engine updates, sync main, test, review the diff, commit only shared changes and run publish.py or the authorized GitHub connector. Verify the remote commit. Never force push.
-- For realistic films follow the low-usage recipe in [docs/CINEMATIC.md](docs/CINEMATIC.md). Reuse cinema/kit.py and existing assets. Deliver at the default full quality; --fast and --draft are previews only.
-- **Stickman films:** flat ink characters in a detailed 3D world with one flowing camera live in [stickman/](stickman/README.md). Read [stickman/DIRECTING.md](stickman/DIRECTING.md) first and follow its order of work without being asked. In short: plan every scene and rate the plan, no cuts and no fades (`camera.Take`, `LEGS`), a camera that always moves and never fast (`camera.Orbit`), show each thing when it is named (`SHOW`), run `python -m stickman check` and repair everything it finds, then look at its sheet and rate it by eye. Only a film with 9 or more is rendered and shown. Full renders run on Kaggle's graphics card, started by you: [stickman/KAGGLE.md](stickman/KAGGLE.md). Start with `python -m stickman new my_film`. Characters are JSON in `stickman/characters`.
-- **Cinema people:** For a film with the cinema people (`stickman/cinema`, such as Kanabhula) read stickman/cinema/README.md and stickman/cinema/DIRECTOR.md first and follow them completely: a shot plan without faults comes before any picture, the film module names it with `PLAN`, one cheap animatic is shown for approval, and only then the full render runs on Kaggle with `stickman/cinema/kaggle.sh`. People move by recordings only.
+## 1. Start
+
+```sh
+bash setup.sh             # Windows: Setup.cmd      once; installs what is needed
+python studio.py doctor   # Windows: studio doctor  says READY, or how to repair what is missing
+```
+
+Without a way to run commands you can write `plan.py` and `film.py`, but not a film. Say so. Never call code a finished video.
+
+## 2. One door: `studio.py`
+
+Every command ends with a line `NEXT:`. Do what it says. `python studio.py status my_film` tells you where you are after a break.
+
+| Step | Command | What you do |
+| --- | --- | --- |
+| New | `new my_film` (`--shape 9:16` or `16:9`) | a small working film to change |
+| Plan | `plan my_film` | write `plan.py`: the story in beats, who does what and when. Repeat until `PLAN good` |
+| Build | edit `film.py` | people, places and things |
+| Check | `check my_film` | repeat until `no fault found` |
+| Look | `look my_film` | **open `look.jpg` and look at it.** Repair what is wrong |
+| Preview | `preview my_film` | show it to the person and wait for an answer |
+| Approve | `approve my_film` | only after a clear yes from the person. Never on your own |
+| Render | `render my_film` | the final film. No graphics card: [docs/RENDER.md](docs/RENDER.md) |
+
+Read [stickman/cinema/DIRECTOR.md](stickman/cinema/DIRECTOR.md) before you write a plan and [stickman/cinema/KIT.md](stickman/cinema/KIT.md) before you write `film.py`. Read nothing else unless a page sends you there: it only costs the person usage.
+
+## 3. What makes a film good
+
+1. **The story first.** Every scene follows from the one before by "therefore" or "but". Write the script, show it to the person, and go on after a yes.
+2. **The hook.** Something happens in the first second, and a question stands within four. Do not answer it before the middle.
+3. **Show what is said.** With the sound off the story must still be clear.
+4. **The camera has a reason.** Standing still is a choice. No whip, flash, shake, or zoom in and out.
+5. **Nothing comes from nowhere.** People enter, hands reach, things stay where they were left. Clothes and light change only when time passes.
+6. **People live.** Who listens also reacts. Faces change before bodies do.
+7. **Real things look real.** Look up size, shape and mechanism of what the viewer looks at, then build it.
+8. **Facts are checked.** True stories need sources. Never invent them.
+
+## 4. Honesty
+
+- The checks find broken craft. They cannot tell a dull story or an ugly place. Look yourself and say what you see.
+- Never give your own film a mark such as 9 of 10. Name what still looks weak.
+- Do not turn off a check, lower the quality or use `--slow`, `--anyway` or `FRAMEFORGE_ANYWAY` without asking.
+- Change only what was asked. A finished scene that was approved stays as it is.
+
+## 5. Save usage
+
+- `plan` and `check` cost seconds and draw nothing. Use them ten times before you preview once.
+- Never render to judge movement: that is what `preview` is for.
+- After notes change the scene concerned. Everything else is kept and not drawn again.
+- Do not print long files or logs into the chat.
+
+## 6. The other two styles
+
+| `--style` | Look | Read first |
+| --- | --- | --- |
+| `cinema` (usual) | jointed stick people, recorded movement, film light | the two pages above |
+| `ink` | flat ink people in a street, one camera that never cuts | [stickman/DIRECTING.md](stickman/DIRECTING.md) |
+| `block` | voxel world and people | [docs/BLOCK_CINEMA.md](docs/BLOCK_CINEMA.md), [docs/PRODUCTION.md](docs/PRODUCTION.md) |
+
+Do not mix styles in one film.
+
+## 7. Work on the engine itself
+
+- Films belong to `my_films/`, which git ignores. Only a film whose owner asks for it goes into `films/<name>/`, with a rights note.
+- One engine: add to `stickman/cinema`, `stickman` or `frameforge`, never a copy of it.
+- After a change run `python -m unittest discover -s tests`. A new check needs a test that breaks a good plan on purpose.
+- No voice tracks, keys or private scripts in the repository. Never force push. Publish with `python publish.py` from `main`, only when the owner asks.
+- Working for the owner of this repository, Mugdho (Inko Clips, Voxfinch)? Read [docs/HOUSE_RULES.md](docs/HOUSE_RULES.md) too.

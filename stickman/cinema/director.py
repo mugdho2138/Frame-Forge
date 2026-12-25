@@ -21,6 +21,11 @@ ORDER = list(SPAN)
 JOINS = dict(start="the film begins", flow="one camera goes on without a cut", cut="on an action, a look or a line", match="same shape or movement on both sides", sound="the next place is heard first", dip="through black: time passes", dissolve="time passes; nobody stands still in both pictures")
 SMALL_TALK = {"cinematic", "dynamic", "nice", "cool", "interesting", "variety", "energy", "epic", "dramatic", "beautiful", "movement", "smooth"}
 LIMIT = dict(pan=28.0, go=1.3, jerk=2.2, clear=.25, person=.45, head=.02, room=.38, low=.76, short=1.2, long=6.5, react=2.5, hook=1.0, walk=2.2, run=6.0, arm=.75, zooms=2, axis=8.0)
+def ramp(u, d, soft=.35):
+    """How far somebody is on his way: he gathers speed, goes evenly, and slows down. d: seconds of the whole way."""
+    a = min(.4, soft / max(d, 1e-6)); v = 1 / (1 - a); return v * u * u / (2 * a) if u < a else 1 - v * (1 - u) ** 2 / (2 * a) if u > 1 - a else v * (u - a / 2)
+
+
 ss = lambda u: (lambda u: u * u * u * (u * (6 * u - 15) + 10))(min(1.0, max(0.0, u)))
 near = lambda a, b: a + (b - a + 180) % 360 - 180
 
@@ -73,10 +78,10 @@ class Plan:
             elif w in P:
                 p = P[w]; p["does"] = k if u < 1 else {"sit": "sit", "lie": "lie"}.get(k, "sit" if p["does"] == "sit" and k not in ("stand", "walk", "run") else "stand" if k in ("stand", "walk", "run", "enter", "appear") else p["does"])
                 if k in ("walk", "run"):
-                    a, b = A(p["at"]), A(e["to"]); p["at"] = list(a + (b - a) * u); p["speed"] = float(np.linalg.norm(b - a)) / max(e.get("dur", 0), 1e-6) if u < 1 else 0.0; p["face"] = degrees(atan2(b[2] - a[2], b[0] - a[0])) if np.linalg.norm(b - a) > .05 else p["face"]
+                    a, b = A(p["at"]), A(e["to"]); p["at"] = list(a + (b - a) * ramp(u, e.get("dur", 0))); p["speed"] = float(np.linalg.norm(b - a)) / max(e.get("dur", 0), 1e-6) if u < 1 else 0.0; p["face"] = degrees(atan2(b[2] - a[2], b[0] - a[0])) if np.linalg.norm(b - a) > .05 else p["face"]
                 elif k in ("enter", "appear"): p["place"] = e["place"]; p["at"] = list(e.get("at", p["at"])); p["low"] = e.get("low", 1.0)
                 elif k == "exit": p["place"] = None
-                elif k in ("sit", "lie", "stand"): p["low"] = e.get("low", dict(sit=.72, lie=.35, stand=1.0)[k])
+                elif k in ("sit", "lie", "stand"): p["low"] = e.get("low", dict(sit=.80, lie=.35, stand=1.0)[k])
                 elif k == "wear": p["wears"] = e["wears"]
                 if "face" in e: p["face"] = e["face"]
                 if x in Q and k in ("grasp", "take"): Q[x]["by"] = w; x in p["holds"] or p["holds"].append(x)
@@ -96,7 +101,7 @@ class Plan:
         """The points that must be in the picture for this size: heads always, hands and feet when the size shows them."""
         S = s.state(t); o = []
         for w in on:
-            if w in S["people"]: p = S["people"][w]; top, chin, foot = s.body(w, p); h = s.tall(w) * p["low"]; low = max(0.0, h - SPAN[size] * s.tall(w) * .92); o += [top, chin, foot + (0, low, 0)]
+            if w in S["people"]: p = S["people"][w]; top, chin, foot = s.body(w, p); h = s.tall(w) * p["low"]; low = max(0.0, h - SPAN[size] * s.tall(w) * .92); cheek = A((.20 * s.tall(w), 0, 0)); o += [top, chin, foot + (0, low, 0), (top + chin) / 2 + cheek, (top + chin) / 2 - cheek]
             else: q, r = S["props"][w], s.props[w].get("size", .3) / 2; o += [A(q["at"]) + v for v in ((0, r, 0), (0, -r, 0), (r, 0, 0), (-r, 0, 0))]
         return o
 
@@ -111,7 +116,7 @@ class Plan:
         for _ in range(60):
             eye = A((c[0] + sin(a) * d, level + tilt, c[2] + cos(a) * d)); at = c.copy()
             for _ in range(7):   # heads near the upper third, everything above the captions, the subject where x says
-                r, u, f = view(eye, at); q = np.array([see((eye, at, fov), p, s.asp) for p in M]); wide, high = np.ptp(q[:, 0]), np.ptp(q[:, 1]); top = max(.09, min(.20, (lo - high) * .5)); dx, dy = (q[:, 0].max() + q[:, 0].min()) / 2 - k.get("x", .5), q[:, 1].min() - top; dy = dy if who else (q[:, 1].max() + q[:, 1].min()) / 2 - .45; m = r * dx * 2 * T * d * s.asp; eye = eye + m; at = at + m - u * dy * 2 * T * d
+                r, u, f = view(eye, at); q = np.array([see((eye, at, fov), p, s.asp) for p in M]); wide, high = np.ptp(q[:, 0]), np.ptp(q[:, 1]); top = max(.09, min(.20 if len(who) < 2 else .32, (lo - high) * .5)); dx, dy = (q[:, 0].max() + q[:, 0].min()) / 2 - k.get("x", .5), q[:, 1].min() - top; dy = dy if who else (q[:, 1].max() + q[:, 1].min()) / 2 - .45; m = r * dx * 2 * T * d * s.asp; eye = eye + m; at = at + m - u * dy * 2 * T * d
             q = np.array([see((eye, at, fov), p, s.asp) for p in M]); 
             if q[:, 0].min() > .06 and q[:, 0].max() < .94 and (size in ("ecu", "cu", "mcu", "ms") and len(who) == 1 or q[:, 1].max() < lo): break
             d *= 1.05
@@ -130,9 +135,10 @@ class Plan:
             if q not in memo: memo[q] = A(s.state(q)["people"][k["beside"]]["at"])
             return memo[q]
         def f(t):
-            now = s.state(t)["people"][k["beside"]]["place"]; Q = []
-            for d in np.linspace(-.8, .8, 13):
-                q = round(max(0.0, t + d), 2); same = s.shot(q)["place"] == s.shot(t)["place"] and s.state(q)["people"][k["beside"]]["place"] == now; Q.append(at(q) if same else 2 * at(round(t, 2)) - at(round(max(0.0, t - d), 2)))   # at the edge of a place he is thought to go on as he went
+            i = s.shots.index(s.shot(t)); j = i; pl = s.shots[i]["place"]
+            while i and s.shots[i - 1]["place"] == pl: i -= 1
+            while j + 1 < len(s.shots) and s.shots[j + 1]["place"] == pl: j += 1
+            lo, hi = s.shots[i]["from"], s.shots[j]["to"] - .01; Q = [at(round(min(hi, max(lo, t + d)), 2)) for d in np.linspace(-.8, .8, 13)]   # only as long as he is in this place
             b = (np.array(Q) * w[:, None]).sum(0); return b + o, b + m, fov
         return f
     def camera(s, t, sh=None):
@@ -167,7 +173,7 @@ def check(plan):
             if not b.get(k): add(b["from"], "", "beat unclear", f"beat {b['id']} does not say what the audience should {k}", "missing in the plan", f"write '{k}'")
         # a viewer without sound: at least one thing of this beat happens in sight
         E = [e for e in s.events if b["from"] - .3 <= e["t"] < b["to"] and e.get("who") and e["do"] not in ("appear", "wear")]
-        if not any(s.seen(e["t"] + min(.5, e.get("dur", .5)) * .6, e["who"])[1] or e.get("what") and s.seen(e["t"] + .1, e["what"])[1] for e in E): add(b["from"], s.shot(b["from"])["id"], "only told", f"with the sound off beat {b['id']} cannot be understood", "nothing that belongs to it happens in the picture", "show the action, the thing or the face the words speak of", to=b["to"])
+        if not any(s.seen(e["t"] + min(.5, e.get("dur", .5)) * .6, e["who"])[1] or e.get("what") and s.seen(e["t"] + .1, e["what"])[1] for e in E) and not any(r.get("thing") and b["from"] - .05 <= r["shown"] < b["to"] and s.seen(r["shown"] + .1, r["thing"])[1] for r in m.get("secrets", [])): add(b["from"], s.shot(b["from"])["id"], "only told", f"with the sound off beat {b['id']} cannot be understood", "nothing that belongs to it happens in the picture", "show the action, the thing or the face the words speak of", to=b["to"])
     first = next((e for e in s.events if e.get("who") and e["do"] not in ("appear", "wear", "lie", "sit") and s.seen(e["t"] + .15, e["who"], None)[1] | (bool(e.get("what")) and s.seen(e["t"] + .15, e["what"])[1])), None)
     if first is None or first["t"] > L["hook"]: add(0, s.shots[0]["id"], "late hook", f"nothing happens before {first['t'] if first else s.end:.1f} s", "the film opens on a place, not on an action", "begin inside the opening action", to=first["t"] if first else 3)
     q = m.get("question")
@@ -228,6 +234,8 @@ def check(plan):
                 elif not inside and not leaves: once("out of the picture", t, f"{w} is not in the frame", "framing", "wider, or follow", "camera")
                 elif w in s.people and not leaves:
                     top, chin, _ = s.body(w, S["people"][w]); y, z = see(c, top, s.asp), see(c, chin, s.asp)
+                    side = view(*c[:2])[0] * .17 * s.tall(w); mid_ = (top + chin) / 2; xs = [see(c, mid_ + k * side, s.asp)[0] for k in (-1, 1)]
+                    if min(xs) < -.01 or max(xs) > 1.01: once("cut by the edge", t, f"the head of {w} is cut at the side of the picture", "framing", "wider, or leave this person out of sees", "camera")
                     if w == q["sees"][0]:
                         if y[1] < -L["head"] and q.get("size") not in ("ecu", "insert"): once("head cut off", t, f"{w} reaches {-y[1]:.2f} above the picture", "framing", "leave a little room over the hair", "camera")
                         if y[1] > L["room"] and len(q["sees"]) == 1 and S["people"][w]["low"] > .5 and q.get("size") in ("cu", "mcu", "ms"): once("empty over the head", t, f"{y[1]:.0%} of the picture is above {w}", "framing", "come lower or nearer", "camera")
@@ -375,7 +383,8 @@ def draft(d):
         last = shots[-1] if shots else None; key = lambda t, z, a: dict(t=round(t, 2), on=on, size="ms" if z == "insert" else z, angle=a, up=.10)
         if last and last["place"] == pl and last["size"] == size and last["sees"][0] == on[0]: ang += 32; side = 1
         q["camera"] = [key(T0, size, ang * side)]
-        if move == "with": q["camera"] = [key(t, size, ang * side) for t in np.linspace(T0, T1 - .05, max(2, int((T1 - T0) / .8)))]
+        if move == "with" and on[0] in d["people"]:   # beside him, from the place that frames him well
+            P = Plan(dict(d, shots=[*shots, q])); c = P.stand(key(T0 + .02, size, ang * side), q); p = A(P.state(T0 + .02)["people"][on[0]]["at"]); q["camera"] = [dict(t=T0, beside=on[0], off=[round(float(x), 3) for x in c[0] - p], aim=[round(float(x), 3) for x in c[1] - p], fov=c[2])]
         if move == "in": q["camera"] = [key(T0 + .2, "mls", ang * side), key(T1 - .4, size, ang * side)]
         if not last: q["join"] = "start"
         elif last["place"] != pl or b.get("cue"): q.update(join="sound", join_why=f"{b.get('cue') or 'the next place'} is heard before it is seen", cue=b.get("cue", ""))
@@ -398,11 +407,11 @@ def film(F, plan=None, fps=10, rows=None):
             if p is None: prev = None; continue
             c = (A(p.eye), A(p.at), float(p.fov)); r, u, f = view(*c[:2])
             for w, sk, at in S:   # head: from the drawn skeleton, the place where it really is
-                y = sk.neck[1] + at[1]; m = A(at) + r * (sk.neck[0]); m[1] = y; top, chin = see(c, m + (0, .54, 0), asp), see(c, m + (0, .02, 0), asp)
+                z = getattr(F, "SIZE", {}).get(w, 1.0); y = sk.neck[1] * z + at[1]; m = A(at) + r * sk.neck[0] * z; m[1] = y; top, chin = see(c, m + (0, .54 * z, 0), asp), see(c, m + (0, .02, 0), asp)
                 if top[2] > .1 and -.1 < top[0] < 1.1 and any(k[0] <= T < k[1] for k in F.CH) and chin[1] > .86 and top[1] < .9 and ("cap", w) not in bad: bad.add(("cap", w)); add(T, n, "caption on a face", f"the caption lies on {w}", "camera", "raise the face")
                 if top[2] > .1 and .1 < top[0] < .9 and top[1] < -.04 and chin[1] > .15 and ("top", w) not in bad: bad.add(("top", w)); add(T, n, "head cut off", f"{w}: {-top[1]:.0%} above the picture", "camera", "leave room over the hair")
             if prev:
-                T0, S0, c0, old_ = prev; g = degrees(np.arccos(np.clip(f @ view(*c0[:2])[2], -1, 1))) * fps; v = np.linalg.norm(c[0] - c0[0]) * fps; V.append((T, g, v)); old = {w: at for w, _, at in S0}
+                T0, S0, c0, old_ = prev; g = degrees(np.arccos(np.clip(f @ view(*c0[:2])[2], -1, 1))) * fps; v = np.linalg.norm(c[0] - c0[0]) * fps; old = {w: at for w, _, at in S0}; V.append((T, g, v - max([np.linalg.norm(A(at) - A(old[w])) * fps for w, _, at in S if w in old] or [0])))
                 for w, _, at in S:
                     if w in old:
                         d = np.linalg.norm(A(at) - A(old[w])) * fps
@@ -416,7 +425,7 @@ def film(F, plan=None, fps=10, rows=None):
             if hasattr(F, "HANDS"):
                 for w, z, X in F.HANDS(T):
                     for o, sk, at in S:
-                        if o == w: P = palm(sk, z); q = A(at) + r * P[0] + (0, P[1], 0); s_, t_ = see(c, q, asp), see(c, X, asp); off = hypot((s_[0] - t_[0]) * asp, s_[1] - t_[1]) * 2 * tan(radians(c[2]) / 2) * t_[2]; off > .03 and ("hand", w, z) not in bad and (bad.add(("hand", w, z)), add(T, n, "loose grip", f"the hand of {w} is {off * 100:.0f} cm from what it holds", "drawn hand and thing", "use contact.touch()"))
+                        if o == w: P = palm(sk, z) * getattr(F, "SIZE", {}).get(w, 1.0); q = A(at) + r * P[0] + (0, P[1], 0); s_, t_ = see(c, q, asp), see(c, X, asp); off = hypot((s_[0] - t_[0]) * asp, s_[1] - t_[1]) * 2 * tan(radians(c[2]) / 2) * t_[2]; off > .03 and ("hand", w, z) not in bad and (bad.add(("hand", w, z)), add(T, n, "loose grip", f"the hand of {w} is {off * 100:.0f} cm from what it holds", "drawn hand and thing", "use contact.touch()"))
             if plan:
                 e = plan.camera(T)
                 if np.linalg.norm(e[0] - c[0]) > .3 and "plan" not in bad: bad.add("plan"); add(T, n, "not as planned", f"the camera is {np.linalg.norm(e[0] - c[0]):.1f} m from the plan", "film module", "take plan.camera(T)")

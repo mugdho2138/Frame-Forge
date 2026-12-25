@@ -7,11 +7,13 @@ Three layers, each kept on its own: pictures (dear), captions with dissolves (ch
 picture again; a changed scene draws only its own pieces (keep.py). WORKDIR/manifest.json says at any moment what is done.
 A worker overlaps four things: the people of the next frame, the card, the developing of the last frame, the encoder.
 """
-import argparse, hashlib, importlib, json, os, queue, subprocess, sys, threading, time
+import argparse, hashlib, importlib, json, os, queue, shutil, subprocess, sys, threading, time
 from pathlib import Path
 import numpy as np
 
-run = lambda *a: subprocess.run(a, capture_output=True, text=True).stdout.strip()
+def run(*a):
+    try: return subprocess.run(a, capture_output=True, text=True).stdout.strip()
+    except FileNotFoundError: return ""   # no such tool on this computer
 PIECE = 60  # frames
 seal = lambda f: hashlib.blake2b(Path(f).read_bytes(), digest_size=12).hexdigest()   # a piece that was cut short or damaged is drawn again
 
@@ -145,7 +147,7 @@ def main(a):
     live = lambda: [json.loads(x.read_text()) for x in sorted((d / "live").glob("*.json"))]
     def tick():
         L = live(); done, kept = sum(x["frames"] for x in L), sum(x["kept"] for x in L); el = time.time() - t0; seen[0] = seen[0] or (time.time(), done) if done else None; rate = (done - seen[0][1]) / max(time.time() - seen[0][0], 1e-6) if seen[0] else 0
-        use = run("bash", "-c", "nvidia-smi --query-gpu=index,utilization.gpu,memory.used --format=csv,noheader 2>/dev/null").replace("\n", " | "); eta = f", {(total - done - kept) / rate / 60:.1f} min left" if rate and done - seen[0][1] >= 30 else ""
+        use = run("nvidia-smi", "--query-gpu=index,utilization.gpu,memory.used", "--format=csv,noheader").replace("\n", " | "); eta = f", {(total - done - kept) / rate / 60:.1f} min left" if rate and done - seen[0][1] >= 30 else ""
         say(f"pictures {done + kept}/{total} ({kept} kept)" + (f", {1 / rate:.2f} s a frame together" if rate else ", loading") + eta + (f" | cards {use}" if use else "")); write(d / "manifest.json", {**M, "done": done, "kept": kept, "of": total, "workers": L})
     say(f"{total} frames in {len(P)} pieces, {a.workers} workers on {a.cards} card(s)"); crew(a, "--worker", a.workers, tick); tick(); L = live(); t1 = time.time()
     if a.only: say("pictures of", *a.only, "ready"); return 0
@@ -154,13 +156,13 @@ def main(a):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(d / "film" / "l.txt"), *(["-ss", str(i0 / a.fps), "-i", a.sound, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-af", "apad", "-t", str((i1 - i0) / a.fps)] if a.sound else []), "-c:v", "copy", "-movflags", "+faststart", str(tmp)], check=True)
     t2 = time.time(); bad = valid(tmp, W, H, a.fps, i1 - i0, a.sound); n = i1 - i0; drawn = sum(x["frames"] for x in L); M.update(stage="NOT VALID" if bad else "ready", faults=bad, seconds=dict(pictures=round(t1 - t0, 1), captions_and_sound=round(t2 - t1, 1), check=round(time.time() - t2, 1), all=round(time.time() - t0, 1)), drawn=drawn, kept=sum(x["kept"] for x in L), seconds_a_frame=round((time.time() - t0) / n, 3), workers=L); write(d / "manifest.json", M)
     if bad: say("NOT VALID:", "; ".join(bad)); return 1
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True); subprocess.run(["cp", str(tmp), a.out], check=True); say(f"RENDERED {a.out}: {n} frames, {M['seconds_a_frame']} s a frame with everything ({drawn} drawn, {M['kept']} kept)"); return 0
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(tmp, a.out); say(f"RENDERED {a.out}: {n} frames, {M['seconds_a_frame']} s a frame with everything ({drawn} drawn, {M['kept']} kept)"); return 0
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); p.add_argument("film"); p.add_argument("dir"); p.add_argument("out"); p.add_argument("--size", default="1920x1080"); p.add_argument("--fps", type=int, default=30); p.add_argument("--sound"); p.add_argument("--workers", type=int, default=4); p.add_argument("--cards", type=int, default=0)
     p.add_argument("--only", nargs="*"); p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.add_argument("--crf", default="16"); p.add_argument("--every", type=float, default=15); p.add_argument("--slow", action="store_true"); p.add_argument("--worker", type=int); p.add_argument("--layer", type=int); a = p.parse_args(); a.size = tuple(map(int, a.size.split("x")))
-    a.cards = a.cards or max(1, len(run("bash", "-c", "nvidia-smi -L 2>/dev/null").splitlines()))
+    a.cards = a.cards or max(1, len(run("nvidia-smi", "-L").splitlines()))
     if a.worker is not None: worker(a, a.worker)
     elif a.layer is not None: layer(a, a.layer)
     else: sys.exit(main(a))

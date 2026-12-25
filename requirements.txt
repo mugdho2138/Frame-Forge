@@ -6,3 +6,4 @@ scipy==1.17.0
 uharfbuzz>=0.45
 pycairo>=1.26; sys_platform == "win32"
 cairocffi>=1.6; sys_platform != "win32"
+opencv-python-headless>=4.8

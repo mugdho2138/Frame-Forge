@@ -1,4 +1,6 @@
-# One workflow for Claude Code, Muse, Gemini and Codex
+# Block films with an assistant
+
+For `--style block` only. Every film begins with [AGENTS.md](../AGENTS.md).
 
 Use a trusted, private working copy with command execution. Work in the repo root. Keep the same engine revision, Python environment, seeds, assets and project JSON when switching tools. Require Python 3.12, FFmpeg with libx264 and libass, ffprobe and OpenGL 3.3. On Windows use Setup.cmd once, then replace `python -m frameforge` with `.\Render.cmd` in PowerShell. Linux needs EGL and the pinned packages from requirements.txt. A text-only chat can prepare code but cannot render here.
 

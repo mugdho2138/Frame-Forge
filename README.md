@@ -2,16 +2,70 @@
 
 [![Voxfinch channel banner: Milo above a moonlit block city](docs/media/voxfinch-banner.jpg)](docs/media/voxfinch-banner.jpg)
 
-**Cinematic 3D voxel animation, built with Python and OpenGL.**
+**Tell an AI assistant your story. It makes the film with this engine, step by step, on your computer or in the cloud.**
 
-[![Version](https://img.shields.io/badge/version-0.21.0-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.22.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
 
-FrameForge is a lightweight, code-driven animation framework for short films, storytelling, educational animations and vertical video. Build reusable characters and detailed 3D sets, direct shots in Python, and render a finished edit with narration, sound and captions. Use it with Codex, Claude Code, Muse, Gemini or any assistant that can execute code.
+FrameForge turns a script into an animated Short or film: people who walk, look, reach and speak, lit places, a camera with a reason, captions and sound. Everything is Python and OpenGL. No paid model, no Blender, no image generator.
 
-## House style: block cinema
+![Stick people of the cinema style](stickman/cinema/media/people.jpg)
+
+## Start in five minutes
+
+**1. Get it.** This fetches only what you need; the whole repository with all example films is large.
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/mugdho2138/Frame-Forge
+cd Frame-Forge
+git sparse-checkout set stickman frameforge fonts docs tests
+```
+
+**2. Set it up.** Windows: double-click `Setup.cmd`. Linux, Mac and cloud: `bash setup.sh`.
+
+**3. Open the folder in your assistant and write:**
+
+> Make a 40-second vertical film with this repository. My story: … Follow AGENTS.md. Show me the script first, then the preview, and wait for my yes each time.
+
+| Assistant | How it finds the instructions |
+| --- | --- |
+| Claude Code (terminal, web, VS Code) | by itself: `CLAUDE.md` and the skill `/make-film` |
+| GitHub Copilot in VS Code | by itself: `.github/copilot-instructions.md`, and the prompt `/make-film` |
+| Codex and other tools that read `AGENTS.md` | by itself |
+| Cursor | by itself: `.cursor/rules` |
+| Gemini CLI | by itself: `GEMINI.md` |
+| GitHub Codespaces | opens ready to use |
+| A chat without a terminal | can write the plan and the code, but cannot render |
+
+**Or by hand:**
+
+```sh
+python studio.py new my_film        # a small film that works already. Windows: studio new my_film
+python studio.py plan my_film       # the shot plan and its critic, in seconds
+python studio.py look my_film       # stills
+python studio.py preview my_film    # the whole film, small and quick
+```
+
+Every command says what comes `NEXT`. [All steps](AGENTS.md) · [Write a plan](stickman/cinema/DIRECTOR.md) · [Build people, places and things](stickman/cinema/KIT.md) · [Final render, also free on Kaggle](docs/RENDER.md)
+
+## What the engine does by itself, and what it does not
+
+It keeps track of who is where with what in his hands, places cameras, moves people by recordings of real people, puts hands on the things they hold, and refuses to draw a plan in which somebody jumps, vanishes, is cut off or tells the ending too early.
+
+It cannot tell whether a story is good or a place is beautiful. You and your assistant look at the preview for that.
+
+## Three styles
+
+| | `cinema` | `ink` | `block` |
+| --- | --- | --- | --- |
+| Look | jointed stick people, film light | flat ink people in a street | voxel world |
+| Good for | story films, Shorts, long films | quick Shorts | nature, animals, action |
+| Checked before drawing | story, camera, people, hands | camera and timing | geometry |
+| Needs a graphics card | only for the final render | no | no |
+
+## Block cinema
 
 <p align="center"><a href="docs/media/rain-lane.jpg"><img src="docs/media/rain-lane.jpg" width="820" alt="A man walks through a rainy block village under a red paper umbrella"></a></p>
 
@@ -30,7 +84,7 @@ Flat inked people in a detailed 3D world, made for vertical story films. Charact
 <p align="center"><a href="films/chorer_khata"><img src="films/chorer_khata/images/poster.jpg" width="260" alt="Five flats of one building, seen from outside"></a> <a href="films/six_thousand_trees"><img src="films/six_thousand_trees/images/poster.jpg" width="260" alt="A heart of yellow flowers in the middle of a wood, from the air"></a></p>
 <p align="center">Two films made with it: <a href="films/chorer_khata">চোরের খাতায় ৫টা নাম</a> and <a href="films/six_thousand_trees">৬০০০ গাছের গোপন কথা</a></p>
 
-### Cinema people
+## Cinema people
 
 For long films with a short-film look: jointed bodies that move by recordings of real people, lit by torch, fire, fog and dawn. A shot plan is checked by a critic before a single picture is drawn. [Start here](stickman/cinema/README.md) · [Plan a film](stickman/cinema/DIRECTOR.md)
 
@@ -107,7 +161,7 @@ python -m frameforge.examples.voxfinch_banner banner.png --review crops.jpg
 | Cinematic path | Smooth and skinned meshes, shell fur, glass, volumetric clouds, moving sun shadows |
 | Review | Preflight geometry checks, labeled frame sheets and repeatable regression tests |
 
-## Quick start
+## Block films: quick start
 
 Prerequisites: Python 3.12, FFmpeg and ffprobe (libx264 and libass), OpenGL 3.3 or Mesa EGL. No Blender or paid model API required. A GPU is optional; software rendering is supported and can be slower.
 
@@ -136,7 +190,7 @@ Render the woodland character animation (silent example) at production settings:
 python -m frameforge lightkeeper.json --review --output lightkeeper.mp4
 ```
 
-## Make your own film
+## Block films: make your own
 
 Copy the example manifest, write a Python scene module with a `scene(t, **args)` function that returns a Stage, and specify shots and their edit order. See the [case scene](frameforge/examples/cue_demo.py) and [character performance](frameforge/examples/firefly.py).
 
@@ -181,15 +235,15 @@ Render time falls with more CPU cores, and an OpenGL 3.3 GPU is used automatical
 | [examples](frameforge/examples/) | Sample scenes and films |
 | [tests](tests/) | Regression tests |
 
-## Using AI assistants
-
-Give your assistant this repository URL and your script or voice track. Ask it to read [AGENTS.md](AGENTS.md) and [docs/ASSISTANTS.md](docs/ASSISTANTS.md), research unfamiliar objects, build a shot plan, run preflight, inspect the actual previews and render the final MP4. A chat must have a compatible execution environment to render video.
+## Documentation
 
 [Documentation index](docs/README.md)
 
 | Guide | Purpose |
 | --- | --- |
-| [Assistant workflow](docs/ASSISTANTS.md) | Setup, reusable prompt and efficient production |
+| [Instructions for assistants](AGENTS.md) | The steps from an idea to the film |
+| [Final render](docs/RENDER.md) | Kaggle, own computer, going on after a stop |
+| [Block films with assistants](docs/ASSISTANTS.md) | Commands and prompt for the block style |
 | [Production](docs/PRODUCTION.md) | Manifest fields, editing, cache and captions |
 | [Story direction](docs/STORY_DIRECTION.md) | Script-to-screen planning, hook/payoff, continuity and animatic approval |
 | [Direction](docs/DIRECTION.md) | Staging, camera, continuity and shot review |

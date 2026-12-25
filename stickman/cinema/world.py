@@ -271,6 +271,7 @@ class Film:
         """The same as develop, about twenty times faster: wide glows at a small size, the sums in C, grain and edge kept."""
         import ctypes, subprocess, tempfile, os
         P=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
+        if not hasattr(Film,"_c") and __import__("shutil").which("gcc") is None: return s.develop(np.frombuffer(raw,"f2").reshape(s.h,s.w,4)[::-1,:,:3].astype("f4"),g)   # no compiler, such as on Windows: slower, the same picture
         if not hasattr(Film,"_c"):
             so=os.path.join(tempfile.mkdtemp(),"develop.so"); src=os.path.join(os.path.dirname(os.path.abspath(__file__)),"develop.c"); subprocess.run(["gcc","-O3","-march=native","-ffast-math","-shared","-fPIC",src,"-o",so,"-lm"],check=True); Film._c=ctypes.CDLL(so)
         im=np.frombuffer(raw,np.int16).reshape(s.h,s.w,4)[::-1,:,:3]; im=cv2.convertFp16(np.ascontiguousarray(im)) if hasattr(cv2,"convertFp16") else np.frombuffer(im.tobytes(),"f2").reshape(s.h,s.w,3).astype("f4")

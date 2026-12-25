@@ -32,3 +32,6 @@ films/bhawal/code/*.wav
 stickman/out/
 *.parts/
 stickman/speed-report.txt
+
+# Films made with studio.py are private
+my_films/

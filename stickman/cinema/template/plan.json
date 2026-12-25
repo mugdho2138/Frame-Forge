@@ -1,0 +1,383 @@
+{
+ "title": "The coin",
+ "aspect": "9:16",
+ "language": "en",
+ "question": {
+  "ask": "What is under the cup?",
+  "asked": 1.0,
+  "answered": 6.0
+ },
+ "secrets": [
+  {
+   "what": "there is a coin",
+   "words": [
+    "coin"
+   ],
+   "shown": 6.2,
+   "thing": "coin"
+  }
+ ],
+ "places": {
+  "room": {
+   "hour": 10,
+   "solids": {
+    "wall": [
+     -3.5,
+     3.5,
+     0,
+     2.9,
+     -1.5,
+     -1.4
+    ],
+    "table": [
+     -0.33,
+     0.73,
+     0,
+     0.74,
+     -0.6,
+     -0.04
+    ]
+   }
+  }
+ },
+ "people": {
+  "rafi": {
+   "place": "room",
+   "at": [
+    -1.55,
+    0,
+    -0.32
+   ],
+   "face": 10,
+   "tall": 1.75
+  },
+  "omar": {
+   "place": "room",
+   "at": [
+    1.02,
+    0,
+    -0.4
+   ],
+   "face": 150,
+   "tall": 1.62,
+   "mood": "content"
+  }
+ },
+ "props": {
+  "cup": {
+   "place": "room",
+   "at": [
+    0.05,
+    0.787,
+    -0.24
+   ],
+   "size": 0.1
+  },
+  "coin": {
+   "place": "room",
+   "at": [
+    0.05,
+    0.742,
+    -0.24
+   ],
+   "size": 0.05,
+   "moves": false
+  }
+ },
+ "beats": [
+  {
+   "id": "bet",
+   "from": 0,
+   "to": 3.4,
+   "place": "room",
+   "on": [
+    "rafi",
+    "omar"
+   ],
+   "for": "place",
+   "see": "he comes in, Omar nods at a cup turned upside down",
+   "feel": "curious"
+  },
+  {
+   "id": "lift",
+   "from": 3.4,
+   "to": 6.0,
+   "because": "bet",
+   "place": "room",
+   "on": [
+    "rafi",
+    "cup"
+   ],
+   "for": "act",
+   "see": "his hand goes to the cup and lifts it",
+   "feel": "tension",
+   "cut": "on his hand that starts to move"
+  },
+  {
+   "id": "coin",
+   "from": 6.0,
+   "to": 7.9,
+   "because": "lift",
+   "place": "room",
+   "on": [
+    "coin"
+   ],
+   "for": "thing",
+   "see": "a gold coin where the cup stood",
+   "feel": "surprise",
+   "cut": "on what the cup uncovers"
+  },
+  {
+   "id": "laugh",
+   "from": 7.9,
+   "to": 11.5,
+   "because": "coin",
+   "place": "room",
+   "on": [
+    "rafi",
+    "omar"
+   ],
+   "for": "talk",
+   "see": "he stares, Omar laughs",
+   "feel": "delight",
+   "cut": "back to the faces that react"
+  }
+ ],
+ "events": [
+  {
+   "t": 0.1,
+   "do": "walk",
+   "who": "rafi",
+   "to": [
+    -0.56,
+    0,
+    -0.32
+   ],
+   "dur": 1.5,
+   "sound": "steps"
+  },
+  {
+   "t": 0.9,
+   "do": "say",
+   "who": "omar",
+   "text": "Lift it. If you dare.",
+   "dur": 1.6
+  },
+  {
+   "t": 1.7,
+   "do": "look",
+   "who": "rafi",
+   "at_what": "cup"
+  },
+  {
+   "t": 2.6,
+   "do": "look",
+   "who": "omar",
+   "at_what": "cup"
+  },
+  {
+   "t": 3.6,
+   "do": "reach",
+   "who": "rafi",
+   "what": "cup",
+   "dur": 0.7
+  },
+  {
+   "t": 4.3,
+   "do": "grasp",
+   "who": "rafi",
+   "what": "cup"
+  },
+  {
+   "t": 4.9,
+   "do": "lift",
+   "who": "rafi",
+   "what": "cup",
+   "to": "chest",
+   "sound": "cup"
+  },
+  {
+   "t": 5.2,
+   "do": "look",
+   "who": "omar",
+   "at_what": "rafi"
+  },
+  {
+   "t": 6.3,
+   "do": "react",
+   "who": "rafi",
+   "mood": "surprise",
+   "at_what": "coin"
+  },
+  {
+   "t": 8.0,
+   "do": "gasp",
+   "who": "rafi",
+   "at_what": "coin",
+   "sound": "breath"
+  },
+  {
+   "t": 8.5,
+   "do": "laugh",
+   "who": "omar",
+   "at_what": "rafi"
+  },
+  {
+   "t": 9.4,
+   "do": "look",
+   "who": "rafi",
+   "at_what": "omar",
+   "mood": "joy"
+  }
+ ],
+ "captions": [
+  {
+   "from": 0.9,
+   "to": 2.6,
+   "text": "Lift it. If you dare."
+  },
+  {
+   "from": 6.4,
+   "to": 7.8,
+   "text": "A gold coin!"
+  },
+  {
+   "from": 9.0,
+   "to": 11.2,
+   "text": "It was his own."
+  }
+ ],
+ "sounds": [
+  {
+   "t": 0.1,
+   "what": "steps"
+  },
+  {
+   "t": 4.9,
+   "what": "cup"
+  },
+  {
+   "t": 8.0,
+   "what": "breath"
+  }
+ ],
+ "shots": [
+  {
+   "id": "S1",
+   "beats": [
+    "bet"
+   ],
+   "place": "room",
+   "sees": [
+    "rafi",
+    "omar"
+   ],
+   "size": "ws",
+   "why": "he comes in, Omar nods at a cup turned upside down: the viewer must know where everybody stands before it matters",
+   "moves": "still",
+   "from": 0,
+   "to": 3.4,
+   "camera": [
+    {
+     "t": 0,
+     "on": [
+      "rafi",
+      "omar"
+     ],
+     "size": "ws",
+     "angle": 12,
+     "up": 0.1
+    }
+   ],
+   "join": "start"
+  },
+  {
+   "id": "S2",
+   "beats": [
+    "lift"
+   ],
+   "place": "room",
+   "sees": [
+    "rafi",
+    "cup"
+   ],
+   "size": "ms",
+   "why": "his hand goes to the cup and lifts it: the hand and the thing are read best when nothing else moves",
+   "moves": "still",
+   "from": 3.4,
+   "to": 6.0,
+   "camera": [
+    {
+     "t": 3.4,
+     "on": [
+      "rafi",
+      "cup"
+     ],
+     "size": "ms",
+     "angle": 18,
+     "up": 0.1
+    }
+   ],
+   "join": "cut",
+   "join_why": "on his hand that starts to move"
+  },
+  {
+   "id": "S3",
+   "beats": [
+    "coin"
+   ],
+   "place": "room",
+   "sees": [
+    "coin"
+   ],
+   "size": "insert",
+   "why": "a gold coin where the cup stood: the thing itself is the news",
+   "moves": "still",
+   "from": 6.0,
+   "to": 7.9,
+   "camera": [
+    {
+     "t": 6.0,
+     "on": [
+      "coin"
+     ],
+     "size": "ms",
+     "angle": 0,
+     "up": 0.35
+    }
+   ],
+   "join": "cut",
+   "join_why": "on what the cup uncovers"
+  },
+  {
+   "id": "S4",
+   "beats": [
+    "laugh"
+   ],
+   "place": "room",
+   "sees": [
+    "rafi",
+    "omar"
+   ],
+   "size": "ms",
+   "why": "he stares, Omar laughs: both faces, so that a line and its answer are one picture",
+   "moves": "still",
+   "from": 7.9,
+   "to": 11.5,
+   "camera": [
+    {
+     "t": 7.9,
+     "on": [
+      "rafi",
+      "omar"
+     ],
+     "size": "ms",
+     "angle": 24,
+     "up": 0.1
+    }
+   ],
+   "join": "cut",
+   "join_why": "back to the faces that react"
+  }
+ ]
+}

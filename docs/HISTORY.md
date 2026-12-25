@@ -3,6 +3,10 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.22.0 · One door for every assistant
+
+`studio.py` leads from an empty folder to the finished film: doctor, new, plan, check, look, preview, approve, render. Every command says what comes next, and nothing is rendered that nobody has approved. A film is now a plan and a page that says how people, places and things look; [`kit.py`](../stickman/cinema/kit.py) does the rest: walking, looking, reaching, holding, speaking, faces, light of the hour, captions. [AGENTS.md](../AGENTS.md) is the one set of instructions for Claude Code, Copilot, Codex, Cursor and Gemini. People gather speed and slow down. The critic also sees heads that are cut by the side of the picture. `setup.sh` installs what is needed; opencv was missing in the list of packages.
+
 ## v0.21.0 · The director and the cinema people
 
 Films are planned and judged before anything is drawn: [`stickman/cinema/director.py`](../stickman/cinema/DIRECTOR.md) drafts shots, calculates cameras, follows people, props, clothes and time through the whole film, and names every fault with its time, cause and correction. Preview and final render refuse a plan with faults. New for the cinema people: movement from recordings, faces that glide between moods, hands placed by the drawn palm, lighting in C (39 times faster on one core), an animatic without light in about 100 seconds for a minute of film, and one command that renders, resumes after a stop and draws only what changed. The first film of Kanabhula and the plan of the second are in [films/kanabhula](../films/kanabhula).

@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "inputs": [{ "id": "film", "type": "promptString", "description": "Name of the film", "default": "my_film" }],
+  "tasks": [
+    { "label": "FrameForge: is this computer ready?", "type": "shell", "command": "python studio.py doctor", "problemMatcher": [] },
+    { "label": "FrameForge: new film", "type": "shell", "command": "python studio.py new ${input:film}", "problemMatcher": [] },
+    { "label": "FrameForge: check", "type": "shell", "command": "python studio.py check ${input:film}", "problemMatcher": [] },
+    { "label": "FrameForge: preview", "type": "shell", "command": "python studio.py preview ${input:film}", "problemMatcher": [] },
+    { "label": "FrameForge: what is next?", "type": "shell", "command": "python studio.py status ${input:film}", "problemMatcher": [] }
+  ]
+}

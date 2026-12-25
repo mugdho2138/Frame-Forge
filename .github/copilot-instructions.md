@@ -1,0 +1,1 @@
+Read and follow [AGENTS.md](../AGENTS.md) completely. It is the one set of instructions for this repository. Start with `python studio.py doctor`, and after every command do what the line `NEXT:` says.

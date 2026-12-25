@@ -1,5 +1,7 @@
 # Cinema: the upgraded stickman people
 
+**To make a film you need only two pages: [DIRECTOR.md](DIRECTOR.md) and [KIT.md](KIT.md), with `python studio.py`.** This page is about the parts inside, for work on the engine and on the older films.
+
 `stickman/` has two kinds of people. Choose one for each film; both stay.
 
 | | Classic (`stickman/stick.py`) | Cinema (`stickman/cinema/`) |

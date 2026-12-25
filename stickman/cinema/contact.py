@@ -25,7 +25,12 @@ def onfigure(point, at, cam, size=1.0):
 
 def touch(S, side, at, handle, cam, size=1.0, angle=None):
     """Moves one arm so that the drawn palm covers the handle. Bones keep their length; out of reach the arm stretches as far as it can (see miss)."""
-    P = onfigure(handle, at, cam, size); best = None
+    return put(S, side, onfigure(handle, at, cam, size), angle)
+
+
+def put(S, side, P, angle=None):
+    """The same for a point of the figure's own picture."""
+    P = A(P); best = None
     for a in (angle,) if angle is not None else (None, 0, 180, 45, 135, -45, -135, 90, -90):   # straight below the shoulder the elbow may flip: then the hand is given a direction
         q = P.copy(); step = 1.0
         for _ in range(14):
