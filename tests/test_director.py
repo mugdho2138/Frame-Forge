@@ -44,7 +44,7 @@ BROKEN = {   # fault it must name: how the plan is spoilt
     "camera in a person": cam("S1", K(0, [-.3, 1.3, -.9], [0, 1.4, -1.3])),
     "hidden": lambda p: p["places"]["room"]["solids"].update(cupboard=[-.6, .3, 0, 2, 0, .3]),
     "out of the picture": cam("S1", K(0, [.17, 1.3, 1.5], [2.5, 1.1, -1.0])),
-    "cut by the edge": cam("S1", K(0, [.17, 1.3, 1.5], [.10, 1.1, -1.0])),
+    "cut by the edge": cam("S1", K(0, [.17, 1.3, 1.5], [-.05, 1.1, -1.0])),
     "head cut off": cam("S1", K(0, [-.3, 1.1, .75], [-.3, .98, -1.2])),
     "empty over the head": lambda p: (put("S1", sees=["dadu"])(p), cam("S1", K(0, [-.4, 1.5, 1.6], [-.5, 2.3, -1.0]))(p)),
     "caption on a face": cam("S1", K(0, [0, 1.5, 2.6], [-.3, 2.45, -1.0])),
