@@ -55,7 +55,8 @@ BVH conversion by Bruce Hahne. Free for films and products, but the recordings t
 
 ## Movement: recordings of people only
 The owner looked at both and decided: walks and runs stay as they were (`body.stroll`, `body.jog`, `body.flee`, `motion.play`). He turned down the calculated ones: do not use `gait.go`, nor `Performer.turn`, `walk_to`, `sit` and `stand`. They pass every measurement and still do not look like a person.
-What a body does with its weight comes from a recording: `sit_stand` (sits down on a low stool, rests, gets up), `turn_back` (walks, turns round, walks back), `stairs_up` (three steps). For somebody who turns, give `play()` a fixed `right=(x, y, z)`: the way the screen goes in the recording. More: the CMU index lists 2500 recordings by what they show; `motion.read_bvh`.
+What a body does comes from a recording: `walk_free` (loose arms, CMU 39_01), `run_free` (elbows go back, 09_01), `turn_back` (39_11), `stairs_up` (13_36), `walk_sit_stand` (39_01 led into 14_32: walks in, turns, sits on a low stool, gets up), `sit_stand`. Waiting for the owner's yes; the older `body.stroll` and `body.jog` stay until then.
+How: `S, x = motion.settle(*motion.play(name, right=way_the_screen_goes, upright=.3))`. `settle` keeps standing feet in place, lifts the heel that is about to land, keeps bones whole, puts the change of arms in a turn where it is not seen; `ground=` gives the height of stairs, `wider` makes deeper ones. `join` leads one recording into another; cut both where the poses are alike. Faces: `faces.Face`, always with looks and blinks. More: the CMU index lists 2500 recordings; compare five or six on the character before choosing.
 `qa.py` finds faults; it does not tell whether a movement is good. Show the owner a short clip.
 
 ## Acting and things

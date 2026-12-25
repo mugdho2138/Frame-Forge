@@ -86,4 +86,16 @@ class Acting(unittest.TestCase):
         a, b = faces.Face(seed=1).blinks[:20], faces.Face(seed=2).blinks[:20]; self.assertGreater(np.abs(a[:, None] - b[None]).min(1).mean(), .3)
 
 
+class Recorded(unittest.TestCase):
+    def test_clips_have_no_jumps_and_feet_stand(self):
+        from stickman.cinema import motion as M
+        for name, a, b in (("walk_free", 0, -1), ("run_free", 0, -1), ("turn_back", 0, 40), ("walk_sit_stand", 0, 40)):
+            P = M.clip(name); r = (P[b, 0] - P[a, 0]) * [1, 0, 1]; S, x = M.settle(*M.play(name, right=tuple(r / np.linalg.norm(r)), upright=.3)); U = M.swapped(S, M.sides(S, x))
+            for z in "nf":
+                for q in ("knee", "ank"):
+                    p = qa.arr(U, q + z) + np.c_[x, 0 * x]; self.assertLess(np.hypot(*np.diff(p, 2, axis=0).T).max(), .075, (name, q + z))
+                g, f = qa.ground(U, z), qa.ball(U, z) + x
+                for i, j in qa.runs(g < .0045): self.assertTrue(j - i < 3 or np.ptp(f[i:j]) < .03, (name, z, i))
+
+
 if __name__ == "__main__": unittest.main()

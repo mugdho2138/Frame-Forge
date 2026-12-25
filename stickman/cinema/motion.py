@@ -127,3 +127,91 @@ def reach(S,near=None,far=None):
         if len(q)>2: r=np.radians(q[2]); g=np.array([cos(r),sin(r)])
         t=lambda z:tuple(round(float(k),4) for k in z); S=replace(S,**{"el"+side:t(e),"wr"+side:t(w),"hd"+side:t(g)})
     return S
+
+def join(*clips,over=12):
+    """Recordings one after the other as one movement: the next one starts where the last stands and looks the way it looks.
+    clips: arrays of read_bvh or names, or (array, from, to) in frames. Cut them where both people stand or step alike."""
+    L=I["LeftUpLeg"],I["RightUpLeg"]; out=None
+    def leg(P): return np.median(np.linalg.norm(P[:,L[0]]-P[:,I["LeftLeg"]],axis=1)+np.linalg.norm(P[:,I["LeftLeg"]]-P[:,I["LeftFoot"]],axis=1))
+    def face(p): v=np.cross(p[L[0]]-p[L[1]],[0,1,0]); return np.arctan2(v[0],v[2])
+    for c in clips:
+        P=c if isinstance(c,(np.ndarray,str)) else c[0]; P=clip(P) if isinstance(P,str) else P
+        if not isinstance(c,(np.ndarray,str)): P=P[c[1]:c[2]]
+        P=P*(.86/leg(P)); f=np.percentile(np.r_[P[:,I["LeftToeBase"],1],P[:,I["RightToeBase"],1]],8); P=P-[0,f,0]
+        if out is None: out=P; continue
+        n=min(over,len(P)//2,len(out)//2); a=face(out[-n//2])-face(P[n//2]); C,S_=np.cos(a),np.sin(a); R=np.array([[C,0,S_],[0,1,0],[-S_,0,C]]); P=P@R.T; feet=[I["LeftFoot"],I["RightFoot"]]; d=out[-n//2,feet].mean(0)-P[n//2,feet].mean(0); d[1]=0; P=P+d
+        u=(np.arange(1,n+1)/(n+1)); u=(u*u*u*(u*(6*u-15)+10))[:,None,None]; out=np.concatenate([out[:-n],out[-n:]*(1-u)+P[:n]*u,P[n:]])
+    return out
+
+LEGS="hip knee ank tilt s n".split()
+def sides(S,x):
+    """True where near and far leg have changed places since the first frame: a person who turns shows us the other leg in front."""
+    v=lambda i,z:np.array([*getattr(S[i],"knee"+z),*getattr(S[i],"ank"+z)])+[x[i],0,x[i],0]; o=[False]
+    for i in range(1,len(S)): same=np.abs(v(i,"n")-v(i-1,"n")).sum()+np.abs(v(i,"f")-v(i-1,"f")).sum(); cross=np.abs(v(i,"n")-v(i-1,"f")).sum()+np.abs(v(i,"f")-v(i-1,"n")).sum(); o.append(o[-1]^bool(cross<same-1e-9))
+    return o
+def swapped(S,o):
+    from dataclasses import replace
+    return [replace(b,**{q+"n":getattr(b,q+"f") for q in LEGS},**{q+"f":getattr(b,q+"n") for q in LEGS}) if w else b for b,w in zip(S,o)]
+
+def arms(S,reach=9):
+    """When a person turns, the arm behind him becomes the arm before him. That change is put at the moment near it when both arms hang clear of the body."""
+    from dataclasses import replace
+    q="sh el wr hd".split(); v=lambda b,z:np.array([*getattr(b,"el"+z),*getattr(b,"wr"+z)]); S=list(S); n=len(S); t=[i for i in range(1,n) if np.abs(v(S[i],"n")-v(S[i-1],"f")).sum()+np.abs(v(S[i],"f")-v(S[i-1],"n")).sum()+.02<np.abs(v(S[i],"n")-v(S[i-1],"n")).sum()+np.abs(v(S[i],"f")-v(S[i-1],"f")).sum()]
+    over=lambda b:sum(max(0,.20-abs(getattr(b,k+z)[0]-b.pel[0])) for z in "nf" for k in("el","wr")); flip=lambda b:replace(b,**{k+"n":getattr(b,k+"f") for k in q},**{k+"f":getattr(b,k+"n") for k in q})
+    for i in t:
+        a,b=max(1,i-reach),min(n-1,i+reach); m=min(range(a,b),key=lambda j:over(S[j])+over(S[j-1])+.004*abs(j-i))
+        for j in range(min(i,m),max(i,m)): S[j]=flip(S[j])
+    return S
+def wider(S,x,k):
+    """Longer steps for deeper stairs: the way and the feet are stretched, the body is not."""
+    from dataclasses import replace
+    return [replace(b,**{q+z:(getattr(b,q+z)[0]*(k if q=="ank" else (1+k)/2),getattr(b,q+z)[1]) for q in("knee","ank") for z in "nf"}) for b in S],np.asarray(x)*k
+
+def settle(S,x,ground=None,fps=30,soft=5):
+    """Small corrections of a recording that was put on a character with other legs: a foot that carries weight stays where it is, on the
+    ground or on the stair below it; no toe goes through an edge; bones keep their length. Everything a foot does in the air stays as recorded."""
+    from dataclasses import replace
+    from stickman.cinema import qa
+    from stickman.cinema.gait import roll,ss
+    from scipy.ndimage import maximum_filter1d
+    g=ground or (lambda q:0.0); n=len(S); x=np.asarray(x,float); turned=sides(S,x); S=swapped(S,turned); A={}; tl={}
+    for z in "nf":
+        a=qa.arr(S,"ank"+z).copy(); a[:,0]+=x; t=qa.arr(S,"tilt"+z).copy(); s=qa.arr(S,"s"+z); k=qa.arr(S,"n"+z); b=qa.ball(S,z)+x; gy=np.array([g(q+.04*e) for q,e in zip(b,s)]); v=np.abs(np.gradient(b))*fps; low=qa.ground(S,z)-gy; e=np.zeros((n,2)); on=np.zeros(n,bool)
+        C=[(i,j) for i,j in qa.runs((v<.55)&(low<.035)) if j-i>=3]
+        if ground:   # the shoe of a climber lies on the stair, whatever the toe marker says
+            keep=np.ones(n)
+            for i,j in C:
+                if np.median(t[i:j])>.5: keep[i:j-max(2,(j-i)//4)]=0; b[i:j]=np.median(a[i:j,0][:max(2,(j-i)*2//3)])
+            if keep.min()<1: t*=smooth(keep[:,None],2.6)[:,0]
+        for i,j in C:
+            if j-i<3: continue
+            w=np.exp(-(t[i:j]/.2)**2)+1e-3; o=np.argsort(b[i:j]); m=b[i:j][o][np.searchsorted(np.cumsum(w[o]),w.sum()/2)]; y=float(np.median(gy[i:j])); X,Y_=roll(m,s[i:j]*k[i:j],t[i:j]); e[i:j]=np.stack([X,Y_+y],1)-a[i:j]; on[i:j]=True
+        R=list(qa.runs(on)); w=e.copy()   # the correction fades out in a few frames before and after
+        for i,j in R:
+            for q in range(1,soft+1):
+                u=float(ss(1-q/(soft+1)))
+                if i-q>=0 and not on[i-q]: w[i-q]+=e[i]*u
+                if j-1+q<n and not on[j-1+q]: w[j-1+q]+=e[j-1]*u
+        a+=w; lift=np.zeros(n); tl[z]=t
+        for i in range(n):  # heel, ball and toes over the edge of a stair
+            c,q=np.cos(t[i]),np.sin(t[i]); pts=[(a[i,0]+s[i]*(p*c-.05*q)*k[i],a[i,1]-.05*c-p*q) for p in(-.036,.05,.118)]; lift[i]=max(0,max(g(px)-py for px,py in pts)) if not on[i] else 0
+        far=np.full(n,99)   # a foot that still travels does not touch: a heel comes in one or two centimetres above the ground
+        for i in range(n):
+            if on.any(): far[i]=np.abs(np.nonzero(on)[0]-i).min()
+        c,q=np.cos(t),np.sin(np.abs(t)); sole=a[:,1]-(.05*c+np.where(t>0,.112,.036)*q)-np.array([g(p) for p in a[:,0]]); lift=np.maximum(lift,np.where(on,0,np.maximum(0,.022*ss(far/4.0)-sole)))
+        if lift.max()>0: lift=smooth(maximum_filter1d(lift,7)[:,None],2.0)[:,0]*ss(far/3.0)   # up in good time and softly
+        a[:,1]+=lift; A[z]=a,t,s
+    m=(.345+.309)*.9990; need=np.zeros(n)
+    for z in "nf": h=qa.arr(S,"hip"+z); dx=A[z][0][:,0]-h[:,0]-x; need=np.maximum(need,h[:,1]-A[z][0][:,1]-np.sqrt(np.maximum(m*m-dx*dx,.01)))
+    d=np.maximum(smooth(maximum_filter1d(need,5)[:,None],1.6)[:,0],need) if need.max()>0 else need; out=[]; K={}
+    for z in "nf":   # the knee goes along with the foot and stays the recorded one; only where a bone would be too long it moves to the nearest place where it is not
+        h=qa.arr(S,"hip"+z).copy(); h[:,1]-=d; a=A[z][0].copy(); a[:,0]-=x; o=qa.arr(S,"knee"+z)+(a-qa.arr(S,"ank"+z))*.45; o[:,1]-=d*.55
+        for _ in range(40):
+            for c,l in((h,.345),(a,.309)): v=o-c; q=np.hypot(*v.T); o=np.where((q>l)[:,None],c+v*(l/np.maximum(q,1e-6))[:,None],o)
+        K[z]=h,o,a
+    T=lambda q:(float(q[0]),float(q[1]))
+    for i,b in enumerate(S):
+        r={q:(getattr(b,q)[0],getattr(b,q)[1]-float(d[i])) for q in "pel mid neck shf elf wrf shn eln wrn".split()}
+        for z in "nf": r.update({"hip"+z:T(K[z][0][i]),"knee"+z:T(K[z][1][i]),"ank"+z:T(K[z][2][i]),"tilt"+z:float(tl[z][i])})
+        out.append(replace(b,**r))
+    return arms(swapped(out,turned)),x
