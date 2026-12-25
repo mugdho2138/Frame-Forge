@@ -65,13 +65,14 @@ def check(S, travel, fps=30, limit=None, standing=False):
                 q = x[i + 1:j - 1]
                 if len(q) > 1 and np.ptp(q) > L["slide"]: add(i + 1 + int(np.abs(q - np.median(q)).argmax()), "slide", np.ptp(q), f"{side} foot {j - i} frames on the ground")
     # a jump: one step that breaks with both the step before and the step after it (metres a frame at 30)
+    # a shin is stopped by the ground with 2 to 5 g in a walk (.055 is 5 g) and with more in a run;
     # legs swing faster the faster somebody goes, so their limit grows with the speed of the root
     speed = np.abs(np.gradient(X)).max() * fps * .8 if n > 2 else 0
     names = "mid neck hipn kneen ankn hipf kneef ankf shn eln wrn shf elf wrf".split()
     for k in names:
         p = arr(S, k) + np.c_[X, 0 * X]; v = np.diff(p, axis=0); m = np.hypot(*v.T)
         if len(m) < 3: continue
-        d = np.hypot(*(v[1:-1] - (v[:-2] + v[2:]) / 2).T) * (fps / 30); i = int(d.argmax()); most = L["pop"] + (.020 * speed if k[:3] in ("kne", "ank") else .008 * speed if k[:2] in ("el", "wr") else 0)
+        d = np.hypot(*(v[1:-1] - (v[:-2] + v[2:]) / 2).T) * (fps / 30); i = int(d.argmax()); most = L["pop"] + (.025 + .020 * speed if k[:3] in ("kne", "ank") else .008 * speed if k[:2] in ("el", "wr") else 0)
         if d[i] > most: add(i + 1, "pop", d[i], f"{k}, {(d > most).sum()} times")
     return sorted(out)
 

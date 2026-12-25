@@ -60,6 +60,7 @@ class Quick:
         if k not in s.kept:
             v, i, r = lighter(*m[:3]); a = s.c.buffer(np.asarray(v, "f4").tobytes()); b = s.c.buffer(np.asarray(i, "u4").tobytes()); q = s.c.buffer(np.asarray(r).tobytes())
             s.kept[k] = m, s.c.vertex_array(s.P, [(a, "3f 3f 8x 3f 1f 4x 1f", "p", "n", "col", "mat", "tr"), (q, "4f 4f 2f/i", "i0", "i1", "i2")], b), len(r), a, b, q
+        if len(m[2]) == 1: s.kept.rest(s.n, k)
         return (*s.kept[k][1:3], m[3] if len(m) > 3 else (0, 0, 0))
 
     def shot(s, L, time=0.0):

@@ -21,6 +21,7 @@ STUDIO=Light()
 class Act(Pose):
     """A Pose with feet that tilt: pl and pr in radians, positive lifts the heel."""
     pl: float=0.0; pr: float=0.0
+    skew: float=0.0; squint: float=0.0; cheek: float=0.0   # one brow higher, one lid lower, cheeks up; eyes and mouth may be numbers too, see faces.py
 UP,FORE=.292,.285  # upper arm and forearm never change their length
 
 @dataclass(frozen=True)

@@ -165,7 +165,8 @@ class Kept(dict):
         if k is not None: u[k]=now; return
         for k in [k for k,t in u.items() if now-t>most]:
             u.pop(k); v=s.pop(k,None)
-            if v: v[1].release()
+            for x in v or ():
+                if hasattr(x,"release"): x.release()
 
 class Film:
     def __init__(s,W_=1920,H_=1080,ss=1.6,ctx=None,shadow=3072,steps=96):
@@ -192,6 +193,7 @@ class Film:
         if k not in s.kept:
             v,i,r=m[:3]; a=s.c.buffer(v.astype("f4").tobytes()); b=s.c.buffer(i.astype("u4").tobytes()); q=s.c.buffer(r.tobytes()); 
             s.kept[k]=(m,s.c.vertex_array(s.P,[(a,F,*N),(q,"4f 4f 2f/i","i0","i1","i2")],b),s.c.vertex_array(s.S,[(a,"3f 44x","p"),(q,"4f 4f 2f/i","i0","i1","i2")],b),len(r),a,b,q)
+        if len(m[2])==1: s.kept.rest(s.n,k)   # doors and wheels get a new place every frame; the old ones go
         return s.kept[k][:4]+((m[3] if len(m)>3 else (0,0,0)),)
     def set(s,p,**kw):
         for k,v in kw.items():

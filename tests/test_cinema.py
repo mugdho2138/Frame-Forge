@@ -2,7 +2,8 @@
 import unittest
 from dataclasses import replace
 import numpy as np
-from stickman.cinema import gait, qa, rig, body as B, world
+from stickman.cinema import gait, qa, rig, body as B, world, perform as pf, faces, suite
+from stickman import stick
 
 R, C = np.array([1., 0, 0]), np.array([0, 0, 1.])
 rig.PEOPLE["tester"] = rig.Who(rig.Look(name="tester", skin="d79c6c", low="none", scarf=""), top="3e6b58", legs="4a4f5c", feet="shoe", hair="sajib", neck="knit")
@@ -40,6 +41,7 @@ class Motion(unittest.TestCase):
     def test_backward_knee(self):
         S = [replace(s, kneen=(min(s.hipn[0], s.ankn[0]) - .12, s.kneen[1])) for s in self.S]; self.assertIn("knee", kinds(qa.check(S, self.x)))
     def test_pop(self): s = self.S[40]; self.assertIn("pop", self.broken(40, neck=(s.neck[0] + .06, s.neck[1])))
+    def test_leg_pop(self): s = self.S[40]; self.assertIn("pop", self.broken(40, ankf=(s.ankf[0] + .08, s.ankf[1] + .03)))
     def test_sliding_feet(self): self.assertIn("slide", kinds(qa.check(self.S, self.x * 1.25)))
     def test_foot_in_the_ground(self):
         S = [replace(s, ankn=(s.ankn[0], s.ankn[1] - .03)) for s in self.S]; self.assertIn("sink", kinds(qa.check(S, self.x)))
@@ -53,6 +55,32 @@ class Motion(unittest.TestCase):
     def test_faces_and_captions(self):
         v = np.linspace(0, 1, 20)[:, None]; self.assertEqual(qa.face(v), []); v[10:] = 1; v[:10] = 0; self.assertTrue(qa.face(v))
         self.assertTrue(qa.captions([(2, 4, "the thief is the uncle")], {"uncle": 9})); self.assertEqual(qa.captions([(10, 12, "the uncle")], {"uncle": 9}), [])
+
+
+class Acting(unittest.TestCase):
+    def test_suite_is_clean(self): self.assertEqual(suite.check(), 0)
+
+    def test_door_not_reached_is_found(self):
+        P = pf.Performer(face=25); h = lambda t: np.array([1.6, .9, 0]); P.reach("R", .3, h, .9).hold("R", .9, 1.5); self.assertIn("grip", {k for _, k, *_ in pf.critic(P, 0, 1.4, 30, suite.EYE, [("R", h)])})
+
+    def test_feet_that_turn_without_a_step(self):
+        P = pf.Performer(face=30); P.yaw.to(.3, 150, .4); self.assertIn("body turned over standing feet", {k for _, k, *_ in pf.critic(P, 0, 1, 30, suite.EYE)})
+        P = pf.Performer(face=30); real = P.ankle; P.ankle = lambda q, t: (lambda a: (a[0] + [t * .1, 0, 0], *a[1:]))(real(q, t)); self.assertIn("slide", {k for _, k, *_ in pf.critic(P, 0, 1, 30, suite.EYE)})
+
+    def test_never_the_back_of_the_head(self):
+        back = lambda a: (lambda P: (P.turn(.3, a), {k for _, k, *_ in pf.critic(P, 0, 3, 30, suite.EYE)})[1])(pf.Performer(face=25))
+        self.assertNotIn("back of the head", back(-25)); self.assertIn("back of the head", back(-80))  # turned a little away he still looks to us; straight away is reported
+
+    def test_handle_is_where_the_door_is_drawn(self):
+        # the renderer's own sums for a turned thing
+        m, yaw, at = np.array([-.46, .93, .02]), 37.0, (.9, 0, -.1); c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); R3 = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); self.assertLess(np.abs(R3 @ m + at - pf.turned(m, yaw, at)).max(), 1e-9)
+
+    def test_named_mouths_have_numbers(self):
+        for n in stick.SHAPES: self.assertEqual(len(stick.shape(n, .6)), 8)
+        self.assertEqual(stick.mixed("flat", "o", 0), stick.shape("flat")); f = faces.Face("calm", 1).to(1, "surprise"); self.assertGreater(f.values(2)["eyes"], .9); self.assertLess(f.values(.9)["eyes"], .05)
+
+    def test_two_people_do_not_blink_together(self):
+        a, b = faces.Face(seed=1).blinks[:20], faces.Face(seed=2).blinks[:20]; self.assertGreater(np.abs(a[:, None] - b[None]).min(1).mean(), .3)
 
 
 if __name__ == "__main__": unittest.main()

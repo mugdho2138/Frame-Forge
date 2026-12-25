@@ -647,23 +647,32 @@ def face(p, L, P, o):
         x = fx + s * ex
         near = 1 + 0.10 * T * s
         wide = P.eyes == "wide"
+        free = None if isinstance(P.eyes, str) else float(P.eyes)
+        lids_ = min(1.0, max(0.0, P.lids + getattr(P, "squint", 0.0) * s))
         if P.eyes == "happy":
             k.move_to(x - 0.036, ey - 0.012); k.curve_to(x - 0.020, ey + 0.036, x + 0.020, ey + 0.036, x + 0.036, ey - 0.012); p.ink(0.018); continue
-        if P.eyes == "shut" or P.lids > 0.92:
+        if P.eyes == "shut" or lids_ > 0.92:
             k.move_to(x - 0.036, ey); k.curve_to(x - 0.018, ey - 0.018, x + 0.018, ey - 0.018, x + 0.036, ey); p.ink(0.017); continue
         a, b = (0.060, 0.068) if wide else (0.047 * near, 0.056)
+        if free is not None:
+            a, b = 0.047 * near + (0.060 - 0.047 * near) * free, 0.056 + 0.012 * free
         if L.lashes:
             a, b = a * 1.10, b * 1.12
         k.save(); p.oval(x, ey, a, b); k.set_source_rgb(1, 1, 1); k.fill_preserve(); k.clip()
         gx, gy = x + P.gaze[0] * a * 0.5 + T * 0.012, ey + P.gaze[1] * b * 0.5
         r = (0.017 if wide else 0.030) * (1.28 if L.lashes and not wide else 1)
+        if free is not None:
+            r = (0.030 - 0.013 * free) * (1.28 - 0.28 * free if L.lashes else 1)
         p.oval(gx, gy, r, r * 1.15); k.set_source_rgb(*_rgb(INK)); k.fill()
         p.oval(gx + 0.009, gy + 0.012, r * 0.32, r * 0.32); k.set_source_rgb(1, 1, 1); k.fill()
-        lid = b * (1 - 2 * P.lids)
-        if P.lids > 0.02:  # upper lid, tilted by the mood
+        lid = b * (1 - 2 * lids_)
+        if lids_ > 0.02:  # upper lid, tilted by the mood
             t = -P.brow * s * 0.35
             k.move_to(x - 0.1, ey + lid - 0.1 * t); k.line_to(x + 0.1, ey + lid + 0.1 * t); k.line_to(x + 0.1, ey + 0.2); k.line_to(x - 0.1, ey + 0.2); k.close_path(); k.set_source_rgb(*_shade(L.skin, 0.93)); k.fill()
             k.move_to(x - 0.1, ey + lid - 0.1 * t); k.line_to(x + 0.1, ey + lid + 0.1 * t); p.ink(0.016)
+        cheek = getattr(P, "cheek", 0.0)
+        if cheek > 0.02:  # a real smile lifts the lower lid
+            k.move_to(x - 0.1, ey - b * (1 - 0.62 * cheek) - 0.012); k.curve_to(x - 0.03, ey - b * (1 - 0.95 * cheek), x + 0.03, ey - b * (1 - 0.95 * cheek), x + 0.1, ey - b * (1 - 0.62 * cheek) - 0.012); k.line_to(x + 0.1, ey - 0.2); k.line_to(x - 0.1, ey - 0.2); k.close_path(); k.set_source_rgb(*_shade(L.skin, 0.96)); k.fill_preserve(); p.ink(0.011)
         k.restore(); p.oval(x, ey, a, b); p.ink(0.015)
         if P.tear:
             p.oval(x + s * 0.03, ey - 0.075 - 0.03 * P.tear, 0.020, 0.030); k.set_source_rgb(*_rgb("8fd4f5")); k.fill_preserve(); p.ink(0.009)
@@ -681,7 +690,7 @@ def face(p, L, P, o):
             for u, du, dv in ((0.022, 0.012, 0.024), (0.040, 0.020, 0.022)):
                 k.move_to(x + s * u * q, y + 0.004); k.line_to(x + s * (u + du) * q, y + 0.004 + dv); p.ink(0.011)
     for s in (-1, 1):  # brows
-        x, y = fx + s * ex, ey + 0.083 + 0.042 * P.lift + (0.016 if P.eyes == "wide" else 0)
+        x, y = fx + s * ex, ey + 0.083 + 0.042 * (P.lift + getattr(P, "skew", 0.0) * s) + (0.016 if P.eyes == "wide" else 0 if isinstance(P.eyes, str) else 0.016 * P.eyes)
         d = 0.040 * P.brow * s
         k.move_to(x - 0.050, y + d * 1.0 - 0.004); k.curve_to(x - 0.018, y + d * 0.4 + 0.014, x + 0.018, y - d * 0.4 + 0.014, x + 0.050, y - d * 1.0 - 0.004); p.ink(0.024 if not L.lashes else 0.016, L.hair if L.style != "bald" else "8d8a84")
     if L.glasses == "round":
@@ -714,7 +723,52 @@ def face(p, L, P, o):
     _extras("head", p, L, P)
 
 
+# A mouth as numbers: half width, height of the corners, upper line (height, reach), lower line (height, reach), teeth, tongue.
+# Shapes between two of them are shapes too, so a face can glide from one to the next: mouth=mixed("flat", "o", 0.3).
+SHAPES = dict(flat=(.035, -.003, .006, .34, .006, .34, 0, 0), m=(.035, -.003, .006, .34, .006, .34, 0, 0), smile=(.060, .019, -.026, .5, -.026, .5, 0, 0), sad=(.050, -.022, .018, .5, .018, .5, 0, 0),
+              o=(.028, 0, .045, 1, -.045, 1, 0, 0), a=(.052, 0, .064, 1, -.064, 1, 1, 1), e=(.058, 0, .035, 1, -.035, 1, 1, 0), grin=(.088, .022, .010, .5, -.090, .8, 1, 1), teeth=(.076, 0, .040, 1, -.040, 1, 1, 0), shout=(.080, 0, .104, 1, -.104, 1, 1, 1))
+
+
+def shape(m, open=1.0):
+    if not isinstance(m, str):
+        return tuple(m)
+    a, c, t, tx, b, bx, h, g = SHAPES[m]
+    if t - b > .006:
+        a *= .86 + .14 * open; q = .35 + .65 * open; t, b = t * q, b * q
+    return a, c, t, tx, b, bx, h, g
+
+
+def mixed(m, n, u):
+    return tuple(p + (q - p) * u for p, q in zip(shape(m), shape(n)))
+
+
+def free_mouth(p, m, x, y, w, lips=""):
+    k = p.k
+    a, c, t, tx, b, bx, h, g = m
+    a *= w
+    def top(): k.move_to(x - a, y + c); k.curve_to(x - a * tx, y + t, x + a * tx, y + t, x + a, y + c)
+    def ring(): top(); k.curve_to(x + a * bx, y + b, x - a * bx, y + b, x - a, y + c); k.close_path()
+    gap = max(0.0, t - b)
+    if gap > .003:
+        ring(); k.set_source_rgb(*_rgb("5a1a1f")); k.fill(); k.save(); ring(); k.clip()
+        hi, lo = c * .25 + t * .75, c * .25 + b * .75
+        if g > .02:
+            p.oval(x, lo, a * .62, (hi - lo) * .28 * g); k.set_source_rgb(*_rgb("e2665f")); k.fill()
+        if h > .02:
+            k.rectangle(x - .12, hi - (hi - lo) * .32 * h, .24, .2); k.set_source_rgb(1, .99, .95); k.fill()
+        k.restore()
+    if lips:
+        ring(); p.ink(.030); ring(); p.ink(.016, lips)
+        if gap <= .003:
+            top(); p.ink(.006)
+        return
+    ring() if gap > .003 else top()
+    p.ink(.0165)
+
+
 def mouth(p, m, x, y, w, open=1.0, lips=""):
+    if not isinstance(m, str):
+        return free_mouth(p, m, x, y, w, lips)
     k = p.k
     if lips and m in ("flat", "m", "smile", "sad"):
         d = dict(flat=0.0, m=0.0, smile=0.017, sad=-0.014)[m]; a = 0.044 * w + (0.008 if m == "smile" else 0)
