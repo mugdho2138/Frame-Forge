@@ -39,12 +39,15 @@ def lip(T,who,rest="flat"):
     return rest,1.0
 R2=lambda v,n=20:round(v*n)/n
 PIC={}
-def look(T,who,rest="flat",seed=1,lid=0.0,gaze=(0,0),brow=.3,**k): m,o=lip(T,who,rest); return P_(mouth=m,open=o,lids=R2(lids(T,seed,lid),10),gaze=(R2(gaze[0],16),R2(gaze[1],16)),brow=R2(brow,12),**k)
+def look(T,who,rest="flat",seed=1,lid=0.0,gaze=(0,0),brow=.3,**k): m,o=lip(T,who,rest); return P_(mouth=m,open=o,lids=R2(lids(T,seed,lid),6),gaze=(R2(gaze[0],12),R2(gaze[1],12)),brow=R2(brow,8),**k)
 def pic(fn,key,px):
     k=(key,px)
     if k not in PIC: PIC[k]=fn(px)
     return PIC[k]
-def PXF(eye,at,fov): return int(np.clip(round(1.45*H*TALL/(2*D2(eye,(at[0],at[1]+1.0,at[2]))*np.tan(np.radians(fov)/2))/50)*50,300,3000))
+LADDER=(300,420,580,800,1100,1500,1900)
+def PXF(eye,at,fov):
+    """Drawing size of a figure, in few steps: a slow camera must not ask for a new drawing at every frame."""
+    w=1.12*H*TALL/(2*D2(eye,(at[0],at[1]+1.0,at[2]))*np.tan(np.radians(fov)/2)); return next((q for q in LADDER if q>=w),LADDER[-1])
 def br(T,s=0): return 1+.0016*sin(T*1.75+s)   # breath: the whole figure, too small to be a movement
 def sit_(T,name,lk,at,cam,light,glow=1.0,**k): p=PXF(cam[0],at,cam[2]); return Sheet(pic(lambda px:crossed(name,lk,px,light,**k),(name,repr(lk),repr({a:b for a,b in k.items() if a!="cloth"})),p),at,TALL*br(T,len(name)),FOOT,glow)
 def sk(T,name,S,lk,at,cam,light,glow=1.0,gam=False,breath=True): SEEN.append((name,S,at)); p=PXF(cam[0],at,cam[2]); return Sheet(pic(lambda px:(shoulder if gam else draw_skel)(name,S,lk,px,light),(name,gam,repr(lk),repr(S)),p),tuple(at),TALL*(br(T,len(name)) if breath else 1),FOOT,glow)
@@ -69,10 +72,10 @@ FC=path((24,1.50,1.62,1.30,2.02,1.46,-1.36,41),(31,1.44,1.62,.66,2.08,1.50,-1.36
 def father(T):
     p=YS(); c=FC(T); a=(2.36,.328,-1.36); r,d=ax(c[0],a); w=np.degrees(np.arctan2(d[2],d[0]))-90; u=ss(25.9,26.5,T); S=B.body(.3,r,d,face=118+w,life=.4)[0]; S=M2.give(S,(-.315,1.165,75),None,u,0) if u<.999 else M.reach(S,(-.315,1.165,75),None)
     return show(p,c,[sk(T,"baba_blue",S,look(T,"B","smile",6,.08,(-.75,.05),.35,lift=.2),a,c,EVB,.95)],D2(c[0],(a[0],1.6,a[2])))
-_i,_j,_=B._loop("walk"); _x=np.abs(M.play("walk",upright=1.0,view=14)[1]); _x=_x-_x[_i]; GO=31.05
+_i,_j,_=B._loop("walk"); _x=np.abs(M.play("walk",upright=1.0,view=14)[1]); _x=_x-_x[_i]; GO=31.0
 gyw=lambda x,z:float(np.mean([y_(field.ground,x+o,z) for o in np.linspace(-.5,.5,11)]))-.012
-def stepped(T,rate=1.12):
-    q=max(0,T-GO)*30*rate; k=0
+def stepped(T,rate=1.0):
+    q=max(0,round((T-GO)*30*rate*2)/2); k=0
     while q>=_j-_i: q-=_j-_i; k+=1
     i=int(q); u=q-i; A=B.stroll(_i+i); C=B.stroll(_i+(i+1 if _i+i+1<_j else 0)); return B.mix(A,C,round(u*2)/2),float(np.interp(_i+q,np.arange(len(_x)),_x)+k*_x[_j])
 def son(T):
