@@ -79,7 +79,7 @@ def flee(t,view=20.0,torch=True,look=0.0,seed=0):
     def put(z,a,b): a,b=radians(a),radians(b); A=np.array(getattr(s,"sh"+z)); E=A+UP*np.array([cos(a),sin(a)])*.94; H=E+FORE*np.array([cos(b),sin(b)])*.94; o["el"+z]=tuple(E); o["wr"+z]=tuple(H); o["hd"+z]=(cos(b),sin(b))
     w=sin(t*7.7+seed)
     put("f",-28+16*w,14+14*w)                                     # feels ahead in the dark
-    put("n",-68+26*sin(t*6.1+1+seed),-8+30*sin(t*6.1+.4+seed)) if torch else put("n",-140+24*w,-60+40*w)
+    put("n",-72+13*sin(t*6.1+1+seed),-22+13*sin(t*6.1+.4+seed)) if torch else put("n",-140+24*w,-60+40*w)
     return replace(s,**o),d
 
 def stroll(i,view=14.0,swing=21.0):
