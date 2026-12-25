@@ -254,7 +254,7 @@ class Film:
         if not np.isfinite(im.sum()): bad=~np.isfinite(im).all(-1); im=np.nan_to_num(im,posinf=50); im[bad]=cv2.blur(im,(5,5))[bad]
         im=cv2.min(im,(30.,30.,30.,30.)); im[:,-2:]=im[:,-3:-2]; im[:,:2]=im[:,2:3]; im[:2]=im[2:3]; im[-2:]=im[-3:-2]; im=cv2.resize(im,(s.W,s.H),interpolation=cv2.INTER_AREA)
         k=g.get("knee",.9); b=cv2.max(cv2.subtract(im,(k,k,k,k)),0.0); q=cv2.resize(b,(s.W//4,s.H//4),interpolation=cv2.INTER_AREA); e=cv2.resize(q,(s.W//16,s.H//16),interpolation=cv2.INTER_AREA); up=lambda a,z:cv2.resize(a,z,interpolation=cv2.INTER_LINEAR)
-        q=cv2.GaussianBlur(q,(0,0),5/4)*.35+cv2.GaussianBlur(q,(0,0),18/4)*.30+up(cv2.GaussianBlur(e,(0,0),60/16)*.35,(s.W//4,s.H//4)); q=np.ascontiguousarray(up(q,(s.W,s.H)))
+        z=s.H/1080; q=cv2.GaussianBlur(q,(0,0),5/4*z)*.35+cv2.GaussianBlur(q,(0,0),18/4*z)*.30+up(cv2.GaussianBlur(e,(0,0),60/16*z)*.35,(s.W//4,s.H//4)); q=np.ascontiguousarray(up(q,(s.W,s.H)))
         key=(g.get("edge",.28),g.get("grain",.007))
         if getattr(s,"_ek",None)!=key: y,x=np.mgrid[-1:1:s.H*1j,-1:1:s.W*1j]; s._ek=key; s._e=np.ascontiguousarray((1-key[0]*np.clip((x*x*.9+y*y*.7)/1.6,0,1)**1.4).astype("f4")); s._g=np.ascontiguousarray(np.random.default_rng(1).normal(0,key[1],(s.H,s.W)).astype("f4"))
         a=np.array([g.get("sat",1.05),g.get("contrast",1.0),g.get("bloom",.5),*g.get("shadow",(0,0,0)),*g.get("light",(0,0,0))],"f4"); o=np.empty((s.H,s.W,3),"u1"); im=np.ascontiguousarray(im); Film._c.develop(P(im),P(q),P(s._e),P(s._g),s.H*s.W,P(a),o.ctypes.data_as(ctypes.POINTER(ctypes.c_uint8))); return o

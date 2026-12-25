@@ -210,7 +210,9 @@ def lap_lungi(R):
         for t,g in((.25,.02),(.55,-.02),(.80,.015)): a=np.array(q9)*(1-t)+np.array(q0)*t; k.move_to(a[0],a[1]-.02); k.curve_to(a[0]+s*.06,a[1]-.09+g,kx-s*.12,ky+.02-.06*t,kx-s*.02,ky-.02-.05*t); p.ink(.011,INK,.36)
     clipd(p,sh,deco); sh(); p.ink(O)
 
+SQUAT=[False]  # rising from the floor seen from the front: the cloth hangs between the knees
 def skirt(R,kind):
+    if SQUAT[0]: return squat_lungi(R)
     if getattr(R,"sk",None) and R.sk.get("sit") and kind=="lungi": return lap_lungi(R)
     if getattr(R,"sk",None) and R.sk.get("sit") and kind=="saree": return lap(R)
     p=R.layer(.17); k=p.k; W,L,P,B,f=R.W,R.L,R.P,R.B,R.fat; col=L.low_color
@@ -240,6 +242,19 @@ def skirt(R,kind):
         c=B(P.turn*f*.35,.155)
         if not R.back:
             for s in(-1,1): p.oval(c[0]+s*.022,c[1]-.012,.030,.022,s*.5); p.soft(col,c[0]-.03,c[1]-.03,c[0]+.03,c[1]+.02,.8,1.15); k.fill_preserve(); p.ink(.014)
+
+def squat_lungi(R):
+    """A lungi on somebody who gets up from the floor: tight over both knees, from the waist to above the ankles."""
+    p=R.layer(.16); k=p.k; L,B,f=R.L,R.B,R.fat; (xf,yf),(xn,yn)=R.sk["kp"]; (l,ly),(r,ry)=sorted([(xf,yf),(xn,yn)]); a,b=min(R.sk["ank"]),max(R.sk["ank"]); wl,wr=B(-f*.96,.17),B(f*.96,.17); y0=.150+.03*min(1,max(0,(R.P.y+HIP-.2)/.4)); hl,hr=(min(a-.07,l*.62)),(max(b+.07,r*.62)); e=.070
+    def sk():
+        k.move_to(*wl); k.curve_to(wl[0]-.05,wl[1]+.0,l-e*.6,ly+e*1.25,l-e,ly+.004); k.curve_to(l-e*1.05,ly-.09,hl-.02,y0+.07,hl,min(y0,ly-.05)); k.curve_to(hl+.08,min(y0,ly-.05)-.022,hr-.08,min(y0,ry-.05)-.022,hr,min(y0,ry-.05)); k.curve_to(hr+.02,y0+.07,r+e*1.05,ry-.09,r+e,ry+.004); k.curve_to(r+e*.6,ry+e*1.25,wr[0]+.05,wr[1],*wr); k.close_path()
+    sk(); p.soft(L.low_color,l,.1,r,.5,.82,1.10); k.fill(); m=(wl[0]+wr[0])/2,(wl[1]+wr[1])/2; lo=min(y0,ly-.05)
+    def deco():
+        for i in range(-8,9):
+            j=i%4==0; t=i/8; X=(l-e if t<0 else r+e)*abs(t)+m[0]*(1-abs(t)); Y=(ly if t<0 else ry); k.move_to(m[0]+(wr[0]-m[0])*t,m[1]+.02); k.curve_to(X*.8,Y+.10,X,Y,(hl if t<0 else hr)*abs(t)+m[0]*(1-abs(t)),lo-.04); p.ink(.013 if j else .0055,L.low_line,.60 if j else .42)
+        for i in range(14): y=lo+i*.036; k.move_to(l-.2,y); k.curve_to(l*.5,y+.020,r*.5,y+.020,r+.2,y); p.ink(.013 if i%4==1 else .0055,L.low_line,.60 if i%4==1 else .42)
+        for q,kx,ky in((-1,l,ly),(1,r,ry)): k.move_to(m[0]+q*.03,m[1]-.02); k.curve_to(m[0]+q*.05,m[1]-.07,kx*.7,ky+.01,kx*.55,lo+.02); p.ink(.012,INK,.36); k.move_to(kx-q*.02,ky-.01); k.curve_to(kx*.9,ky-.06,kx*.7,lo+.08,kx*.5,lo); p.ink(.010,INK,.30)
+    clipd(p,sk,deco); sk(); p.ink(O)
 
 def torso(R):
     p=R.layer(.17); k=p.k; W,L,P,B,f,t=R.W,R.L,R.P,R.B,R.fat,R.tall; m=0 if R.back else P.turn*f*.45

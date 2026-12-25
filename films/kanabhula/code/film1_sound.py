@@ -22,11 +22,16 @@ def bed(name,e,g,made):
     out[:]+=(o[L//2:L//2+N]*.85+o[L//2:L//2+N,::-1]*.35)*(g*e)[:,None]
 def hit(f0,f1,d,n=0): m=int(d*SR); q=np.arange(m)/SR; f=f1+(f0-f1)*np.exp(-q*9); return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-q*3.2/d)+n*lp(r.normal(0,1,m),300)*np.exp(-q*12)
 W=lambda s=9.0:r.normal(0,1,int(s*SR))
-night=env((0,0),(1.2,1),(20,1),(23.6,.5),(25,0),(103.2,0),(104.6,.8),(110,.8),(111.2,0),(T,0)); day=env((0,0),(24.2,0),(25.6,1),(38.5,1),(39.8,0),(T,0)); yard=env((0,0),(38.4,0),(39.8,1),(86,1),(89.6,0),(T,0))
+night=env((0,0),(1.2,1),(20,1),(23.6,.5),(25,0),(103.2,0),(104.6,.8),(110,.8),(111.2,0),(T,0)); day=env((0,0),(24.2,0),(25.6,1),(34.4,1),(35.6,0),(T,0)); yard=env((0,0),(34.3,0),(35.6,1),(86,1),(89.6,0),(T,0))
 bed("crickets",env((0,0),(1.2,1),(2.2,.35),(5.6,.6),(9,.25),(12,.2),(15,.6),(19,.7),(22,0),(103.2,0),(105,.35),(110,.35),(111.2,0),(T,0)),.30,lambda:bp(W(),3800,4600)*(np.sin(np.arange(9*SR)/SR*2*np.pi*14)>0))
 bed("wind",night,.34,lambda:bp(W(),90,500)); bed("drone",env((0,.3),(3,.6),(9,.8),(13,1),(16,.5),(21.4,1),(24,.4),(25,0),(69,0),(74.5,.25),(78,0),(104,0),(105.8,.9),(109,.5),(111,0),(T,0)),.42,lambda:lp(W(),90))
 bed("birds",day+.85*yard,.27,lambda:bp(W(),2500,5000)*.3); out+= (norm(bp(r.normal(0,1,N),200,1200),.012)*(day+yard*1.4))[:,None]
-bed("rain",env((0,0),(91.6,0),(94.4,1),(99.4,.75),(101,0),(T,0)),.62,lambda:bp(W(),600,7000)); bed("city",env((0,0),(99.4,0),(101,.55),(103.4,.35),(105,.10),(109.6,.12),(111.2,.8),(118.8,.8),(120.8,0),(T,0)),.34,lambda:lp(W(),500)); bed("crowd",env((0,0),(109.8,0),(111.4,1),(118.8,1),(120.8,0),(T,0)),.20,lambda:bp(W(),300,1500))
+def rainmade():
+    """Rain as it really sounds: a soft even hiss of thousands of far drops, and near drops one by one on leaves and sill."""
+    n=int(12*SR); x=norm(bp(r.normal(0,1,n),900,9000,1),.05)+norm(bp(r.normal(0,1,n),300,1500,1),.018)
+    for k in r.uniform(0,11.9,900): m=int(r.uniform(.004,.016)*SR); q=np.arange(m)/SR; f=r.uniform(1400,5200); i=int(k*SR); x[i:i+m]+=np.sin(2*np.pi*f*q)*np.exp(-q*r.uniform(250,600))*r.lognormal(-3.6,.6)
+    return x
+bed("rain",env((0,0),(91.2,0),(94.6,1),(99.4,.8),(101.2,0),(T,0)),.34,rainmade); bed("city",env((0,0),(109.4,0),(111.4,.8),(118.8,.8),(120.8,0),(T,0)),.30,lambda:lp(W(),500)); bed("crowd",env((0,0),(109.8,0),(111.4,1),(118.8,1),(120.8,0),(T,0)),.20,lambda:bp(W(),300,1500))
 h=sfx("heart"); h=hit(62,46,.22) if h is None else h; h=unit(h)
 for k in((5.4,.30),(9.0,.42),(107.0,.36)): at(out,k[0],h,k[1])
 bo=sfx("boom"); bo=hit(120,31,3.4,2.0) if bo is None else np.pad(unit(bo),(0,SR*2))+.8*np.pad(hit(90,31,3.0,.5),(0,max(0,len(bo)+2*SR-3*SR)))[:len(bo)+2*SR] if len(bo)>SR else hit(120,31,3.4,2)
