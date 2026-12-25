@@ -60,6 +60,7 @@ Read [stickman/cinema/DIRECTOR.md](stickman/cinema/DIRECTOR.md) before you write
 | `cinema` (usual) | jointed stick people, recorded movement, film light | the two pages above |
 | `ink` | flat ink people in a street, one camera that never cuts | [stickman/DIRECTING.md](stickman/DIRECTING.md) |
 | `block` | voxel world and people | [docs/BLOCK_CINEMA.md](docs/BLOCK_CINEMA.md), [docs/PRODUCTION.md](docs/PRODUCTION.md) |
+| block story (own command, not `studio.py`) | simple block people, drawn faces, warm lamps, fast cuts, vertical | [blockstory/README.md](blockstory/README.md) |
 
 Do not mix styles in one film.
 

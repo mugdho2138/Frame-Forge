@@ -35,3 +35,5 @@ stickman/speed-report.txt
 
 # Films made with studio.py are private
 my_films/
+
+!blockstory/media/*.jpg

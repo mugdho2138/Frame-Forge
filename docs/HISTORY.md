@@ -3,6 +3,10 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## Unreleased · Block stories
+
+New folder [`blockstory`](../blockstory/README.md): block people with drawn faces, lanterns, houses and rooms for vertical story films, one film file for two renderers (FrameForge, and a small C++ and ISPC ray tracer with lamp shadows), captions word by word, and a 5-second example. Nothing in the other styles changed.
+
 ## v0.22.0 · One door for every assistant
 
 `studio.py` leads from an empty folder to the finished film: doctor, new, plan, check, look, preview, approve, render. Every command says what comes next, and nothing is rendered that nobody has approved. A film is now a plan and a page that says how people, places and things look; [`kit.py`](../stickman/cinema/kit.py) does the rest: walking, looking, reaching, holding, speaking, faces, light of the hour, captions. [AGENTS.md](../AGENTS.md) is the one set of instructions for Claude Code, Copilot, Codex, Cursor and Gemini. People gather speed and slow down. The critic also sees heads that are cut by the side of the picture. `setup.sh` installs what is needed; opencv was missing in the list of packages.
