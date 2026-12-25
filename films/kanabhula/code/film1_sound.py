@@ -31,7 +31,14 @@ def rainmade():
     n=int(12*SR); x=norm(bp(r.normal(0,1,n),900,9000,1),.05)+norm(bp(r.normal(0,1,n),300,1500,1),.018)
     for k in r.uniform(0,11.9,900): m=int(r.uniform(.004,.016)*SR); q=np.arange(m)/SR; f=r.uniform(1400,5200); i=int(k*SR); x[i:i+m]+=np.sin(2*np.pi*f*q)*np.exp(-q*r.uniform(250,600))*r.lognormal(-3.6,.6)
     return x
-bed("rain",env((0,0),(91.2,0),(94.6,1),(99.4,.8),(101.2,0),(T,0)),.34,rainmade); bed("city",env((0,0),(109.4,0),(111.4,.8),(118.8,.8),(120.8,0),(T,0)),.30,lambda:lp(W(),500)); bed("crowd",env((0,0),(109.8,0),(111.4,1),(118.8,1),(120.8,0),(T,0)),.20,lambda:bp(W(),300,1500))
+def rain():
+    """The recording (chosen with rain_check.py: an even hiss, no rumble, no beat) over the made drops, so that no join is heard."""
+    m=norm(rainmade()); x=sfx("rain")
+    if x is None: return m
+    x=norm(hp(x,250)); c=int(.8*SR); w=np.ones(len(x)); w[:c]=np.sin(np.linspace(0,np.pi/2,c)); w[-c:]=np.cos(np.linspace(0,np.pi/2,c)); o=np.zeros(len(m)+len(x)); k=0
+    while k<len(m): o[k:k+len(x)]+=x*w; k+=len(x)-c
+    return o[:len(m)]+.45*m
+bed("rainfall",env((0,0),(91.2,0),(94.6,1),(99.4,.8),(101.2,0),(T,0)),.30,rain); bed("city",env((0,0),(109.4,0),(111.4,.8),(118.8,.8),(120.8,0),(T,0)),.30,lambda:lp(W(),500)); bed("crowd",env((0,0),(109.8,0),(111.4,1),(118.8,1),(120.8,0),(T,0)),.20,lambda:bp(W(),300,1500))
 h=sfx("heart"); h=hit(62,46,.22) if h is None else h; h=unit(h)
 for k in((5.4,.30),(9.0,.42),(107.0,.36)): at(out,k[0],h,k[1])
 bo=sfx("boom"); bo=hit(120,31,3.4,2.0) if bo is None else np.pad(unit(bo),(0,SR*2))+.8*np.pad(hit(90,31,3.0,.5),(0,max(0,len(bo)+2*SR-3*SR)))[:len(bo)+2*SR] if len(bo)>SR else hit(120,31,3.4,2)
