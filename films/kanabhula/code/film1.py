@@ -113,9 +113,10 @@ QC=path((62.8,1.56,1.42,3.15,1.46,1.10,.2,41),(68.4,1.62,1.42,2.72,1.52,1.14,.2,
 def quarrel(T):
     p=YS(); c=QC(T); e=np.array([1.55,1.42,2.8]); hot=69.9<T<75.8; u=R2(ss(70.1,70.6,T)*(1-ss(73.6,74.4,T)),12)
     s=sk(T,"sajib_go",up_(SQ,e,62,mixa((-84,-80),(-62,18),u),(-76,-84)),look(T,"S","flat",4,cur(T,(69.6,.14),(70,.02),(75.2,.02),(76.4,.26)),(cur(T,(66,-.45),(66.6,.35),(68,.35),(68.6,-.45),(69.5,-.4),(70,.5),(75.4,.45),(76.4,-.35)),cur(T,(69.6,-.2),(70,.05),(75.4,.05),(76.4,-.45))),cur(T,(69.8,.35),(70.2,-.95),(75.2,-.9),(76.6,.35)),eyes="wide" if hot else "dot"),SQ,c,EVE)
-    g=R2(ss(64.9,65.8,T)*(1-ss(69.2,69.9,T)),12); S0_=up_(FQ,e,112,mixa(REST_N,(-104,-172),g),REST_F); x=S0_.neck[0]*.35+S0_.shn[0]*.65; end=(x-.01,S0_.shn[1]-.25,-80); pull=T>75.65   # he takes the hanging end of the gamcha, and it slides off
-    if T>75.0: A=M.reach(S0_,end,None); S=M2.give(S0_,end,None,R2(ss(75.0,75.6,T),12),0) if not pull else B.mix(A,up_(FQ,e,112,(-88,-160),REST_F),R2(ss(75.7,76.8,T),14))
-    else: S=S0_
+    g=R2(ss(64.9,65.8,T)*(1-ss(69.2,69.9,T)),12); pull=T>75.65   # he takes the hanging end of the gamcha, and it slides off; the elbow goes out to the side, as it does
+    n=mixa(REST_N,(-104,-172),g)
+    if T>74.9: n=mixa(REST_N,(-145,-16),R2(ss(74.95,75.6,T),16)) if not pull else mixa((-145,-16),(-88,-160),R2(ss(75.75,76.9,T),20))
+    S=up_(FQ,e,112,n,REST_F)
     b=sk(T,"baba_blue",S,look(T,"B","sad" if T>75.6 else "flat",6,cur(T,(69.5,.12),(70.2,.08),(75.6,.08),(77.0,.34)),(cur(T,(76.2,-.55),(77,-.25)),cur(T,(76.2,.03),(77,-.55))),cur(T,(69.6,.95),(70.0,.55),(70.3,.55),(70.9,.95)),eyes="wide" if 70.6<T<75.6 else "dot",prop="gfist" if pull else ""),FQ,c,EVB,.97,not pull); return show(p,c,[s,b],2.4)
 WC=path((78,.95,1.34,4.9,1.02,1.08,-.2,41),(79.0,.95,1.34,4.9,1.02,1.08,-.2,41),(82.4,.55,1.33,4.95,.70,1.08,-.2,41),(87,.70,1.36,5.0,1.10,1.10,-.4,38)); HD=124; S0=np.array([.86,-.012,.80])
 def walkoff(T):
