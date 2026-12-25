@@ -9,6 +9,10 @@ A film may say what must be in the picture while it is spoken about, and then it
 
     SHOW = [(3.8, 5.0, "maya"),                      # a person on a Card
             (6.0, 8.0, (0, 0, -1.5), 26)]            # a place and its radius in metres
+
+Where a place changes with "match" round a thing instead of a person, the film names it, and its spot and size are compared:
+
+    SAME = [(20.0, (0, 1, 0), (3, 1, 2), 0.5)]       # second, where it is in the old place, where in the new one, height
 """
 from dataclasses import dataclass
 import inspect
@@ -160,7 +164,8 @@ def matched(mod, kits, legs):
         for c in F.cards:
             s, ok = share(F.cam, np.add(c.at, (0, c.size[1] * 0.45, 0)), c.size[1] * 0.8)
             if ok and s > 0.15:
-                p = look(F.cam[0], F.cam[1]) @ [*np.add(c.at, (0, c.size[1] * 0.45, 0)), 1]
+                m, h = look(F.cam[0], F.cam[1]), c.size[1] * 0.45  # someone in bed leans: his middle lies beside his feet
+                p = m @ [*(np.asarray(c.at, float) + (0, h * np.cos(c.tilt), 0) - m[0, :3] * h * np.sin(c.tilt)), 1]
                 h = -p[2] * tan(radians(F.cam[2]) / 2)
                 out[c.name] = np.array((p[0] / h, p[1] / h, s * 2))
         return out
@@ -170,6 +175,13 @@ def matched(mod, kits, legs):
                         "Fly there with camera.Take, or match the same person in both pictures", 0.4)
         else:
             a, b = spots(kits.at(at, old)[0], at), spots(kits.at(at, new)[0], at)
+            for k, (_, p, q, tall) in enumerate(x for x in getattr(mod, "SAME", ()) if abs(x[0] - at) < 0.02):  # a thing, such as a flame
+                for out, kit, c in ((a, kits.at(at, old)[0], p), (b, kits.at(at, new)[0], q)):
+                    cam = mod.frame(kit, at).cam
+                    z = look(cam[0], cam[1]) @ [*c, 1]
+                    h = -z[2] * tan(radians(cam[2]) / 2)
+                    if h > 0:
+                        out["thing", k] = np.array((z[0] / h, z[1] / h, tall / h))
             if not any(np.abs(a[k] - b[k]).max() < 0.16 for k in a.keys() & b.keys()):
                 yield Fault(at, at, "one place fades into another and nothing in the two pictures matches, which people feel as a cut",
                             "Put the same person in the same spot and size in both pictures with camera.twin, or fly there", 0.6)

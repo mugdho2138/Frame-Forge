@@ -183,6 +183,11 @@ class Picture(unittest.TestCase):
         night = np.frombuffer(self.r.frame(Frame(self.cam), replace(self.set, mood=NIGHT)), "u1").mean()
         self.assertLess(night, day * 0.7)
 
+    def test_light_of_one_frame_leaves_the_set_alone(self):
+        day = self.shot()
+        self.assertLess(self.shot(mood=replace(NIGHT, sun=self.set.mood.sun)).mean(), day.mean() * 0.7)
+        self.assertTrue((self.shot() == day).all())
+
     def test_wheels_turn_by_distance(self):
         v = vehicles.car(Atlas(256))
         a, b = v.items((0, 0, 0))[1][1], v.items((0, 0, 0), travel=2 * pi * 0.31)[1][1]

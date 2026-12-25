@@ -61,6 +61,9 @@ FIELD = Path(*[(t, *twin(YARD(t), man_in_yard, man_in_field)) for t in (34.6, 35
 
 ## What is seen
 
+- **A crowd keeps its faces.** Choose each person's looks from his own number, never from his distance to the camera, or people turn into others when the camera moves. Places the camera comes too close to stay empty for the whole scene (`ring` and `clear` in [the third film](../films/bhawal/code/film.py)).
+- **Light changes through the frame.** For rain, evening or lightning inside one place, set `Frame.mood` and keep the sun of the set. Do not change the set's own mood.
+- **Try ten seconds on the graphics card first.** Some faults do not show on a processor. A short full-size piece finds them before the whole film is rendered.
 - **Show it when it is said.** When the voice says "the man in the balloon", he is in the picture, large enough to see his face, at that word. List it in `SHOW`, and the check looks after it.
 - **A person in the first second.** An empty road or wood makes people scroll on, however beautiful it is.
 - **The great moment gets time.** The thing the whole story leads to is seen whole, in the middle, the right way up, with the camera almost at rest for two seconds.

@@ -1,7 +1,7 @@
 # FrameForge engine upgrade: checkpoint (26 Dec 2026)
 
 Owner, 26 Dec: no more demo films. The next pictures are those of a real film. Lightweight tests only. Do not repeat movement tests.
-All work is on the local branch `engine-upgrade` (NOT pushed) and in frameforge-engine-upgrade.patch (apply on feba926: `git apply --binary`).
+All work is on `main` since 26 Dec (owner's request).
 
 ## Status
 | Phase | State | Evidence | Missing |

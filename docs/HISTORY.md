@@ -3,6 +3,14 @@
 FrameForge is a Python and OpenGL renderer for short 3D voxel films. It combines reusable characters, hand-directed performances, procedural sets and cinematic lighting.
 
 
+## v0.21.0 · The director and the cinema people
+
+Films are planned and judged before anything is drawn: [`stickman/cinema/director.py`](../stickman/cinema/DIRECTOR.md) drafts shots, calculates cameras, follows people, props, clothes and time through the whole film, and names every fault with its time, cause and correction. Preview and final render refuse a plan with faults. New for the cinema people: movement from recordings, faces that glide between moods, hands placed by the drawn palm, lighting in C (39 times faster on one core), an animatic without light in about 100 seconds for a minute of film, and one command that renders, resumes after a stop and draws only what changed. The first film of Kanabhula and the plan of the second are in [films/kanabhula](../films/kanabhula).
+
+## v0.20.4 · Light that changes in one shot
+
+A `Frame` can carry its own `mood`, so sun, rain and night follow each other smoothly inside one place. Before, the light could jump where two rendered pieces meet. Black dashed lines, which graphics cards drew on surfaces 16 metres away, are gone. `check` can compare a thing that stays while the place changes (`SAME`) and understands people who lie down. New clothes and beards for characters. The code of the third film is in [films/bhawal](../films/bhawal).
+
 ## v0.20.3 · Full renders on Kaggle
 
 `stickman/kaggle.sh` renders a film on Kaggle's graphics card with one line and stops when no card draws or the picture is not full size. [KAGGLE.md](../stickman/KAGGLE.md) tells an assistant how to do it without being asked.

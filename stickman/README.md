@@ -113,6 +113,7 @@ def world(kit, t):
 ## Two whole films
 
 - [চোরের খাতায় ৫টা নাম](../films/chorer_khata): five flats in one building, 71 seconds
+- [ভাওয়ালের মৃত রাজকুমার](../films/bhawal): a prince who came back from the dead, thirteen places in one camera, 103 seconds (code only)
 - [৬০০০ গাছের গোপন কথা](../films/six_thousand_trees): a valley, a wood that grows, a heart seen from the air, 107 seconds
 
 Video and film code are there to learn from. They belong to their owner and are not under the licence of the engine.

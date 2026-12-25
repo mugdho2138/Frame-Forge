@@ -4,7 +4,7 @@
 
 **Cinematic 3D voxel animation, built with Python and OpenGL.**
 
-[![Version](https://img.shields.io/badge/version-0.20.3-blue)](docs/HISTORY.md)
+[![Version](https://img.shields.io/badge/version-0.21.0-blue)](docs/HISTORY.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![OpenGL](https://img.shields.io/badge/OpenGL-3.3-5586A4)
@@ -29,6 +29,12 @@ Flat inked people in a detailed 3D world, made for vertical story films. Charact
 
 <p align="center"><a href="films/chorer_khata"><img src="films/chorer_khata/images/poster.jpg" width="260" alt="Five flats of one building, seen from outside"></a> <a href="films/six_thousand_trees"><img src="films/six_thousand_trees/images/poster.jpg" width="260" alt="A heart of yellow flowers in the middle of a wood, from the air"></a></p>
 <p align="center">Two films made with it: <a href="films/chorer_khata">চোরের খাতায় ৫টা নাম</a> and <a href="films/six_thousand_trees">৬০০০ গাছের গোপন কথা</a></p>
+
+### Cinema people
+
+For long films with a short-film look: jointed bodies that move by recordings of real people, lit by torch, fire, fog and dawn. A shot plan is checked by a critic before a single picture is drawn. [Start here](stickman/cinema/README.md) · [Plan a film](stickman/cinema/DIRECTOR.md)
+
+<p align="center"><a href="films/kanabhula"><img src="films/kanabhula/images/place-yard.jpg" width="820" alt="A grandmother and a boy at a clay stove at night, before a house with a straw roof"></a></p>
 
 ## Showcase
 
@@ -85,6 +91,8 @@ python -m frameforge.examples.voxfinch_banner banner.png --review crops.jpg
 ## Films
 
 [The Broken Samurai](films/the_broken_samurai) is a block-style samurai film in progress: story, characters, render sheets, motion tests and scene code. It contains spoilers and has its own rights note.
+
+[কানাভুলা (Kanabhula)](films/kanabhula) is the first long film with the cinema people: characters, places, code and voices of part one, pictures and shot plan of part two. [ভাওয়ালের মৃত রাজকুমার](films/bhawal) is the third stickman Short: characters, places and code. Both contain spoilers and have their own rights note.
 
 ## What you can build
 

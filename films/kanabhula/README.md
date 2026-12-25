@@ -4,7 +4,9 @@ The first long film of Inko Clips, in work. Made with the [cinema people](../../
 
 `code/cast.py` holds the people, `code/sheets.py` draws the character sheets, `code/move_test.py` the small film that shows how they move.
 
-Everything here belongs to its owner.
+Everything here belongs to its owner, see [LICENSE.md](LICENSE.md).
+
+> **Spoiler.** Code, pictures and plans tell the whole story.
 
 ## First minute
 
@@ -17,3 +19,13 @@ Everything here belongs to its owner.
 `python opening.py` and `python opening_sheet.py` make shots 1 to 15 of the final script, `python rest.py [16 17 ...]` and `python rest_sheet.py` shots 16 to 76 and `images/kanabhula-render-sheet.pdf`. `figs.py` holds bodies on the ground, embraces and things in a hand.
 
 `python move2.py run out.mp4 15` is the first minute as a small film, `move2_check.py` follows every head, hand and foot through it, `move2_sound.py out.wav` makes its sound (no voices yet).
+
+## Part one, finished
+
+`code/film1.py` is the film (scenes 1 to 4, 121 seconds), `film1_sound.py` its sound, `voices/` the recorded lines. Final render: `python -m stickman.cinema.produce film1 WORKDIR out.mp4 --sound WORKDIR/sound.wav`.
+
+`video/kanabhula-1-animatic.mp4` is the whole of part one as a small preview without light, with made sounds. `video/first-minute-preview.mp4` shows the first minute in HD. The final render is not in the repository.
+
+## Part two, planned
+
+`code/sheet2.py` draws the pictures, `code/film2_plan.py` makes the shot plan (`film2_plan.json`) and runs the critic on it; `film2_plan.py sheet` shows the faults of the first version.
