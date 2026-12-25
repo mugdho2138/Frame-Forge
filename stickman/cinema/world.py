@@ -106,13 +106,13 @@ in vec2 u;in vec3 P;uniform sampler2D pic;uniform vec3 eye,mul;uniform float cut
 SKY="""#version 330
 in vec2 u;out vec4 O;uniform mat4 IV;uniform sampler2D tV;uniform float skyg,skyt;uniform vec3 eye;void main(){vec4 h=IV*vec4(u*2.-1.,1,1);vec3 d=normalize(h.xyz/h.w-eye);float a=atan(d.x,-d.z)/6.28318+.5+skyt;O=vec4(textureLod(tV,vec2(a,.5-asin(clamp(d.y,-1.,1.))/3.14159),0).rgb*skyg,1);}"""
 AO="""#version 330
-in vec2 u;out float O;uniform sampler2D tG;uniform vec2 px;uniform float f;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
-void main(){vec4 g=texture(tG,u);float d=g.w;if(d<=0.||d>60.){O=1.;return;}float o=0.,a=h(gl_FragCoord.xy)*6.28;for(int k=0;k<2;k++){float R=(k==0?.10:.45)*f/d;R=clamp(R,.002,.12);for(int i=0;i<10;i++){float r=(float(i)+.5)/10.;vec2 s=vec2(cos(a+float(i)*2.4),sin(a+float(i)*2.4))*sqrt(r)*R;s.y*=px.y/px.x;float q=texture(tG,u+s).w;float z=d-q,w=k==0?.10:.45;o+=(q>0.&&z>.012*d*.2+.008)?smoothstep(w*3.,w*.6,z):0.;}}O=1.-o/20.*.95;}"""
+in vec2 u;out float O;uniform sampler2D tG;uniform vec2 px;uniform float f;uniform vec2 jt;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
+void main(){vec4 g=texture(tG,u);float d=g.w;if(d<=0.||d>60.){O=1.;return;}float o=0.,a=h(gl_FragCoord.xy+jt)*6.28;for(int k=0;k<2;k++){float R=(k==0?.10:.45)*f/d;R=clamp(R,.002,.12);for(int i=0;i<10;i++){float r=(float(i)+.5)/10.;vec2 s=vec2(cos(a+float(i)*2.4),sin(a+float(i)*2.4))*sqrt(r)*R;s.y*=px.y/px.x;float q=texture(tG,u+s).w;float z=d-q,w=k==0?.10:.45;o+=(q>0.&&z>.012*d*.2+.008)?smoothstep(w*3.,w*.6,z):0.;}}O=1.-o/20.*.95;}"""
 FOG="""#version 330
-in vec2 u;layout(location=0) out vec4 O;uniform sampler2D tG;uniform mat4 IV;uniform vec3 eye,fogc;uniform float dens,top,flr,far,time;uniform vec4 HZ;uniform int steps;"""+COMMON+"""
+in vec2 u;layout(location=0) out vec4 O;uniform sampler2D tG;uniform mat4 IV;uniform vec3 eye,fogc;uniform float dens,top,flr,far,time;uniform vec4 HZ;uniform int steps;uniform vec2 jt;"""+COMMON+"""
 float ns(vec3 p){vec2 q=p.xz*.045+vec2(time*.004,0);return texture(tN,q+p.y*.03).r*.6+texture(tN,p.xz*.17-p.y*.11+vec2(0,time*.007)).g*.4;}
 float hs(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-void main(){vec4 h=IV*vec4(u*2.-1.,1,1);vec3 d=normalize(h.xyz/h.w-eye);float D=texture(tG,u).w;if(D<=0.)D=far;D=min(D,far);float j=hs(gl_FragCoord.xy),T=1.;vec3 S=vec3(0);float t0=.15;
+void main(){vec4 h=IV*vec4(u*2.-1.,1,1);vec3 d=normalize(h.xyz/h.w-eye);float D=texture(tG,u).w;if(D<=0.)D=far;D=min(D,far);float j=hs(gl_FragCoord.xy+jt),T=1.;vec3 S=vec3(0);float t0=.15;
  for(int i=0;i<steps;i++){float a=(float(i)+j)/float(steps),t=D*a*a*.75+D*a*.25,dt=D*(1.5*a+.25)/float(steps);vec3 p=eye+d*t;float k=dens*exp(-max(p.y-flr,0.)/top)*(.25+1.5*smoothstep(.30,.72,ns(p)));vec3 l=fogc;
   for(int n=0;n<NL;n++){if(HZ[n]<=0.||LP[n].w>.5)continue;vec3 L,s;vec3 c=lamp(n,p,L,s);float e=dot(d,L),ph=mix((1.-.45)/pow(1.45-1.27*e*.98,1.5)*.30,.28,.35);float v=(s.x<0.||s.x>1.||s.y<0.||s.y>1.)?(LP[n].w<.5?1.:0.):shv(n,s,LQ[n].w*.5);l+=c*v*ph*HZ[n]*(LP[n].w<.5?1.:min(1.,dot(LP[n].xyz-p,LP[n].xyz-p)*1.6+.10));}
   float q=exp(-k*dt);S+=T*(1.-q)*l;T*=q;}
@@ -123,6 +123,16 @@ END="""#version 330
 in vec2 u;out vec4 O;uniform sampler2D tC,tA,tF,tG;uniform vec2 px;uniform float focus,blur,ex;
 vec3 at(vec2 q){vec4 f=texture(tF,q);return texture(tC,q).rgb*mix(1.,texture(tA,q).r,.80)*f.a+f.rgb;}
 void main(){float d=texture(tG,u).w;d=d<=0.?200.:d;float r=clamp(abs(1.-focus/d)*blur*4.,0.,5.);if(r<.6){O=vec4(at(u)*ex,1);return;}vec3 c=vec3(0);float w=0.;for(int i=0;i<28;i++){float k=sqrt((float(i)+.5)/28.)*r,a=float(i)*2.39996;vec2 q=clamp(u+vec2(cos(a),sin(a))*k*px,px*3.,1.-px*3.);float e=texture(tG,q).w;e=e<=0.?200.:e;float z=clamp(abs(1.-focus/e)*blur*4.,0.,5.);float m=e>=d-.05*d?1.:smoothstep(k-1.,k,z);c+=at(q)*m;w+=m;}O=vec4(c/max(w,.01)*ex,1);}"""
+
+# one of many slightly shifted pictures; bright specks weigh less, so a shining blade of grass cannot flash
+ACC="""#version 330
+in vec2 u;out vec4 O;uniform sampler2D tC;void main(){vec3 c=min(max(texture(tC,u).rgb,0.),vec3(40.));if(!(dot(c,c)<1e8))c=vec3(0);float w=1./(1.+max(c.r,max(c.g,c.b)));O=vec4(c*w,w);}"""
+RES="""#version 330
+in vec2 u;out vec4 O;uniform sampler2D tC;void main(){vec4 c=texture(tC,u);O=vec4(c.rgb/max(c.a,1e-5),1);}"""
+def halton(i,b):
+    f,r=1.0,0.0
+    while i: f/=b; r+=f*(i%b); i//=b
+    return r
 
 def inst(rows):
     """rows of x, y, z, yaw, scale, tint r g b, lean x z"""
@@ -143,13 +153,13 @@ def sh(env):
 
 class Film:
     def __init__(s,W_=1920,H_=1080,ss=1.6,ctx=None,shadow=3072,steps=96):
-        s.sh,s.steps,s.quick=shadow,steps,False  # quick: grass throws no shadows
+        s.sh,s.steps,s.quick,s.many,s.grass_shadow=shadow,steps,False,1,False  # quick: grass throws no shadows; many: pictures laid over each other for one calm frame
         if ctx is None:
             from stickman.render import context; ctx=context()
         c=s.c=ctx; s.W,s.H,s.w,s.h=W_,H_,int(W_*ss),int(H_*ss); s.P=c.program(vertex_shader=VS,fragment_shader=FS); s.S=c.program(vertex_shader=SHV,fragment_shader="#version 330\nvoid main(){}")
         s.quad=c.buffer(np.array([-1,-1,3,-1,-1,3],"f4").tobytes()); s.sq=c.buffer(np.array([-1,-1,1,-1,-1,1,1,1],"f4").tobytes())
-        for k,f in(("Sk",SKY),("Ao",AO),("Fg",FOG),("En",END)): setattr(s,k,c.program(vertex_shader=QV,fragment_shader=f))
-        s.Cd=c.program(vertex_shader=CV,fragment_shader=CF); s.va={k:c.vertex_array(getattr(s,k),[(s.quad,"2f","q")]) for k in("Sk","Ao","Fg","En")}; s.cq=c.vertex_array(s.Cd,[(s.sq,"2f","q")])
+        for k,f in(("Sk",SKY),("Ao",AO),("Fg",FOG),("En",END),("Ac",ACC),("Re",RES)): setattr(s,k,c.program(vertex_shader=QV,fragment_shader=f))
+        s.Cd=c.program(vertex_shader=CV,fragment_shader=CF); s.va={k:c.vertex_array(getattr(s,k),[(s.quad,"2f","q")]) for k in("Sk","Ao","Fg","En","Ac","Re")}; s.cq=c.vertex_array(s.Cd,[(s.sq,"2f","q")])
         def tx(n,srgb=False):
             i=cv2.imread(str(TEX/n))[...,::-1].copy(); t=c.texture(i.shape[1::-1],3,i.tobytes()); t.build_mipmaps(); t.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR); t.anisotropy=8; return t
         s.T=dict(tS=tx("moss_soil.jpg"),tSn=tx("moss_soil_n.jpg"),tSh=tx("moss_soil_h.jpg"),tE=tx("earth.jpg"),tEn=tx("earth_n.jpg"),tG=tx("grass_soil.jpg"),tGn=tx("grass_soil_n.jpg"),tB=tx("bark.jpg"),tBn=tx("bark_n.jpg"))
@@ -193,7 +203,7 @@ class Film:
                 a=np.array(l.aim,float)-l.pos; a/=np.linalg.norm(a); m=persp(min(150,l.cone*2+6),1,.06,l.reach)@look(l.pos,l.aim,(0,1,0) if abs(a[1])<.95 else (1,0,0)); lp[i]=(*l.pos,1); ld[i]=a; co=np.cos(radians(l.cone)); lq[i]=(co,co+(1-co)*l.soft+1e-4,l.blur/s.sh*3,.0006)
             lm[i]=m.T.ravel(); lc[i]=l.color; hz[i]=l.haze; d,f=s.sm[i]; f.use(); f.clear(depth=1.0); s.S["VP"].write(m.T.astype("f4").tobytes()); c.disable(gl.CULL_FACE)
             for _,_,va,n,o in M:
-                if s.quick and n>300: continue
+                if s.quick and not s.grass_shadow and n>300: continue
                 s.S['off'].value=tuple(o); va.render(instances=n)
             r=np.cross((0,1,0),(np.array(l.pos,float) if l.kind=="sun" else np.array(l.pos,float)-l.aim)); r/=max(np.linalg.norm(r),1e-6); r=np.array([V[0,0],0,V[0,2]]) if np.linalg.norm(r)<.1 else r
             f.color_mask=(); s.cards(L,m,eye,r,.5)
@@ -210,12 +220,23 @@ class Film:
             if mir: c.disable_direct(0x3000)
             c.enable(gl.BLEND); c.blend_func=(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); fb.color_mask=((True,)*4,(False,)*4); fb.depth_mask=False; s.cards(L,VP,eye,(V[0,0],0,V[0,2]),.004); fb.depth_mask=True; c.disable(gl.BLEND);  # glass and breath leave no depth behind
             fb.color_mask=((False,)*4,(True,)*4); c.depth_func="<="; s.cards(L,VP,eye,(V[0,0],0,V[0,2]),.5); c.depth_func="<"; fb.color_mask=((True,)*4,(True,)*4)
-        if L.water is not None:
-            e=eye.copy(); e[1]=2*L.water-e[1]; a=np.array(L.at,float); a[1]=2*L.water-a[1]; Fm=np.diag([1,-1,1,1.]); Fm[1,3]=2*L.water; Vm=V@Fm; scene(s.rf,persp(L.fov,asp)@Vm,e,V,True,(s.W,s.H))
-        scene(s.fb,VP,eye,V,False,(s.w,s.h)); c.disable(gl.DEPTH_TEST)
-        s.af.use(); s.g.use(0); s.set(s.Ao,tG=0,px=(1/s.w,1/s.h),f=.5/tan(radians(L.fov)/2)); s.va["Ao"].render()
-        s.ff.use(); s.bind(s.Fg,{"tG":s.g,"tN":s.T["tN"],**{f"sm{i}":s.sm[i][0] for i in range(4)}}); s.set(s.Fg,IV=np.linalg.inv(VP).T,eye=tuple(eye),fogc=tuple(fogc),dens=L.fog,top=L.fog_top,flr=L.fog_floor,far=90.0,time=time,HZ=hz,steps=s.steps,**ligh); s.va["Fg"].render()
-        s.of.use(); s.bind(s.En,dict(tC=s.col,tA=s.ao,tF=s.fo,tG=s.g)); s.set(s.En,px=(1/s.w,1/s.h),focus=L.focus,blur=L.blur*s.h/1080,ex=L.exposure); s.va["En"].render()
+        for k_ in range(s.many):
+            J=np.eye(4); jt=(0.0,0.0)
+            if s.many>1:  # shifts of up to 0.6 of a finished pixel, always the same ones, so nothing swims from frame to frame
+                J[0,3],J[1,3]=(halton(k_+1,2)-.5)*2.4/s.W,(halton(k_+1,3)-.5)*2.4/s.H; jt=(5.588238*k_,3.141*k_)
+            Pj=J@persp(L.fov,asp) if s.many==1 else persp(L.fov,asp); VPj=(J@Pj@V) if s.many>1 else VP
+            if L.water is not None:
+                e=eye.copy(); e[1]=2*L.water-e[1]; Fm=np.diag([1,-1,1,1.]); Fm[1,3]=2*L.water; Vm=V@Fm; scene(s.rf,VPj@Fm,e,V,True,(s.W,s.H))
+            scene(s.fb,VPj,eye,V,False,(s.w,s.h)); c.disable(gl.DEPTH_TEST)
+            s.af.use(); s.g.use(0); s.set(s.Ao,tG=0,px=(1/s.w,1/s.h),f=.5/tan(radians(L.fov)/2),jt=jt); s.va["Ao"].render()
+            s.ff.use(); s.bind(s.Fg,{"tG":s.g,"tN":s.T["tN"],**{f"sm{i}":s.sm[i][0] for i in range(4)}}); s.set(s.Fg,IV=np.linalg.inv(VPj).T,eye=tuple(eye),fogc=tuple(fogc),dens=L.fog,top=L.fog_top,flr=L.fog_floor,far=90.0,time=time,HZ=hz,steps=s.steps,jt=jt,**ligh); s.va["Fg"].render()
+            s.of.use(); s.bind(s.En,dict(tC=s.col,tA=s.ao,tF=s.fo,tG=s.g)); s.set(s.En,px=(1/s.w,1/s.h),focus=L.focus,blur=L.blur*s.h/1080,ex=L.exposure); s.va["En"].render()
+            if s.many>1:
+                if not hasattr(s,"ac"): s.ac=c.texture((s.w,s.h),4,dtype="f4"); s.acf=c.framebuffer([s.ac])
+                s.acf.use()
+                if k_==0: s.acf.clear(0,0,0,0)
+                c.enable(gl.BLEND); c.blend_func=(gl.ONE,gl.ONE); s.ou.use(0); s.set(s.Ac,tC=0); s.va["Ac"].render(); c.disable(gl.BLEND)
+        if s.many>1: s.of.use(); s.ac.use(0); s.set(s.Re,tC=0); s.va["Re"].render()
         if s.quick: return s.quick_develop(s.ou.read(),L.grade)
         im=np.frombuffer(s.ou.read(),"f2").reshape(s.h,s.w,4)[::-1,:,:3].astype("f4"); return s.develop(im,L.grade)
     def forget(s,pics):
