@@ -81,7 +81,17 @@ def run_fear():
 def run_fear2():
     e=(.55,1.12,1.75); a=(-.30,y_(field.ground,-.30,-1.45)-.012,-1.45); S=B.flee(.51)[0]
     return _run(S,P_(mouth="shout",brow=1.0,lift=.5,eyes="wide",gaze=(-1.0,.0),prop="torch"),a,e,-22,(.12,.98,-1.6),44,3.3)
-F_={k:v for k,v in globals().items() if k in("ear_wide fog_empty ear_close father_calls son_hears meal bag_seen tells father_asks he_shouts father_silent caller_view run_hope run_fear run_fear2".split())}
+def run_father():
+    """He sees his father on the ground: a dash, bent forward, both arms already reaching for him."""
+    p=dawnbeel(0); e=(3.05,1.22,5.0); a=G10(1.70,1.75); S=B.flee(.51,view=24,torch=False); S=hang(hang(S[0],"n",-38,-6),"f",-22,8)
+    s=person("sajib_cape",S,P_(mouth="shout",brow=1.0,eyes="wide",lift=.3,gaze=(.6,-.35)),a,2500,BLUE,1.0); return replace(p,sheets=[s,*lying(G10(MAN[0]+.25,MAN[1]+.1),BLUE,1700)],eye=e,at=(2.75,.72,1.6),fov=43,focus=3.4)
+def void6():
+    """Where the voice came from: the light ends on a wall of fog, and nobody is there."""
+    p=NF(); return replace(p,lamps=[MOON,Lamp("spot",(-.2,1.05,.9),(1.6,.75,-6),(40,31,18),cone=17,soft=1,haze=1.5,blur=2,reach=30)],sheets=[],eye=(-.15,1.35,1.3),at=(1.3,.95,-6),fov=44,focus=5,fog=.20)
+def void8(): p=NF(); return replace(p,lamps=[replace(MOON,color=(.10,.145,.25))],sheets=[],eye=(-.6,1.42,-.6),at=(-3.2,1.15,-7),fov=42,focus=5,fog=.17)
+def void14(): p=YF(); return replace(p,sheets=[],eye=(1.7,1.60,-.2),at=(-3.6,1.15,2.6),fov=46,focus=5)
+def plates_left(): p=YE("eat2",PL,None); return replace(p,sheets=[],eye=(2.32,1.02,.55),at=(2.32,.36,-.85),fov=40,focus=1.6)
+F_={k:v for k,v in globals().items() if k in("ear_wide fog_empty ear_close father_calls son_hears meal bag_seen tells father_asks he_shouts father_silent caller_view run_hope run_fear run_fear2 run_father void6 void8 void14 plates_left".split())}
 if __name__=="__main__":
     small="--small" in sys.argv; want=[a for a in sys.argv[1:] if a in F_] or list(F_); f=Film(640,360,1.5) if small else Film(1920,1080,1.6); last=None; OPN.Q=.6 if small else 1.1
     for n in want:
