@@ -53,11 +53,13 @@ BVH conversion by Bruce Hahne. Free for films and products, but the recordings t
 ## Fast preview
 `python -m stickman.cinema.preview film1 out.mp4 --sound DIR/sound.wav` (inside `films/<film>/code`) draws the whole film with its real timeline, cameras, people, lips and captions, but without light. `... film1 view` opens it in a browser to play and drag. Never judge movement with a full render.
 
-## Movement that stands on the ground
-`gait.go("walk", 4, fps=60, start=.5, stop=.7)` and `gait.plant(S, x, fps)` keep every standing foot on one spot; use them in new scenes instead of `body.walk` and `body.stroll`, whose feet slide 8 to 10 cm. `qa.check(S, x, fps)` lists what a body cannot do; `python -m unittest tests.test_cinema` shows that it finds broken examples.
+## Movement: recordings of people only
+The owner looked at both and decided: walks and runs stay as they were (`body.stroll`, `body.jog`, `body.flee`, `motion.play`). He turned down the calculated ones: do not use `gait.go`, nor `Performer.turn`, `walk_to`, `sit` and `stand`. They pass every measurement and still do not look like a person.
+What a body does with its weight comes from a recording: `sit_stand` (sits down on a low stool, rests, gets up), `turn_back` (walks, turns round, walks back), `stairs_up` (three steps). For somebody who turns, give `play()` a fixed `right=(x, y, z)`: the way the screen goes in the recording. More: the CMU index lists 2500 recordings by what they show; `motion.read_bvh`.
+`qa.py` finds faults; it does not tell whether a movement is good. Show the owner a short clip.
 
 ## Acting and things
-`perform.Performer` turns, walks on given footprints (stairs, slopes), sits, stands, reaches, holds and lets go; `perform.turned()` takes a handle from the door that is drawn, so hand and handle cannot part. `perform.nearer()` keeps somebody on a chair or stair from being cut by it.
+`perform.Performer` reaches, holds and lets go; `perform.turned()` takes a handle from the door that is drawn, so hand and handle cannot part. `perform.nearer()` keeps somebody on a chair or stair from being cut by it.
 `faces.Face("calm", seed=3).to(1, "surprise").to(2, "worry", .8).look(.9, .7)` glides between moods; lips move only when `lips=` is given. Every movement is first a clip in the manner of `suite.py`: `python -m stickman.cinema.suite check`, then `python -m stickman.cinema.preview stickman.cinema.suite out.mp4 --fps 30`. Look at it: numbers do not see a door that opens the wrong way.
 
 ## The finished film

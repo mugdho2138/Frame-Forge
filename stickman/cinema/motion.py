@@ -52,7 +52,7 @@ def clip(name): return np.load(MOVES/f"{name}.npy").astype(float)/1000
 
 THIGH,SHIN,ANK,HIPJ=.345,.309,.051,.050
 @lru_cache(64)
-def play(name,view=22.0,flip=False,size=1.0,upright=0.0,back=False):
+def play(name,view=22.0,flip=False,size=1.0,upright=0.0,back=False,right=None):
     """The clip seen from the side. view: degrees the person is turned from the pure side view towards us.
     Returns (list of Skel, travel in metres for each frame). Heading left with flip. upright 0 to 1
     straightens a bent back. The side of the body that shows the face is chosen, unless back asks for the other one."""
@@ -62,6 +62,7 @@ def play(name,view=22.0,flip=False,size=1.0,upright=0.0,back=False):
     d=P[-1,0]-P[0,0]; d[1]=0; h=d/np.linalg.norm(d) if np.linalg.norm(d)>.8 else fw.mean(0)/np.linalg.norm(fw.mean(0)); v=np.radians(view)
     side=np.cross([0,1,0],h); r=cos(v)*h-sin(v)*side; c=np.cross(r,[0,1,0])  # r: right on the screen, c: towards us
     if c@(h*sin(v))<0: r=cos(v)*h+sin(v)*side; c=np.cross(r,[0,1,0])
+    if right is not None: r=np.array(right,float); r/=np.linalg.norm(r); c=np.cross(r,[0,1,0])   # a fixed direction for somebody who turns round: which way the screen goes in the recording
     if (((P[:,I['Look']]-P[:,I['Head']])@c).mean()<0)!=back: c=-c
     X=P@r; Y=P[...,1]; Z=P@c; X=X-X[:1,:1]
     if flip: X=-X
@@ -89,7 +90,7 @@ def play(name,view=22.0,flip=False,size=1.0,upright=0.0,back=False):
             if j-i>3:
                 w=np.ones(j-i); e_=min(3,(j-i)//3); w[:e_]=np.linspace(0,1,e_+1)[1:] if i else 1; w[-e_:]=np.linspace(1,0,e_+1)[:-1] if j<n else 1; dx=(np.median(wx[i:j])-wx[i:j])*w; F[i:j,0]+=dx; K[i:j,0]+=dx*.45
             i=j
-        toe=P[:,I[S_+"ToeBase"]]-P[:,I[S_+"Foot"]]; tx=smooth(f_(toe)/np.linalg.norm(toe[:,[0,2]],axis=1),1.5); ty=Y[:,I[S_+"ToeBase"]]; tr=np.percentile(ty,8); pitch=np.arctan2(toe[:,1],np.linalg.norm(toe[:,[0,2]],axis=1)); pitch=-(pitch-np.median(pitch[F[:,1]<np.percentile(F[:,1],35)])); s=np.where(tx>=0,1.0,-1.0); nn=np.clip(np.abs(tx),.55,1)
+        toe=P[:,I[S_+"ToeBase"]]-P[:,I[S_+"Foot"]]; tx=smooth(f_(toe)/np.linalg.norm(toe[:,[0,2]],axis=1),1.5); ty=Y[:,I[S_+"ToeBase"]]; tr=np.percentile(ty,8); pitch=np.arctan2(toe[:,1],np.linalg.norm(toe[:,[0,2]],axis=1)); pitch=-(pitch-np.median(pitch[F[:,1]<np.percentile(F[:,1],35)])); s=np.where(tx>=0,1.0,-1.0); nn=np.clip(np.abs(tx),.55 if right is None else .32,1)   # a foot that swings round is seen from the front in between
         low=(ty-tr)*k<.022; h_=F[:,1]-ANK; tl=pitch.copy()
         for i in range(n):  # while the toes are on the ground the heel lifts round them
             if low[i] and h_[i]>.004: tl[i]=np.interp(h_[i],[.05*cos(a)+.112*sin(a)-.05 for a in np.linspace(0,1.1,24)],np.linspace(0,1.1,24))

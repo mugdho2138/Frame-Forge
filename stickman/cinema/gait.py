@@ -1,4 +1,6 @@
-"""Walking and running that stand on the ground.
+"""NOT FOR FILMS: the owner prefers the recorded walks and runs of motion.py and body.py. Kept for its measurements and tests.
+
+Walking and running that stand on the ground.
 
     from stickman.cinema import gait
     S, x = gait.go("walk", 4.0, fps=60, start=.5, stop=.7)      # one Skel a frame, metres gone; standing, walking, standing
