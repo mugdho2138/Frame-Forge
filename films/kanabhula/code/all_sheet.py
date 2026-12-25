@@ -12,4 +12,4 @@ for t,q in Q:
         for i,a in enumerate(g):
             no+=1; x=G+i%2*(w+G); y=125+i//2*(h+125); im.paste(Image.open(R/("rest" if a.isdigit() else "fix")/f"{a}.jpg").resize((w,h),Image.LANCZOS),(x,y)); c=X.get(a) or " ".join(z for z in S[int(a)][1:3] if "কোনো কথা" not in z); ls=textwrap.wrap(f"{no}. {c}",66); [d.text((x+4,y+h+10+j*40),l+("..." if j==1 and len(ls)>2 else ""),font=f(29),fill="#d8d2c4") for j,l in enumerate(ls[:2])]
         P.append(im)
-P[0].save(R/"kanabhula-sheet.pdf",save_all=True,append_images=P[1:],resolution=110,quality=88); print("pages",len(P),"shots",no)
+P[2].resize((700,int(700*P[2].height/2000))).save("/tmp/pg.jpg"); P[0].save(R/"kanabhula-sheet.pdf",save_all=True,append_images=P[1:],resolution=110,quality=88); print("pages",len(P),"shots",no)

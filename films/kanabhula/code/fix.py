@@ -87,9 +87,9 @@ def run_father():
     s=person("sajib_cape",S,P_(mouth="shout",brow=1.0,eyes="wide",lift=.3,gaze=(.6,-.35)),a,2500,BLUE,1.0); return replace(p,sheets=[s,*lying(G10(MAN[0]+.25,MAN[1]+.1),BLUE,1700)],eye=e,at=(2.75,.72,1.6),fov=43,focus=3.4)
 def void6():
     """Where the voice came from: the light ends on a wall of fog, and nobody is there."""
-    p=NF(); return replace(p,lamps=[MOON,Lamp("spot",(-.2,1.05,.9),(1.6,.75,-6),(40,31,18),cone=17,soft=1,haze=1.5,blur=2,reach=30)],sheets=[],eye=(-.15,1.35,1.3),at=(1.3,.95,-6),fov=44,focus=5,fog=.20)
+    p=NF(); return replace(p,lamps=[MOON,Lamp("spot",(-1.25,.98,-.6),(2.6,.92,-5.5),(26,20,11.5),cone=13,soft=1,haze=1.25,blur=2,reach=9)],sheets=[],eye=(-.15,1.35,1.3),at=(1.3,.95,-6),fov=44,focus=5,fog=.20)
 def void8(): p=NF(); return replace(p,lamps=[replace(MOON,color=(.10,.145,.25))],sheets=[],eye=(-.6,1.42,-.6),at=(-3.2,1.15,-7),fov=42,focus=5,fog=.17)
-def void14(): p=YF(); return replace(p,sheets=[],eye=(1.7,1.60,-.2),at=(-3.6,1.15,2.6),fov=46,focus=5)
+def void14(): p=YF(); return replace(p,lamps=[p.lamps[0]],sheets=[],eye=(1.7,1.60,-.2),at=(-3.6,1.15,2.6),fov=46,focus=5)
 def plates_left(): p=YE("eat2",PL,None); return replace(p,sheets=[],eye=(2.32,1.02,.55),at=(2.32,.36,-.85),fov=40,focus=1.6)
 F_={k:v for k,v in globals().items() if k in("ear_wide fog_empty ear_close father_calls son_hears meal bag_seen tells father_asks he_shouts father_silent caller_view run_hope run_fear run_fear2 run_father void6 void8 void14 plates_left".split())}
 if __name__=="__main__":
