@@ -153,6 +153,7 @@ HOW=dict(table="trunk",quarrel="dip")
 def enc(out,w,h,fps,q="16",extra=()): return subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{w}x{h}","-r",str(fps),"-i","-",*extra,"-c:v","libx264","-crf",q,"-preset","fast" if extra else "veryfast","-pix_fmt","yuv420p" if extra else "yuv444p","-movflags","+faststart",str(out)],stdin=subprocess.PIPE)
 def film_(): big=W>=1200; f=Film(W,H,(1.35 if W<2400 else 1.0) if big else 1.0,shadow=3072 if big else 1024,steps=14 if big else 30); f.quick=True; f.many,f.grass_shadow=(12 if W<2400 else 14,True) if big else (1,False); return f
 def draw(f,fn,T): SEEN.clear(); return f.shot(fn(T),T)
+def still(n,T): return n=="night" and T>22.7   # from here on only the letters move, and they are laid over later
 def shots(d,fps,names):
     d=Path(d); d.mkdir(parents=True,exist_ok=True); f=film_(); tm=time.time(); last=None
     want={x.split(":")[0]:tuple(map(int,x.split(":")[1].split("/"))) if ":" in x else (0,1) for x in names}   # night:0/3 is the first third of it

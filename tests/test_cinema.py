@@ -50,11 +50,14 @@ class Motion(unittest.TestCase):
 
     def test_hands_and_things(self):
         h = np.c_[np.linspace(0, .5, 30), np.zeros(30)]; held = np.arange(30) >= 15; cup = np.where(held[:, None], h, h[15]); self.assertEqual(qa.grip(h, cup, held), [])
-        self.assertTrue(qa.grip(h, cup + held[:, None] * [.03, 0], held)); early = cup.copy(); early[:15, 0] += np.linspace(.1, 0, 15); self.assertTrue(qa.grip(h, early, held))
+        self.assertTrue(qa.grip(h, cup + held[:, None] * [.03, 0], held)); late = cup.copy(); h2 = held.copy(); h2[22:] = False; self.assertTrue(qa.grip(h, late, h2)); early = cup.copy(); early[:15, 0] += np.linspace(.1, 0, 15); self.assertTrue(qa.grip(h, early, held))
 
     def test_faces_and_captions(self):
         v = np.linspace(0, 1, 20)[:, None]; self.assertEqual(qa.face(v), []); v[10:] = 1; v[:10] = 0; self.assertTrue(qa.face(v))
         self.assertTrue(qa.captions([(2, 4, "the thief is the uncle")], {"uncle": 9})); self.assertEqual(qa.captions([(10, 12, "the uncle")], {"uncle": 9}), [])
+
+    def test_caption_text(self):
+        k = lambda *r: {x[1] for x in qa.caption_text(r)}; self.assertEqual(k((0, 2, "১৩ বছর পর")), set()); self.assertIn("Latin digits in Bangla", k((0, 2, "13 বছর পর"))); self.assertIn("too short to read", k((0, .2, "অনেক দিন আগের কথা"))); self.assertIn("over the caption before it", k((0, 3, "এক"), (2, 4, "দুই")))
 
 
 class Acting(unittest.TestCase):

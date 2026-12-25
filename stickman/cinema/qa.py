@@ -84,6 +84,8 @@ def grip(hand, handle, held):
     if held.any() and (d * held).max() > LIMIT["grip"]: i = int((d * held).argmax()); out.append((i, "grip", round(float(d[i]), 4)))
     m = np.linalg.norm(np.diff(handle, axis=0), axis=1); first = int(np.argmax(held)) if held.any() else len(held)
     if first > 1 and m[:first - 1].sum() > LIMIT["prop"]: out.append((int(m[:first - 1].argmax()), "prop moves before the hand has it", round(float(m[:first - 1].sum()), 4)))
+    end = len(held) - int(np.argmax(held[::-1])) if held.any() else len(held)   # let go: it stays where it was left (cut the list where it falls or is pushed)
+    if end + 1 < len(m) and m[end + 1:].sum() > LIMIT["prop"]: out.append((end + 1 + int(m[end + 1:].argmax()), "prop moves after the hand let go", round(float(m[end + 1:].sum()), 4)))
     return out
 
 
@@ -95,6 +97,19 @@ def face(values):
 def captions(rows, reveals):
     """rows: (from, to, text); reveals: {word: second at which the picture shows it}."""
     return [(a, "caption tells it first", w) for a, b, x in rows for w, t in reveals.items() if w in x and a < t]
+
+
+def caption_text(rows, width=None, most=.90, seconds=.7):
+    """rows: (from, to, text). width: function text -> share of the picture it covers. Bangla captions use Bangla digits, stand long
+    enough to be read (about 17 letters a second), keep inside the safe margin, and never lie over each other."""
+    out = []
+    for i, (a, b, x) in enumerate(rows):
+        if any("\u0980" <= c <= "\u09ff" for c in x) and any(c in "0123456789" for c in x): out.append((round(a, 2), "Latin digits in Bangla", x))
+        n = sum(not ("\u09be" <= c <= "\u09cd" or c.isspace()) for c in x)
+        if b - a < min(seconds, .3 + n / 17): out.append((round(a, 2), "too short to read", x))
+        if width and width(x) > most: out.append((round(a, 2), f"too wide {width(x):.2f}", x))
+        if i and a < rows[i - 1][1] - .30: out.append((round(a, 2), "over the caption before it", x))
+    return out
 
 
 def library():

@@ -56,5 +56,12 @@ BVH conversion by Bruce Hahne. Free for films and products, but the recordings t
 ## Movement that stands on the ground
 `gait.go("walk", 4, fps=60, start=.5, stop=.7)` and `gait.plant(S, x, fps)` keep every standing foot on one spot; use them in new scenes instead of `body.walk` and `body.stroll`, whose feet slide 8 to 10 cm. `qa.check(S, x, fps)` lists what a body cannot do; `python -m unittest tests.test_cinema` shows that it finds broken examples.
 
+## Acting and things
+`perform.Performer` turns, walks on given footprints (stairs, slopes), sits, stands, reaches, holds and lets go; `perform.turned()` takes a handle from the door that is drawn, so hand and handle cannot part. `perform.nearer()` keeps somebody on a chair or stair from being cut by it.
+`faces.Face("calm", seed=3).to(1, "surprise").to(2, "worry", .8).look(.9, .7)` glides between moods; lips move only when `lips=` is given. Every movement is first a clip in the manner of `suite.py`: `python -m stickman.cinema.suite check`, then `python -m stickman.cinema.preview stickman.cinema.suite out.mp4 --fps 30`. Look at it: numbers do not see a door that opens the wrong way.
+
+## The finished film
+`python -m stickman.cinema.produce film1 WORKDIR out.mp4 --sound WORKDIR/sound.wav` (on Kaggle: `bash stickman/cinema/kaggle.sh films/kanabhula/code film1 1920x1080 30`). Start the same command again after any stop. Only changed pictures are drawn again; new captions or voices draw none. WORKDIR/manifest.json holds the state. RENDERED appears only when size, rate, number of frames and sound are right.
+
 ## Speed
 `compose.c` lights the people about 40 times faster than the Python sums (within 1 of 255 levels). It needs `gcc`; without it, or with `FRAMEFORGE_COMPOSE=old`, the old sums run. `films/kanabhula/code/bench120.py` times 120 fixed hard frames from launch to a checked MP4.

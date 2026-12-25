@@ -55,7 +55,7 @@ def P_seat():
     P = pf.Performer(at=(-.05, 0, 0), face=52); P.sit(.5, .40); P.stand(2.9); return P, Face("tired", 5).to(1.6, "content").to(2.8, "calm"), []
 def P_stairs():
     P = pf.Performer(at=(-1.05, 0, 0), face=8); P.walk_to(.3, [(-.68, .16, 0), (-.40, .32, 0), (-.12, .48, 0), (.16, .64, 0), (.52, .64, 0)]); return P, Face("calm", 9).look(.2, .2, -.8).look(3.0, .3, 0), []
-OPEN = pf.Curve(0.0).to(1.30, 66, 1.05, .56).to(3.3, 0, .9, .45)
+OPEN = pf.Curve(0.0).to(1.30, 66, 1.05, .56)
 FR = (.92, 0, -.10); HANDLE = lambda t: pf.turned((-.46, .93, .020), float(OPEN(t)), FR)   # taken from the door that is drawn
 def P_fridge():
     P = pf.Performer(at=(.05, 0, .02), face=22); P.front = "R"; P.reach("R", .5, HANDLE, 1.18).hold("R", 1.18, 2.55).free("R", 2.55); P.glance(.25, -6).glance(2.4, -8); return P, Face("calm", 4).look(.3, .9, .05).to(1.9, "surprise").look(1.8, .9, -.1).to(2.7, "worry", .9).look(2.8, .7, -.25), [("R", HANDLE)]

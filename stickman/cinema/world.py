@@ -209,7 +209,8 @@ class Film:
             k=id(q.pic)
             if k not in s.kept: h,w=q.pic.shape[:2]; t=s.c.texture((w,h),4,q.pic.tobytes()); t.build_mipmaps(); t.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR); t.repeat_x=t.repeat_y=False; s.kept[k]=(q.pic,t)
             s.kept.rest(s.n,k); t=s.kept[k][1]; h,w=q.pic.shape[:2]; t.use(15); g=q.glow; s.set(s.Cd,VP=VP.T,at=tuple(q.at),rt=tuple(rt),sz=(q.high*w/h,q.high,q.foot),pic=15,eye=tuple(eye),mul=(g,g,g) if isinstance(g,(int,float)) else tuple(g),cut=cut); s.cq.render(gl.TRIANGLE_STRIP)
-    def shot(s,L,time=0.0):
+    def shot(s,L,time=0.0,later=False):
+        """later: does not wait for the card. Returns a ticket; fetch(ticket) gives the raw light and develops it, best a frame or two after."""
         s.n+=1; s.kept.rest(s.n); c=s.c; c.enable(gl.DEPTH_TEST); M=[s.load(m) for m in L.meshes]; eye=np.array(L.eye,float); asp=s.W/s.H; V=look(eye,L.at); VP=persp(L.fov,asp)@V
         env=L.sky.astype("f4"); k=id(L.sky)
         if k not in s.kept: t=c.texture(env.shape[1::-1],3,env.tobytes(),dtype="f4"); t.build_mipmaps(); t.filter=(gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR); t.repeat_y=False; s.kept[k]=(L.sky,t)
@@ -255,8 +256,12 @@ class Film:
                 if k_==0: s.acf.clear(0,0,0,0)
                 c.enable(gl.BLEND); c.blend_func=(gl.ONE,gl.ONE); s.ou.use(0); s.set(s.Ac,tC=0); s.va["Ac"].render(); c.disable(gl.BLEND)
         if s.many>1: s.of.use(); s.ac.use(0); s.set(s.Re,tC=0); s.va["Re"].render()
+        if later and s.quick:
+            if not hasattr(s,"boxes"): s.boxes=[]
+            b=s.boxes.pop() if s.boxes else c.buffer(reserve=s.w*s.h*8); s.ou.read_into(b); return b,L.grade
         if s.quick: return s.quick_develop(s.ou.read(),L.grade)
         im=np.frombuffer(s.ou.read(),"f2").reshape(s.h,s.w,4)[::-1,:,:3].astype("f4"); return s.develop(im,L.grade)
+    def fetch(s,ticket): b,g=ticket; raw=b.read(); s.boxes.append(b); return raw,g   # on the thread that draws; quick_develop(*...) may run on another
     def forget(s,pics):
         """Throws pictures away that are drawn anew for every frame."""
         for q in pics:
