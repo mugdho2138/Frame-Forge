@@ -65,7 +65,7 @@ class Face:
         v = s.values(t); r = lambda x, n=40: round(float(x) * n) / n; mo = v["mouth"]
         if lips and lips[0] not in ("_", "rest"): b = shape(*lips); mo = tuple(p + (q - p) * .85 for p, q in zip(mo, b))
         lid = v["lids"] + (1 - v["lids"]) * v["blink"]
-        return Act(**{**dict(mouth=tuple(round(float(x), 3) for x in mo), eyes=r(np.clip(v["eyes"], 0, 1.05)), lids=r(np.clip(lid, 0, 1)), brow=r(np.clip(v["brow"], -1, 1.05)), lift=r(v["lift"]), skew=r(v["skew"]), squint=r(v["squint"] * (1 - v["blink"])), cheek=r(np.clip(v["cheek"], 0, 1)), gaze=(r(v["gaze"][0], 24), r(v["gaze"][1], 24))), **k})
+        return Act(**{**dict(glide=True,mouth=tuple(round(float(x), 3) for x in mo), eyes=r(np.clip(v["eyes"], 0, 1.05)), lids=r(np.clip(lid, 0, 1)), brow=r(np.clip(v["brow"], -1, 1.05)), lift=r(v["lift"]), skew=r(v["skew"]), squint=r(v["squint"] * (1 - v["blink"])), cheek=r(np.clip(v["cheek"], 0, 1)), gaze=(r(v["gaze"][0], 24), r(v["gaze"][1], 24))), **k})
 
     def controls(s, ts):
         """For qa.face(): the slow controls of the face, without blinks, which are meant to be quick."""

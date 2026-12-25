@@ -97,5 +97,13 @@ class Recorded(unittest.TestCase):
                 g, f = qa.ground(U, z), qa.ball(U, z) + x
                 for i, j in qa.runs(g < .0045): self.assertTrue(j - i < 3 or np.ptp(f[i:j]) < .03, (name, z, i))
 
+    def test_upright_and_no_flipping_head(self):
+        from stickman.cinema import motion as M
+        P = M.clip("walk_free"); r = (P[-1, 0] - P[0, 0]) * [1, 0, 1]; S, _ = M.play("walk_free", right=tuple(r / np.linalg.norm(r)), upright=.35); lean = lambda S: float(np.median([np.degrees(np.arctan2(s.neck[0] - s.pel[0], s.neck[1] - s.pel[1])) * np.sign(s.turn) for s in S]))
+        self.assertLess(lean(S), 0); self.assertAlmostEqual(lean(M.posture(S)), 2, delta=1)
+        B0 = B.body(.3, R, C, face=90, life=0)[0]
+        def jump(g): a, b = (rig.draw_skel("tester", replace(B0, turn=t), rig.Act(glide=g), 300).astype(int) for t in (.02, -.02)); return int((np.abs(a - b).sum(-1) > 90).sum())
+        self.assertGreater(jump(False), 2 * jump(True))
+
 
 if __name__ == "__main__": unittest.main()

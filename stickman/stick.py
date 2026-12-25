@@ -576,13 +576,17 @@ def face(p, L, P, o):
     def skull():
         p.curve([(0, ry), (rx * 0.74, ry * 0.75), (rx, ry * 0.02), (rx * 0.80, -ry * 0.70), (0.02 * T, -ry * 1.0), (-rx * 0.80, -ry * 0.70), (-rx, ry * 0.02), (-rx * 0.74, ry * 0.75)], True)
     ear = -T * rx * 0.92 if abs(T) > 0.25 else None
-    for s in (-1, 1):
+    glide = getattr(P, "glide", False)  # for a head that turns: nothing appears, vanishes or changes sides in one picture
+    G = max(-1.0, min(1.0, T / 0.40)); G = G * (1.5 - 0.5 * G * G) if glide else (1 if T >= 0 else -1)
+    for s in (-1, 1) if glide else ():  # the ear on the side he turns to goes behind the cheek, bit by bit
+        p.oval(s * rx * (0.985 - 0.40 * max(0.0, s * T)), -0.015, 0.048, 0.064); k.set_source_rgb(*_shade(L.skin, 0.90)); k.fill_preserve(); p.ink(o * 0.85)
+    for s in (-1, 1) if not glide else ():
         x = ear if ear is not None else s * rx * 0.985
         p.oval(x if ear is None else (rx * 0.97 * (-1 if T > 0 else 1)), -0.015, 0.048, 0.064); k.set_source_rgb(*_shade(L.skin, 0.90)); k.fill_preserve(); p.ink(o * 0.85)
         if ear is not None:
             break
     if L.style == "bun":
-        s = -1 if T >= 0 else 1
+        s = -G
         p.oval(s * rx * 0.95, -0.03, 0.105, 0.115); p.soft(L.hair, -0.2, -0.2, 0.2, 0.2, 0.8, 1.5); k.fill_preserve(); p.ink(o)
     skull()
     g = cr.RadialGradient(0.07, 0.09, 0.03, 0, 0, rx * 1.12)
@@ -704,7 +708,7 @@ def face(p, L, P, o):
 
     # nose and mouth
     nx = fx + T * 0.040
-    k.move_to(nx - 0.013, fy - 0.030); k.curve_to(nx + 0.020 * (1 if T >= 0 else -1), fy - 0.050, nx + 0.016, fy - 0.062, nx - 0.012, fy - 0.058); p.ink(0.014)
+    k.move_to(nx - 0.013, fy - 0.030); k.curve_to(nx + 0.020 * G, fy - 0.050, nx + 0.016, fy - 0.062, nx - 0.012, fy - 0.058); p.ink(0.014)
     mouth(p, P.mouth, fx + T * 0.020, fy - 0.140, w, P.open, L.lips)
     if L.beard in ("moustache", "full", "chin"):
         x, y = fx + T * 0.03, fy - 0.093

@@ -143,6 +143,22 @@ def join(*clips,over=12):
         u=(np.arange(1,n+1)/(n+1)); u=(u*u*u*(u*(6*u-15)+10))[:,None,None]; out=np.concatenate([out[:-n],out[-n:]*(1-u)+P[:n]*u,P[n:]])
     return out
 
+def posture(S,lean=2.0,keep=.35):
+    """Takes the bearing of the person who was recorded out of a clip, such as a chest pushed out or a head held back, and gives the
+    character his own: upright, lean degrees forward. The movement stays; bending down and sitting stay."""
+    from dataclasses import replace
+    from stickman.cinema import qa
+    a,m,b=(qa.arr(S,q) for q in("pel","mid","neck")); f=np.clip(np.array([s.turn for s in S])/.75,-1,1); f=smooth(f[:,None],2)[:,0]; L=np.degrees(np.arctan2((b-a)[:,0],(b-a)[:,1])); bow=(m-(a+b)/2)[:,0]; up=(a[:,1]>.60)&(np.abs(f)>.5)&(np.abs(L)<16)
+    if up.sum()<8: return list(S)
+    L0=np.median(L[up]/f[up]); b0=np.median(bow[up]/f[up]); d=np.tan(np.radians(lean-L0))*f; out=[]
+    for i,s in enumerate(S):
+        y=s.pel[1]; g=lambda q,k=1.0:(q[0]+d[i]*(q[1]-y)*k,q[1]); stand=min(1.0,max(0.0,(y-.42)/.18)); new=bow[i]-b0*f[i]*stand; new=new*(keep+(1-keep)*(1-stand)); c=((a[i]+b[i])/2)[0]+new
+        # arms hang from the shoulder: they move with it as they are and do not tip over
+        o=dict(mid=g((c,s.mid[1])),neck=g(s.neck))
+        for z in "nf": q=getattr(s,"sh"+z); t=g(q)[0]-q[0]; o.update({k+z:(getattr(s,k+z)[0]+t,getattr(s,k+z)[1]) for k in("sh","el","wr")})
+        out.append(replace(s,**o))
+    return out
+
 LEGS="hip knee ank tilt s n".split()
 def sides(S,x):
     """True where near and far leg have changed places since the first frame: a person who turns shows us the other leg in front."""
@@ -157,6 +173,7 @@ def arms(S,reach=9):
     """When a person turns, the arm behind him becomes the arm before him. That change is put at the moment near it when both arms hang clear of the body."""
     from dataclasses import replace
     q="sh el wr hd".split(); v=lambda b,z:np.array([*getattr(b,"el"+z),*getattr(b,"wr"+z)]); S=list(S); n=len(S); t=[i for i in range(1,n) if np.abs(v(S[i],"n")-v(S[i-1],"f")).sum()+np.abs(v(S[i],"f")-v(S[i-1],"n")).sum()+.02<np.abs(v(S[i],"n")-v(S[i-1],"n")).sum()+np.abs(v(S[i],"f")-v(S[i-1],"f")).sum()]
+    t=[i for i in t if min(b.turn for b in S[max(0,i-20):i+20])<.12 and max(b.turn for b in S[max(0,i-20):i+20])>-.12]   # only where he really turns through the front
     over=lambda b:sum(max(0,.20-abs(getattr(b,k+z)[0]-b.pel[0])) for z in "nf" for k in("el","wr")); flip=lambda b:replace(b,**{k+"n":getattr(b,k+"f") for k in q},**{k+"f":getattr(b,k+"n") for k in q})
     for i in t:
         a,b=max(1,i-reach),min(n-1,i+reach); m=min(range(a,b),key=lambda j:over(S[j])+over(S[j-1])+.004*abs(j-i))

@@ -21,6 +21,7 @@ STUDIO=Light()
 class Act(Pose):
     """A Pose with feet that tilt: pl and pr in radians, positive lifts the heel."""
     pl: float=0.0; pr: float=0.0
+    glide: bool=False   # for heads that turn: ears go behind the cheek and the hair rolls over, nothing flips
     skew: float=0.0; squint: float=0.0; cheek: float=0.0   # one brow higher, one lid lower, cheeks up; eyes and mouth may be numbers too, see faces.py
 UP,FORE=.292,.285  # upper arm and forearm never change their length
 
@@ -389,8 +390,34 @@ def strands(p,shape,n,seed,c,a,lo,hi,flow):
             x=r.uniform(-.36,.36); y=r.uniform(lo,hi); d=flow(x,y); l=r.uniform(.05,.12); k.move_to(x,y); k.curve_to(x+d[0]*l*.4,y+d[1]*l*.4,x+d[0]*l*.8,y+d[1]*l*.7,x+d[0]*l,y+d[1]*l*.9); p.ink(r.uniform(.003,.0065),c,a*r.uniform(.4,1))
     clipd(p,shape,f)
 
+SAJIB=([(-.302,-.030),(-.345,.10),(-.325,.25),(-.235,.315),(-.15,.395),(.06,.415),(.18,.365),(.29,.33),(.345,.22),(.312,.050)],
+ [(.312,.050),(.298,.095),(.285,.125),(.262,.150),(.225,.135),(.20,.165),(.165,.205),(.13,.150),(.075,.165),(.045,.190),(.0,.140),(-.06,.150),(-.095,.180),(-.135,.135),(-.185,.140),(-.215,.150),(-.245,.095),(-.258,.03),(-.262,-.035)])
+BABA=([(-.300,-.045),(-.338,.08),(-.315,.21),(-.235,.275),(-.13,.345),(.10,.350),(.20,.300),(.30,.25),(.335,.13),(.304,-.005)],
+ [(.304,-.005),(.292,.06),(.275,.105),(.250,.130),(.235,.185),(.200,.225),(.150,.232),(.10,.205),(.03,.200),(-.03,.222),(-.10,.240),(-.175,.225),(-.215,.165),(-.245,.10),(-.258,.03),(-.264,-.045)])
+def rolling(p,W,P):
+    """The same hair on a head that turns: its outline goes over from one side to the other instead of being mirrored in one picture."""
+    k=p.k; L=W.look; g=max(-1.0,min(1.0,P.turn/.40)); g=g*(1.5-.5*g*g); u=(1+g)/2; sj=W.hair in("sajib","kid"); A,B=SAJIB if sj else BABA; mir=lambda q:[(-x,y) for x,y in reversed(q)]; mix=lambda a,b:[(x0*(1-u)+x1*u,y0*(1-u)+y1*u) for (x0,y0),(x1,y1) in zip(a,b)]; O_,I_=mix(mir(A),A),mix(mir(B),B)
+    def h():
+        k.move_to(*O_[0]); [k.curve_to(*O_[i],*O_[i+1],*O_[i+2]) for i in range(1,len(O_),3)]; k.line_to(*I_[0]); [k.curve_to(*I_[i],*I_[i+1],*I_[i+2]) for i in range(1,len(I_),3)]; k.close_path()
+    h()
+    if sj: p.soft(L.hair,-.2*g,.05,.15*g,.40,.75,2.1)
+    else: p.soft(L.hair,-.2*g,.0,.1*g,.33,.85,1.7)
+    k.fill()
+    for s,a in((1,u),(-1,1-u)):   # the strands of one side fade as those of the other come
+        if a<.02: continue
+        k.save(); k.scale(s,1); clip_=lambda:(k.save(),k.scale(s,1),h(),k.restore())
+        if sj: f=lambda x,y:(.9,-.25-(x+.1)*1.6); strands(p,clip_,170,4,"7d675c",.42*a,.10,.36,f); strands(p,clip_,120,9,"120b0a",.55*a,.08,.36,f)
+        else: f=lambda x,y:(.85,-.25-(x+.1)*1.3); strands(p,clip_,190,2,"d9d2ca" if W.age else "6b574c",.55*a,-.05,.32,f); strands(p,clip_,110,7,"3a322f" if W.age else "120b0a",.5*a,-.05,.32,f)
+        k.restore()
+    h(); p.ink(.022 if sj else .020)
+    if sj:
+        for (x1,y1,a1,b1),(x0,y0,a0,b0) in zip(((.02,.385,.05,.045),(-.10,.375,-.03,.05),(.13,.375,.08,.03)),((-.02,.385,-.05,.045),(-.13,.375,-.08,.03),(.10,.375,.03,.05))):
+            x,y,a,b=(q*(1-u)+r*u for q,r in zip((x0,y0,a0,b0),(x1,y1,a1,b1))); k.move_to(x-.02*g-.012*(1-abs(g)),y-.01); k.curve_to(x,y+b*.6,x+a*.5,y+b,x+a,y+b); k.curve_to(x+a*.6,y+b*.5,x+.03*g+.012*(1-abs(g)),y,x+.03*g+.012*(1-abs(g)),y-.012); k.set_source_rgb(*RGB(L.hair)); k.fill_preserve(); p.ink(.012)
+
 def hair(p,W,P,back):
+    if getattr(P,"glide",False) and not back and W.hair in("sajib","kid","baba"): return rolling(p,W,P)
     k=p.k; L=W.look; s=1 if P.turn>=0 else -1; T=0 if back else P.turn; kind=W.hair; k.save()
+    if getattr(P,"glide",False) and kind=="muffler": s=max(-1.0,min(1.0,P.turn/.40))
     if kind in("sajib","kid"):
         k.scale(s,1); t=abs(T)
         def h():
