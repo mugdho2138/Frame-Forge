@@ -11,6 +11,7 @@ from math import radians, tan, pi
 TEX=Path(__file__).with_name("textures")
 F="3f 3f 2f 3f 1f 1f 1f"; N=("p","n","uv","col","mat","ao","tr"); W=14  # one vertex
 GROUND,PLAIN,PLANT,BARK,WOOD,CLAY,TIN,GLOW,WATER,STRAW,TAR=range(11)
+SKIN=11
 
 def look(e,a,up=(0,1,0)):
     e,a=np.array(e,float),np.array(a,float); f=a-e; f/=np.linalg.norm(f); s=np.cross(f,up); s/=np.linalg.norm(s); u=np.cross(s,f); M=np.eye(4); M[0,:3],M[1,:3],M[2,:3]=s,u,-f; M[:3,3]=-M[:3,:3]@e; return M
@@ -81,6 +82,15 @@ void main(){
   vec2 q=P.xz;vec3 r1=nz(q*.21+time*.004).rgb-.5,r2=nz(q*.83-time*.006).rgb-.5;n=normalize(vec3((r1.x*.05+r2.x*.022),1,(r1.z*.05+r2.z*.022)));vec3 R=reflect(-V,n);
   vec2 s=gl_FragCoord.xy*px;vec3 rf=texture(tR,vec2(s.x+n.x*.35,s.y+n.z*.55)).rgb;float fr=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 c=C*(irr(n)*amb*.8);for(int i=0;i<NL;i++){vec3 L,S;vec3 lc=lamp(i,P,L,S);if(LP[i].w<.5){vec3 H=normalize(L+V);c+=lc*shade(i,S,1.)*pow(max(dot(n,H),0.),700.)*9.;}}
   O=vec4(mix(c,rf,clamp(fr*1.0+.03,0.,1.)),1);G=vec4(n*.5+.5,length(eye-P));return;}
+ else if(M>10.5){
+  // Skin: fine surface variation with warmer diffuse falloff near the terminator.
+  vec2 coord=P.xy+P.z*vec2(.43,.77);
+  vec3 pores=nz(coord*1.5).rgb-.5;
+  float tone=nz(coord*.038).g-.5;
+  n=normalize(n+.064*pores);
+  a*=1.+tone*vec3(.09,.15,.18)+.055*pores.r;
+  sp=.029;ro=.48+.12*pores.g;tr=0.;
+ }
  else if(M>9.5){ // an old tar road: small stones, cracks, patches, dust at the edges; C.g damp in the wheel tracks, C.b dust
   vec2 q=P.xz;vec4 g=nz(q*.16),g2=nz(q*1.3),g3=nz(q*5.3+.2),g4=nz(mat2(.8,.6,-.6,.8)*q*7.3+.7);float st=smoothstep(.52,.70,g4.b*.6+g3.a*.4);a=vec3(.100,.097,.093)*(.70+.6*g.r)*(.75+.5*g2.g);a=mix(a,vec3(.26,.24,.215)*(.6+.8*g3.r),st*.55);
   float pt=smoothstep(.565,.575,nz(q*.055+.31).r);a=mix(a,a*.45,pt*.8);float w=nz(q*.7).r*.05;float cr=smoothstep(.010,.002,abs(nz(q*.19+w).b-.5))+.7*smoothstep(.012,.003,abs(nz(q*.43+w+.4).g-.46))*step(.50,g.a);cr=clamp(cr*(1.-pt),0.,1.);a*=1.-.72*cr;
@@ -89,10 +99,16 @@ void main(){
  else{a*=.7+.6*nz(vec2(U.x*3.,U.y*.2)+P.xz*.3).g;ro=mix(.6,.4,wet);sp=.05;}
  float nv=max(dot(n,V),.02);vec3 R=reflect(-V,n);vec3 F0=vec3(sp);if(M>5.5&&M<6.5)F0=mix(F0,a,.6);
  vec3 up=irr(n)*amb;if(leaf)up=mix(up,irr(vec3(0,1,0))*amb,.35)+irr(-n)*amb*tr*.35;
- vec3 c=a*up*ao;vec3 Fr=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=sky(R,ro*8.)*amb*Fr*ao*(R.y<0.?.35:1.)*(M>9.5?.22:1.);
+ vec3 c=a*up*ao;vec3 Fr=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=sky(R,ro*8.)*amb*Fr*ao*(R.y<0.?.35:1.)*(M>9.5&&M<10.5?.22:1.);
  for(int i=0;i<NL;i++){vec3 L,S;vec3 lc=lamp(i,P,L,S);if(max(lc.r,max(lc.g,lc.b))<1e-5)continue;float d=dot(n,L),nl=max(d,0.);float s=shade(i,S,abs(d));if(s<=0.)continue;
   vec3 H=normalize(L+V);float nh=max(dot(n,H),0.),al=ro*ro,q=nh*nh*(al*al-1.)+1.,D=al*al/(3.14159*q*q),k=(ro+1.)*(ro+1.)/8.,g=1./((nv*(1.-k)+k)*(nl*(1.-k)+k)*4.);vec3 f=F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.);
-  vec3 dif=a*nl;if(leaf)dif=a*mix(nl,abs(d)*.55+.2,.5)+a*vec3(1.15,1.2,.6)*tr*max(-d,0.)*.75+a*tr*pow(max(dot(-V,L),0.),6.)*1.2;c+=lc*s*(dif*mix(ao,1.,.45)+min(D*g,30.)*f*nl*ao);}
+  vec3 dif=a*nl;
+  if(M>10.5){
+    vec3 wrap=vec3(.32,.155,.095);
+    dif=a*max((d+wrap)/(1.+wrap),0.);
+    dif+=a*vec3(.38,.07,.025)*pow(max(-d,0.),2.)*pow(1.-nv,2.);
+  }
+  if(leaf)dif=a*mix(nl,abs(d)*.55+.2,.5)+a*vec3(1.15,1.2,.6)*tr*max(-d,0.)*.75+a*tr*pow(max(dot(-V,L),0.),6.)*1.2;c+=lc*s*(dif*mix(ao,1.,.45)+min(D*g,30.)*f*nl*ao);}
  if(mirror==1){float r=length(eye-P);c=mix(fogc,c,exp(-r*fogd));}
  if(!(dot(c,c)<1e8))c=a*up;O=vec4(c,1);G=vec4(n*.5+.5,length(eye-P));}"""
 SHV="""#version 330
