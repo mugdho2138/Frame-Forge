@@ -14,7 +14,7 @@ Voice from ElevenLabs. It was made on the free plan, which has no commercial lic
 
 ## Render again
 
-From `new-youtube-channel`, with `/tmp/F` as the work folder. Each line can be split over several computers by its first and last frame.
+From `breakwit`, with `/tmp/F` as the work folder. Each line can be split over several computers by its first and last frame.
 
 ```
 Q="1 1080 1920 630 1120 3"

@@ -1,9 +1,9 @@
-# New YouTube channel (English)
+# Breakwit
 
-Stickman Shorts in a real 3D world: one narrator, one person, one camera that never cuts. The channel has no name yet, so the folder is called `new-youtube-channel`. Rename the folder when the name is chosen, nothing else has to change.
+The English YouTube channel: stickman Shorts in a real 3D world, one narrator, one person, one camera that never cuts. All kinds of videos for this channel, whichever character they use, share one row of numbers.
 
 ```
-new-youtube-channel/
+breakwit/
   engine/            shared by every video: light tracer, car, river, trees, hair, ink people
   run.sh             runs a script of one video with the engine
   new-video.sh       makes the folder of the next video
@@ -15,7 +15,7 @@ new-youtube-channel/
 ## Every new video
 
 1. `./new-video.sh "Title"` makes `videos/video-N` with the next free number. Never put a new video in an old number and never save it anywhere else.
-2. Each video folder holds everything of that video: `script.md`, `images/` (render sheet, frames), `code/` (with `code/audio/`), `video/` (finished film).
+2. Each video folder holds everything of that video: `script.md`, `youtube.md` (title, description, tags, researched on the day), `images/` (render sheet, frames), `code/` (with `code/audio/`), `video/` (finished film).
 3. Anything two videos need goes to `engine/`, not into a second copy.
 4. Files over 100 MB are refused by GitHub. Keep the full master on the computer and put a copy under 95 MB in `video/`.
 

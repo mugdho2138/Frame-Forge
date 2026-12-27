@@ -66,7 +66,7 @@ Do not mix styles in one film.
 
 ## 7. Work on the engine itself
 
-- The owner's English YouTube channel lives in `stickman/new-youtube-channel/`. Every new video of it goes to `videos/video-N` there (`new-video.sh` makes the next number). Read its README first.
+- The owner's English YouTube channel, Breakwit, lives in `stickman/breakwit/`. Every new video of it goes to `videos/video-N` there (`new-video.sh` makes the next number). Read its README first.
 - Films belong to `my_films/`, which git ignores. Only a film whose owner asks for it goes into `films/<name>/`, with a rights note.
 - One engine: add to `stickman/cinema`, `stickman` or `frameforge`, never a copy of it.
 - After a change run `python -m unittest discover -s tests`. A new check needs a test that breaks a good plan on purpose.

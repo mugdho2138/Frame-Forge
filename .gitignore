@@ -38,10 +38,10 @@ my_films/
 
 !blockstory/media/*.jpg
 
-# The English channel: videos the owner has chosen to publish
-!stickman/new-youtube-channel/videos/**/*.jpg
-!stickman/new-youtube-channel/videos/**/*.mp4
-!stickman/new-youtube-channel/videos/**/*.mp3
-!stickman/new-youtube-channel/videos/**/voice.wav
-!stickman/new-youtube-channel/videos/**/words.json
-stickman/new-youtube-channel/engine/libtrace.so
+# Breakwit, the English channel: videos the owner has chosen to publish
+!stickman/breakwit/videos/**/*.jpg
+!stickman/breakwit/videos/**/*.mp4
+!stickman/breakwit/videos/**/*.mp3
+!stickman/breakwit/videos/**/voice.wav
+!stickman/breakwit/videos/**/words.json
+stickman/breakwit/engine/libtrace.so
