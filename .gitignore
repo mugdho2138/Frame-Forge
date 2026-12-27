@@ -45,3 +45,7 @@ my_films/
 !stickman/new-youtube-channel/videos/**/voice.wav
 !stickman/new-youtube-channel/videos/**/words.json
 stickman/new-youtube-channel/engine/libtrace.so
+
+# Breakwit's channel pictures
+!stickman/sable/images/logo/Breakwit banner.png
+!stickman/sable/images/logo/Breakwit logo.png
