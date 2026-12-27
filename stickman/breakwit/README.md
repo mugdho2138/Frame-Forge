@@ -15,7 +15,7 @@ breakwit/
 ## Every new video
 
 1. `./new-video.sh "Title"` makes `videos/video-N` with the next free number. Never put a new video in an old number and never save it anywhere else.
-2. Each video folder holds everything of that video: `script.md`, `youtube.md` (title, description, tags, researched on the day), `images/` (render sheet, frames), `code/` (with `code/audio/`), `video/` (finished film).
+2. Each video folder holds everything of that video: `script.md`, `youtube.md` (title by the rules of `TITLES.md`, description, tags, researched on the day), `images/` (render sheet, frames), `code/` (with `code/audio/`), `video/` (finished film).
 3. Anything two videos need goes to `engine/`, not into a second copy.
 4. Files over 100 MB are refused by GitHub. Keep the full master on the computer and put a copy under 95 MB in `video/`.
 
