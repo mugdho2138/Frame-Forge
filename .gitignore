@@ -37,3 +37,11 @@ stickman/speed-report.txt
 my_films/
 
 !blockstory/media/*.jpg
+
+# The English channel: videos the owner has chosen to publish
+!stickman/new-youtube-channel/videos/**/*.jpg
+!stickman/new-youtube-channel/videos/**/*.mp4
+!stickman/new-youtube-channel/videos/**/*.mp3
+!stickman/new-youtube-channel/videos/**/voice.wav
+!stickman/new-youtube-channel/videos/**/words.json
+stickman/new-youtube-channel/engine/libtrace.so
