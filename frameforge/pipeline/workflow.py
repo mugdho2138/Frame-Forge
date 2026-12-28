@@ -36,7 +36,7 @@ def sources(filename):
                     src = ROOT.joinpath(*name.split(".")).with_suffix(".py")
                 if src.is_file():
                     pending.append(src)
-    return sorted(os.path.relpath(path, root) for path in seen)
+    return sorted(os.path.relpath(path, root).replace(os.sep, "/") for path in seen)
 
 
 def digest(path):
