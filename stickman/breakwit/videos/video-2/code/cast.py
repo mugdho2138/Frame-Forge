@@ -12,6 +12,7 @@ f2=lambda v:f"{v[0]:.1f} {v[1]:.1f}"
 SKIN="#ebe3d6"
 C=dict(
  wife=dict(sw=25,ww=15,hw=22,top="#1f5a5c",low="#26242c",shoe="#1d1a20",th=.82,H=.955,r=38),
+ wife0=dict(sw=24,ww=14,hw=20,top="#b04a68",low="#ebe3d6",shoe="#f0ece4",th=.80,H=.955,r=38),   # his wife fourteen years ago
  inmate=dict(sw=33,ww=27,hw=27,top="#7f97ad",low="#7389a0",shoe="#cfc8ba",th=1.12,H=1.0,r=40),
  guard=dict(sw=37,ww=35,hw=33,top="#2f3f5e",low="#20283a",shoe="#17161b",th=1.2,H=1.03,r=41),
  cop=dict(sw=33,ww=28,hw=28,top="#5b7391",low="#262c38",shoe="#17161b",th=1.08,H=1.0,r=39),
@@ -24,7 +25,7 @@ def lips(kind,y=23):
     if kind=="flat": return part(f"M-9 {y}Q-4 {y-4.5} 0 {y-2.6}Q4 {y-4.5} 9 {y}Q4 {y+5} 0 {y+5}Q-4 {y+5} -9 {y}Z",red,1.8)+stroke(f"M-9 {y}Q0 {y+1.5} 9 {y}",2)
     return part(f"M-10 {y+.5}Q-4 {y-3.6} 0 {y-1.8}Q5 {y-4.4} 13 {y-5}Q8 {y+5} 0 {y+5}Q-6 {y+4.6} -10 {y+.5}Z",red,1.8)+stroke(f"M-10 {y+.5}Q2 {y+3} 15 {y-6}",2.4)
 def figure(who,P,extra="",J=None):
-    cop=who=="cop"; who="guard" if cop else who; c=C["cop"] if cop else C[who]; J=solve(P)[0] if J is None else J; R=_yaw(J,P.view); k=UNITS*c["H"]; p=lambda n:np.array((R[n][0],-R[n][1]))*k
+    cop=who=="cop"; young=who=="wife0"; c=C[who]; who="guard" if cop else "wife" if young else who; J=solve(P)[0] if J is None else J; R=_yaw(J,P.view); k=UNITS*c["H"]; p=lambda n:np.array((R[n][0],-R[n][1]))*k
     hips,mid,neck,head=(p(n) for n in("hips","mid","neck","head")); th=c["th"]; r=c["r"]
     if who=="girl": head=neck+U(head-neck)*50
     nar=.74+.26*abs(cos(radians(P.view))); sw,ww,hw=c["sw"]*nar,c["ww"]*nar,c["hw"]*nar; sd=1 if P.view>=0 else -1
@@ -45,6 +46,9 @@ def figure(who,P,extra="",J=None):
             m_=a+(e-a)*.42; fold+=part(f"M{f2(m_+np.array((-8,-10)))}h16v11q-1 8 -8 11q-7 -3 -8 -11Z","#c9a24a",3)
         fr=solid(limb([e+(cut-e)*.12,cut],[(0,t*.98),(1,t*.86)],True,.1),top if who!="inmate" else "#dcd6ca")
         again=fr[0]+f'<path d="{limb([e-(cut-e)*.1,cut],[(0,t*.98-3),(1,t*.86-1)],True,.1)}" fill="{top if who!="inmate" else "#dcd6ca"}"/>'
+        cl=top if who!="inmate" else "#dcd6ca"; sa=a+(e-a)*.30; whole=solid(limb([sa,e,cut],[(0,t*1.08),(.45,t*.98),(.55,t),(1,t*.86)],True,.1),cl)   # the arm in front of the body, drawn round with its line; only the shoulder grows out of the coat
+        again=whole[0]+whole[1]+f'<path d="{limb([a+(e-a)*.10,sa+(e-a)*.16],[(0,t*1.08-3),(1,t*1.06-2.6)],True,.1)}" fill="{top}"/>'
+        if who=="inmate": again+=m[1]+fold.split("/>")[-2].join(("",""))*0
         z=(R[s+"wr"][2]+R[s+"el"][2])/2
         return dict(z=z,ln=wr[0]+hi+ln,co=wr[1]+hc+co+cuff+fold,again=wr[0]+hi+wr[1]+hc+again+cuff)
     def leg(s):
@@ -67,7 +71,9 @@ def figure(who,P,extra="",J=None):
         fl=abs(np.dot(kr-kl,sidev))/2+(17 if coat else 20); w0=mid-up*(11 if coat else 8); q0,q1=w0-ac*ww,w0+ac*ww; b0,b1=low-sidev*fl,low+sidev*fl
         sk=f"M{f2(q0)}C{f2(q0-up*30-ac*10)} {f2(b0-dn*50)} {f2(b0)}Q{f2(low+dn*13)} {f2(b1)}C{f2(b1-dn*50)} {f2(q1-up*30+ac*10)} {f2(q1)}Z"; s0,s1=solid(sk,top); skirt=s0+s1
         for u,v in((-.45,.55),(.5,.6),(.12,.98) ): skirt+=stroke(f"M{f2(w0+(low-w0)*(1-v)+ac*ww*u)}Q{f2(w0+(low-w0)*.7+sidev*fl*u*.8)} {f2(low+sidev*fl*u+dn*3)}",3)
-    if coat:
+    if young:   # a plain summer dress: round neck, white collar, thin belt
+        det+=part(f"M{f2(N(-11,2))}Q{f2(N(-19,-12))} {f2(N(-2,-13))}L{f2(N(2,-13))}Q{f2(N(19,-12))} {f2(N(11,2))}Q{f2(N(0,-8))} {f2(N(-11,2))}Z","#f6f0e2",3); w0=mid-up*12; det+=stroke(f"M{f2(w0-ac*ww*1.0)}Q{f2(w0-up*6)} {f2(w0+ac*ww*1.0)}",5,"#f0e6d6")
+    if coat and not young:
         for q in(-1,1): det+=part(f"M{f2(N(q*9,2))}L{f2(N(q*20,-16))}L{f2(N(q*14,-24))}L{f2(N(q*17,-30))}L{f2(N(q*1,-66))}L{f2(N(q*4,-22))}Z","#2c7071",3.6)
         det+=stroke(f"M{f2(N(1,-66))}L{f2(N(2,-98))}",3.4)
         for q in(-1,1):
@@ -103,7 +109,7 @@ def figure(who,P,extra="",J=None):
         for d,w,cc in((f"M{T-r*.3} {-r*1.1}C{-r*.8} {-r*.9} {-r*1.05} {-r*.4} {-r*1.06} {r*.35}",3,"#5d5568"),*(() if pf>.3 else ((f"M{T+r*.05} {-r*1.12}C{r*.65} {-r*1.05} {r*1.0} {-r*.55} {r*1.05} {r*.2}",3,"#5d5568"),(f"M{T-r*.1} {-r*1.05}C{r*.4} {-r*.8} {r*.8} {-r*.6} {r*.98} {-r*.1}",2.4,"#463f50")))): ft+=stroke(d,w,cc)
         for q in((-1,) if pf>.3 else (-1,1)): ft+=f'<circle cx="{q*r*.93+abs(fx)*.2:.1f}" cy="{r*.52}" r="4" fill="#e8d9a8" stroke="{INK}" stroke-width="2"/>'
         bk+="".join(stroke(f"M{q*r*1.2} {r*.8}C{q*r*1.0} {r*1.3} {q*r*1.2} {r*1.6} {q*r*.95} {r*1.95}",2.8,"#4b4456") for q in((-1,) if pf>.3 else (-1,1)))
-        ft=f'<g transform="scale({mir} 1)">{ft}</g>'; bk=f'<g transform="scale({mir} 1)">{bk}</g>'
+        ft=f'<g transform="scale({mir} 1)">{ft}</g>'; bk=f'<g transform="scale({mir} {.60 if young else 1})">{bk}</g>'
         if P.mouth=="kiss": mo=f'<g transform="translate({mir*23*pf:.1f} -3) scale({mir*(1-.18*pf):.2f} 1)">'+lips("kiss",22)+"</g>"
     if who=="inmate":
         h="#5b4636"; tufts=[(-.98,-.12),(-1.13,-.42),(-.92,-.5),(-1.0,-.86),(-.7,-.86),(-.62,-1.24),(-.36,-1.06),(-.12,-1.38),(.08,-1.1),(.42,-1.34),(.5,-1.02),(.86,-1.06),(.82,-.74),(1.12,-.62),(.98,-.36),(1.02,-.1),(.8,-.3),(.72,-.58),(.4,-.52),(.22,-.72),(-.02,-.5),(-.3,-.7),(-.5,-.48),(-.78,-.52),(-.8,-.24)]

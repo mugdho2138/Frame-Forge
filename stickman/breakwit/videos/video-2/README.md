@@ -1,11 +1,13 @@
 # Video 2: He Broke Back Into Prison
 
-A man leaves prison after 14 years for killing his wife, sees her alive, and breaks back in. Fiction. 54.7 seconds, 1080x1920, 30 fps. **Status: not finished, 28 December 2026.** Version 1 was turned down. Version 2 has the fixes in the code, but no full HD film yet.
+A man leaves prison after 14 years for killing his wife, sees her alive, and breaks back in. Fiction. 54.7 seconds, 1080x1920, 30 fps. **Status: finished 28 December 2026.** Scheduled on YouTube for 30 December 2026, 2:00 PM Bangladesh time.
 
 - `script.md`: the script with times
 - `animation-plan.md`: scenes, camera, the owner's complaints and what is still open
 - `images/`: character sheet, places, the 14 key shots
-- `video/version-1-not-approved.mp4`: the first full HD film. If `version-2-small.mp4` is there, it is the newest state, 540x960, with rough sets on purpose
+- `video/broke-back-into-prison.mp4`: the finished film, 73 MB copy (the 127 MB master is on the owner's computer). `version-1-not-approved.mp4` and `version-2-small.mp4` are older states
+- `youtube.md`: title, description, tags and settings
+- `images/thumbnail-4.jpg`: the chosen thumbnail, 1080x1920
 - `code/`: everything needed to change and render it
 
 ## How it is made
@@ -45,4 +47,4 @@ ffmpeg -i small.mp4 -i au/mix.wav -c:v copy -c:a aac -shortest small-sound.mp4
 
 ## Voice and sounds
 
-The voice was made on ElevenLabs' free plan, which has no commercial licence: make it again on a paid plan before the video earns money. The source and licence of the heartbeat and music in `code/au` were not written down: check or replace them before uploading.
+The voice was made on ElevenLabs' free plan, which has no commercial licence: make it again on a paid plan before the video earns money. Every other sound in the finished film is CC0, listed in `code/au/cc0/SOURCES.md`. The finished film does not use `heart.mp3`, `music.mp3`, `key.mp3` and `steps.mp3` in `code/au`: the source of the first two was never written down.

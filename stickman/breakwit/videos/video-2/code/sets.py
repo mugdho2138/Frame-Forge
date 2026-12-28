@@ -43,7 +43,7 @@ def cyl(p,r,h,m,rot=(0,0,0),r2=None,caps=True):
 def words(s,h,loc,m,rot=(pi/2,0,0),depth=.01,font=ANT,align="CENTER",sp=1.05):
     cu=bpy.data.curves.new("t","FONT"); cu.font=bpy.data.fonts.load(font,check_existing=True); cu.body=s; cu.size=h*1.18; cu.extrude=depth; cu.align_x=align; cu.align_y="CENTER"; cu.space_character=sp; cu.materials.append(M[m] if isinstance(m,str) else m); o=link(bpy.data.objects.new("t",cu)); o.location=loc; o.rotation_euler=rot; return o
 def pic(a,b,c,d,fn,rep=None,emit=0,rough=.7,metal=0,shadow=True):
-    o=card(fn,a,b,c,d,emit=emit,shadow=shadow,rough=rough); m=o.data.materials[0]; p=m.node_tree.nodes["Principled BSDF"]; p.inputs["Metallic"].default_value=metal
+    o=card(os.path.join(HERE,fn),a,b,c,d,emit=emit,shadow=shadow,rough=rough); m=o.data.materials[0]; p=m.node_tree.nodes["Principled BSDF"]; p.inputs["Metallic"].default_value=metal
     if rep:
         for n in m.node_tree.nodes:
             if n.type=="TEX_IMAGE": n.extension="REPEAT"
@@ -174,7 +174,7 @@ def exterior(near=(-40,40),cars=True,beam=(5,-10,0)):
         ball((x+R(-2,2),92+R(-8,8),2),R(8,13),"grass",(1.5,1,R(.8,1.3)))
     area((-30,-60,40),(0,20,0),40,5200,(.50,.66,1)); 
 # ── B. his cell
-def cell():
+def cell(skip=()):
     bricks("cwall",(.36,.40,.36),(.33,.37,.34),(.22,.25,.23),.40,.20,.55); bricks("clow",(.12,.20,.18),(.10,.18,.165),(.06,.11,.10),.40,.20,.45); X,Y,Z=1.25,3.3,2.75
     B(-3,-3,-.1,3,Y+.2,0,"conc2",0); B(-X-.2,-.2,Z,X+.2,Y+.2,Z+.1,"conc",0)
     for a,b,m in((0,1.2,"clow"),(1.2,Z,"cwall")): B(-X-.2,-.1,a,-X,Y+.2,b,m,0); B(X,-.1,a,X+.2,Y+.2,b,m,0)
@@ -189,7 +189,6 @@ def cell():
     for z in(.42,1.40):
         B(-X+.03,1.03,z-.05,-X+.85,3.17,z,"steel",.008); B(-X+.05,1.06,z,-X+.83,3.14,z+.13,"matt",.045); B(-X+.04,1.08,z+.05,-X+.85,2.35,z+.165,"cloth",.04); B(-X+.14,2.62,z+.12,-X+.76,3.08,z+.25,"matt",.06)
     multi([[(-X+.83,1.05,1.40+k*.0),(-X+.83,1.05,1.72)] for k in(0,1)]+[[(-X+.83,1.05,z),(-X+.83,3.15,z)] for z in(1.70,)],.014,"steel",2)
-    multi([[(-X+.95,1.10,0),(-X+.88,1.10,1.45)],[(-X+.95,1.42,0),(-X+.88,1.42,1.45)]]+[[(-X+.945-.012*k,1.10,.28+.28*k),(-X+.945-.012*k,1.42,.28+.28*k)] for k in range(5)],.013,"steel",2)
     # steel toilet and sink on the back right
     B(X-.52,Y-.42,.55,X-.04,Y,1.02,"steel",.03); cyl((X-.28,Y-.34,1.03),.17,.03,"dark"); T([(X-.28,Y-.12,1.02),(X-.28,Y-.12,1.16),(X-.28,Y-.24,1.17),(X-.28,Y-.27,1.13)],.014,"chrome"); cyl((X-.28,Y-.56,.21),.13,.42,"steel",r2=.20); T([(X-.28+.19*cos(t*pi/12),Y-.58+.24*sin(t*pi/12),.43) for t in range(24)],.026,"steel",True); cyl((X-.28,Y-.58,.425),.16,.01,"dark"); B(X-.45,Y-.02,1.28,X-.11,Y-.005,1.68,"chrome",.004)
     # desk, stool, shelf, small life
@@ -200,6 +199,7 @@ def cell():
     # fourteen years scratched into the wall: 14 groups of tallies
     ln=[]; rr=random.Random(6)
     for g in range(28):
+        if g in skip: continue
         gx=-.62+(g%7)*.245-.12; gz=1.02-(g//7)*.17; j=lambda:rr.uniform(-.006,.006)
         for i in range(4): ln.append([(gx+i*.034+j(),Y-.003,gz+j()),(gx+i*.034+j(),Y-.003,gz+.115+j())])
         ln.append([(gx-.022,Y-.003,gz+.022+j()),(gx+.125,Y-.003,gz+.092+j())])
@@ -215,12 +215,21 @@ def cellbars(y=0,door=True):
     if door: B(.80,y-.04,.98,.97,y+.03,1.16,"dark",.01); cyl((.885,y-.045,1.07),.018,.02,"chrome",(pi/2,0,0))
 # ── C. visiting room. Glass at y=0; visitors at y<0, prisoners at y>0
 BW=1.5
+def hall():
+    """The way in: the door stands open, the visitors' corridor is lit behind it."""
+    B(-4.4,-10.6,-.1,-1.2,-6.5,0,"lino",0); B(-4.4,-10.6,2.7,-1.2,-6.7,2.8,"conc",0)
+    for a,b,m in((0,1.25,"vlow"),(1.25,2.7,"vup")): B(-4.6,-10.6,a,-4.4,-6.7,b,m,0); B(-1.2,-10.6,a,-1.0,-6.7,b,m,0); B(-4.6,-10.8,a,-1.0,-10.6,b,m,0)
+    for x0,x1 in((-3.12,-3.06),(-2.14,-2.08)): B(x0,-6.74,0,x1,-6.46,2.2,"dark",.006)
+    B(-3.12,-6.74,2.14,-2.08,-6.46,2.2,"dark",.006); m=mat("dr",(.16,.22,.25),.45,bump=((30,.1,.003),))
+    B(-3.10,-7.66,.02,-3.05,-6.74,2.12,m,.01); B(-3.048,-7.36,1.42,-3.04,-7.04,1.80,"cglass",0); B(-3.05,-7.60,1.0,-2.98,-7.50,1.18,"steel",.01)   # the leaf, swung into the corridor
+    B(-3.2,-8.6,2.64,-2.0,-8.3,2.69,"cool",0); area((-2.6,-8.4,2.6),(-2.6,-8.0,0),1.1,34,(.84,.94,1),sy=.3)
 def visiting(near_dividers=True,skip=()):
     bricks("vup",(.40,.41,.37),(.38,.39,.355),(.28,.29,.27),.40,.20,.5); bricks("vlow",(.085,.16,.19),(.075,.145,.175),(.05,.09,.11),.40,.20,.4); tiles("lino",(.30,.31,.29),(.13,.16,.17)); Z=3.0; X=4.5
     B(-X,-6.5,-.1,X,3.8,0,"lino",0); B(-X,-6.5,Z,X,3.8,Z+.1,mat("ceil",(.42,.43,.42),.9,bump=((40,.4,.004),)),0)
-    for a,b,m in((0,1.25,"vlow"),(1.25,Z,"vup")): B(-X-.2,-6.5,a,-X,3.8,b,m,0); B(X,-6.5,a,X+.2,3.8,b,m,0); B(-X,3.6,a,X,3.8,b,m,0); B(-X,-6.7,a,X,-6.5,b,m,0)
+    for a,b,m in((0,1.25,"vlow"),(1.25,Z,"vup")): B(-X-.2,-6.5,a,-X,3.8,b,m,0); B(X,-6.5,a,X+.2,3.8,b,m,0); B(-X,3.6,a,X,3.8,b,m,0); B(-X,-6.7,a,-3.12,-6.5,b,m,0); B(-2.08,-6.7,a,X,-6.5,b,m,0)
+    B(-3.12,-6.7,2.2,-2.08,-6.5,Z,"vup",0); hall()
     for s in(-1,1): B(s*X-s*.012,-6.5,1.23,s*X,3.6,1.27,"dark",0)
-    B(-X,3.585,1.23,X,3.6,1.27,"dark",0); B(-X,-6.5,1.23,X,-6.485,1.27,"dark",0)
+    B(-X,3.585,1.23,X,3.6,1.27,"dark",0); B(-X,-6.5,1.23,-3.12,-6.485,1.27,"dark",0); B(-2.08,-6.5,1.23,X,-6.485,1.27,"dark",0)
     # partition
     B(-X,-.07,0,X,.07,.80,"vlow",0); B(-X,-.10,2.15,X,.10,Z,"vup",0); B(-X,-.42,.78,X,.42,.835,"steel",.012); B(-X,-.012,.835,X,.012,2.15,"glass",0)
     B(-X,-.045,.835,X,.045,.875,"dark",.006); B(-X,-.045,2.10,X,.045,2.15,"dark",.006)
@@ -237,7 +246,7 @@ def visiting(near_dividers=True,skip=()):
             if (i in skip and s>0): continue
             y=s*.36; B(xw,y-.05,1.22,xw+q*.04,y+.05,1.50,"dark",.008); hx=xw+q*.065
             T([(hx,y,1.27),(hx,y,1.47)],.016,"black"); ball((hx+q*.005,y,1.265),.030,"black",(1,1,.7)); ball((hx+q*.005,y,1.475),.030,"black",(1,1,.7))
-            T([(hx+q*(.02+.03*sin(t*.32))+.006*cos(t*2.2),y+.006*sin(t*2.2),1.25-.36*sin(t/60*pi)) for t in range(61)],.0045,"chrome",res=2)
+            T([(hx+(xw+q*.02-hx)*(t/40)**2,y+.03*t/40+.10*sin(pi*t/40)*(t/20-1),1.25-.03*t/40-.33*sin(pi*t/40)**.8) for t in range(41)],.0075,"steel")   # a steel cable, hanging in one loop
             cyl((c,s*.80,.47),.17,.05,"steel"); T([(c,s*.80,0),(c,s*.80,.45)],.032,"steel"); cyl((c,s*.80,.012),.13,.024,"dark")
     # ceiling lights
     for x in(-3,0,3):
@@ -246,7 +255,7 @@ def visiting(near_dividers=True,skip=()):
     def door(x,y,s,lab):
         B(x-.55,y,0,x+.55,y+s*.05,2.2,"dark",.01); B(x-.48,y,.02,x+.48,y+s*.075,2.12,mat("dr",(.16,.22,.25),.45,bump=((30,.1,.003),)),.01); B(x-.16,y+s*.07,1.42,x+.16,y+s*.085,1.80,"cglass",.0); B(x+.32,y+s*.07,1.0,x+.42,y+s*.12,1.18,"steel",.01); words(lab,.11,(x,y+s*.09,2.34),"black",(pi/2,0,0 if s<0 else pi),.003); B(x-.4,y+s*.0,2.25,x+.4,y+s*.085,2.43,"white",.005)
         [ball((x+a*.44,y+s*.075,z),.012,"steel") for a in(-1,1) for z in(.1,.6,1.1,1.6,2.05)]
-    door(2.2,3.6,-1,"CELL BLOCK C"); door(-2.6,-6.5,1,"EXIT")
+    door(2.2,3.6,-1,"CELL BLOCK C"); words("EXIT",.13,(-2.6,-6.40,2.36),"black",(pi/2,0,pi),.003); B(-2.95,-6.5,2.26,-2.25,-6.415,2.49,"white",.005)
     B(-X+.05,2.9,2.62,-X+.35,3.05,2.74,"white",.02)
     for x,y,s in((-4.2,-6.2,1),(4.2,-6.2,1)): T([(x,y,Z),(x,y,Z-.18)],.02,"dark"); c=cyl((x,y,Z-.24),.055,.22,"white",(1.25,0,.7 if x>0 else -.7))
     # notices, clock

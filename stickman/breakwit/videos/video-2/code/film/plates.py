@@ -32,21 +32,24 @@ def lights(keep):
     for o in bpy.data.objects:
         if o.type=="LIGHT": o.hide_render=not keep(o)
 def build(s):
-    if s=="A" or s=="F":
-        start(); sets.pic_=pic; exterior((-45,24) if s=="F" else (-24,24),beam=(4,-9,0) if s=="A" else (-9,-1,3)); sky(.125)
+    if s in"AFGIW":
+        start(); sets.pic_=pic; exterior((-45,24) if s in"FG" else (-24,24),beam=(4,-9,0) if s not in"FG" else (-9,-1,3)); sky(.125)
         for o in list(bpy.data.objects):
             if o.data and getattr(o.data,"materials",None) and any(m and any(n.type=="TEX_IMAGE" and "link" in n.image.name for n in m.node_tree.nodes) for m in o.data.materials if m and m.node_tree): bpy.data.objects.remove(o)
-        area((-3,-14 if s=="A" else -17,6),(-3,-7 if s=="A" else -10,0),4,260,(.75,.85,1)); area((3,-6,5),(-3,-9,0) if s=="F" else (-3,-6,0),1.5,260,(1,.74,.42))
-        if s=="F":   # the gate has rolled shut behind her
+        area((-3,-14 if s not in"FG" else -17,6),(-3,-7 if s not in"FG" else -10,0),4,260,(.75,.85,1)); area((3,-6,5),(-3,-9,0) if s in"FG" else (-3,-6,0),1.5,260,(1,.74,.42))
+        if s in"FG":   # the gate has rolled shut behind her
             for z in(.18,2.3,4.0): B(-3.1,.16,z,3.1,.24,z+.10,"steel",.01)
             multi([[(-3.0+i*.15,.20,.18),(-3.0+i*.15,.20,4.05)] for i in range(41)],.020,"steel",1)
         if s=="F": spot((FXX-8,-9,9),(FXX,0,3),2600,(.8,.9,1),34,.1,.6)
+        if s=="G": area((-13.5,5.5,6.5),(-9.5,.3,2.2),2.2,300,(.80,.88,1)); spot((-25,18.5,11),(FXX,.4,2.6),5200,(.85,.93,1),16,.4,.5)
+        if s=="I": area((.6,-10.5,4.6),(-4.2,-8.8,.6),1.6,110,(1,.80,.55))
+        if s=="W": area((3.6,-4.4,4.4),(.6,-3.2,.5),1.6,90,(1,.80,.55))
         return [("",None)],.8
     if s=="B0": start(); crime(False); return [("",None)],.75
     if s=="B1": pool(); start(); crime(True); return [("r","r"),("b","b"),("w","w")],.75
     if s=="C":
         g={**globals()}; src=open(os.path.join(os.path.dirname(here),"shots.py")).read(); a=src.index("def s05():"); b=src.index("\ndef s06"); body=src[a:b]; i=body.index('S("05"'); body=body[:i]+"pass\n"; j=body.index('G=actor') if 'G=actor' in body else -1; g["POSES"]={}; exec(body,g); g["s05"](); return [("",None)],.9
-    if s=="D": start(); cell();  area((.8,-.6,2.5),(-.5,1.7,.9),.7,24,(1,.84,.62)); area((0,-2.4,2.6),(0,0,1),1.2,16,(.55,.66,.9)); dark((.3,.4,.6),.10); return [("",None)],.55
+    if s in"DJ": start(); cell((5,6) if s=="J" else ());  area((.8,-.6,2.5),(-.5,1.7,.9),.7,24,(1,.84,.62)); area((0,-2.4,2.6),(0,0,1),1.2,16,(.55,.66,.9)); dark((.3,.4,.6),.10); return [("",None)],.55
     if s=="E": start(); visiting(skip=(1,2)); desk(); dark((.5,.6,.7),.06); area((2.80,-4.55,1.10),(3.6,-4.55,1.25),.42,13,(.50,.78,1),sy=.3); return [("",None)],.4
 FXX=PT.FX
 def dmat():
@@ -76,7 +79,8 @@ for s in which:
         a1=area((1,-6,5),(0,2,0),3,330,(.65,.76,1)); a2=area((-1,6.7,3.1),(-1,3,0),1.5,260 if s=="B0" else 90,(1,.76,.45)); sky(.05,tint=(.35,.5,1))
         if s=="B0": spot((-.2,1.0,3.3),(-.2,-.6,0),420,(1,.80,.52),95,.1,.8)
     bgw=sc_.world.node_tree.nodes["Background"].inputs[1]; bg0=bgw.default_value
-    for n,(tag,st) in [(i,q) for i in range(len(ts)) for q in states]:
+    ON=os.environ.get("ONLY"); ON=ON and [int(q) for q in ON.split(",")]
+    for n,(tag,st) in [(i,q) for i in range(len(ts)) for q in states if not ON or i in ON]:
         t=ts[n]; _,E_,A_,L_=PT.cam(t,K); f,rr,u=PT.basis(E_,A_); o.matrix_world=Matrix(((rr[0],u[0],-f[0],E_[0]),(rr[1],u[1],-f[1],E_[1]),(rr[2],u[2],-f[2],E_[2]),(0,0,0,1))); c.lens=L_/WIDE
         if s=="B1":
             for q in bpy.data.objects:
