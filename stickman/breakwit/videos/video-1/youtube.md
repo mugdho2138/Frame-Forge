@@ -11,6 +11,12 @@ Spare titles, if this one gets few views after 2 to 3 days:
 
 Titles use easy words only: a ten-year-old should understand them at once.
 
+## Thumbnail
+
+![Thumbnail](images/thumbnail.jpg)
+
+Approved by the owner. The phone is the sinking car: he is trapped inside the 911 call. Made with `code/thumbnail.py`.
+
 ## Description
 
 ```

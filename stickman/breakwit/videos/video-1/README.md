@@ -5,6 +5,8 @@ A car falls into a river, and the phone is the wrong thing to grab. 57.2 seconds
 ![Fifteen frames of the film](images/frames.jpg)
 
 - `video/dont-grab-your-phone.mp4`: the finished film, 81 MB copy (the 150 MB master is on the owner's computer)
+- `images/thumbnail.jpg`: the thumbnail, 1080x1920
+- `youtube.md`: title, description and tags
 - `script.md`: the script with times, `images/render-sheet.jpg`: the approved plan
 - `code/shots_main.py`: what happens and where the camera is, `set_main.py`, `set_bath.py`, `set_pedal.py`: the places, `movie.py`: renders, `join.py`: puts the parts together with captions, `sound.py`: the mix
 
