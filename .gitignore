@@ -43,5 +43,6 @@ my_films/
 !stickman/breakwit/videos/**/*.mp4
 !stickman/breakwit/videos/**/*.mp3
 !stickman/breakwit/videos/**/voice.wav
+stickman/breakwit/videos/video-3/code/au/voice.mp3
 !stickman/breakwit/videos/**/words.json
 stickman/breakwit/engine/libtrace.so

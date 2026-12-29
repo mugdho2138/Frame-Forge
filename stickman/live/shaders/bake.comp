@@ -1,0 +1,36 @@
+// What: 0 lamps, 1 bounced light, 2 write to the map, 3 smooth and fill
+layout(local_size_x=64) in;
+layout(std430,binding=5) readonly buffer TP{vec4 tp[];};   // point, packed xy
+layout(std430,binding=6) readonly buffer TN{vec4 tn[];};
+layout(std430,binding=7) buffer Acc{vec4 acc[];};          // 2 each: light + weight, way + inside count
+layout(std430,binding=8) buffer Dir{vec4 dirl[];};         // lamps: light, way
+uniform sampler2D prev; uniform int what,first,total,spp,seed,group,keep; uniform float weight;
+float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+vec2 r2(int i,uint s){return fract(vec2(float(s&0xffffu),float(s>>16))/65536.+float(i)*vec2(.7548776662,.5698402910));}
+void main(){
+  int i=int(gl_GlobalInvocationID.x)+first; if(i>=total) return;
+  vec3 p=tp[i].xyz,n=normalize(tn[i].xyz); uint xy=floatBitsToUint(tp[i].w); ivec2 px=ivec2(xy&0xffffu,xy>>16); rng=pcg(uint(i)*1973u+uint(seed)*26699u+7u);
+  float eps=1e-3+2e-4*length(p)*.02; uint s0=pcg(uint(i)*7919u+3u),s1=pcg(s0),s2=pcg(s1);
+  if(what==0){
+    vec3 E=vec3(0),W=vec3(0);
+    for(int k=0;k<n_lights;k++){
+      if(int(lights[k*5+4].w)!=group) continue; vec3 l; float d; vec3 c=lamp(k,p,vec2(.5),vec2(0),l,d);
+      if(int(lights[k*5].w)!=2&&lum(c)*40.<1e-3) continue;
+      for(int j=0;j<spp;j++){
+        int q=seed*spp+j; c=lamp(k,p,r2(q,s0+uint(k)*77u),r2(q,s1),l,d); float f=dot(n,l); if(f<=0.) continue; c*=f; if(lum(c)<2e-5) continue;
+        Hit h; if(trace(p+n*eps,l,d-eps*2.,true,h)) continue; E+=c; W+=l*lum(c);
+      }
+    }
+    dirl[i*2]+=vec4(E/float(spp),0); dirl[i*2+1]+=vec4(W/float(spp),0);
+  }else if(what==1){
+    vec3 E=vec3(0),W=vec3(0); float inside=0.;
+    for(int j=0;j<spp;j++){
+      vec3 d=cosdir(n,r2(seed*spp+j,s2)); Hit h; vec3 L;
+      if(!trace(p+n*eps,d,1e4,false,h)) L=group==0?sky(d):vec3(0);
+      else{ int m=trimat[h.tri]; vec3 hp=p+d*h.t; if(h.back){inside+=1.; L=vec3(0);}
+        else{Surf s=surf(m,hp,hit_n(h),false); L=(group==0?s.emit:vec3(0))+s.col*mix(1.,.8,s.metal)/PI*textureLod(prev,hit_uv(h),0.).rgb;}}
+      float b=lum(L); if(b>12.) L*=12./b; L*=PI; E+=L; W+=d*lum(L);
+    }
+    acc[i*2]+=vec4(E,float(spp)); acc[i*2+1]+=vec4(W,inside);
+  }
+}

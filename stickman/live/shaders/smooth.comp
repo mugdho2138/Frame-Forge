@@ -1,0 +1,30 @@
+// Joins noisy texels with like neighbours, then fills the ones that lie inside solids.
+layout(local_size_x=64) in;
+layout(std430,binding=5) readonly buffer TP{vec4 tp[];};
+layout(std430,binding=6) readonly buffer TN{vec4 tn[];};
+layout(std430,binding=7) buffer Acc{vec4 acc[];};
+layout(std430,binding=8) buffer Dir{vec4 dirl[];};
+layout(std430,binding=10) buffer Tmp{vec4 tmp[];};
+layout(std430,binding=9) readonly buffer At{int at[];};     // texel index per map cell, -1 none
+uniform int what,first,total,width,step_; uniform float weight,power;
+layout(rgba16f,binding=3) writeonly uniform image2D out_e; layout(rgba16f,binding=4) writeonly uniform image2D out_d;
+float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+void main(){
+  int i=int(gl_GlobalInvocationID.x)+first; if(i>=total) return; uint xy=floatBitsToUint(tp[i].w); ivec2 px=ivec2(xy&0xffffu,xy>>16);
+  vec4 a=acc[i*2],b=acc[i*2+1];
+  if(what==0){float w=max(a.w,1.); bool ok=b.w/w<.45; acc[i*2]=vec4(a.rgb/w,ok?1.:0.); acc[i*2+1]=vec4(b.xyz/w,0); return;}
+  if(what==3){acc[i*2]=tmp[i*2]; acc[i*2+1]=tmp[i*2+1]; return;}           // take back what the last pass wrote
+  if(what==4){tmp[i*2]=vec4(acc[i*2].rgb+dirl[i*2].rgb*weight,acc[i*2].w); tmp[i*2+1]=vec4(acc[i*2+1].xyz+dirl[i*2+1].xyz*weight,0); return;}
+  if(what==5){vec3 E=a.rgb; imageStore(out_e,px,vec4(E,1)); imageStore(out_d,px,vec4(b.xyz/max(lum(E),1e-6),1)); return;}
+  vec4 S=vec4(0); vec3 D=vec3(0); float sw=0.; vec3 p=tp[i].xyz,n=tn[i].xyz; float id=tn[i].w;
+  float la=lum(a.rgb); int R=what==1?2:1;
+  for(int y=-R;y<=R;y++) for(int x=-R;x<=R;x++){
+    ivec2 q=px+ivec2(x,y)*(what==1?step_:1); if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,ivec2(width)))) continue; int j=at[q.y*width+q.x]; if(j<0||tn[j].w!=id) continue;
+    vec4 e=acc[j*2]; if(e.w<.5) continue; float w=exp(-float(x*x+y*y)*.35);
+    if(what==1){if(a.w<.5) continue; w*=pow(max(0.,dot(n,tn[j].xyz)),16.)*exp(-abs(lum(e.rgb)-la)/(power*(la+.002)));}
+    S+=vec4(e.rgb,1)*w; D+=acc[j*2+1].xyz*w; sw+=w;
+  }
+  bool me=a.w>.5;
+  if(what==1){tmp[i*2]=me&&sw>0.?vec4(S.rgb/sw,1):a; tmp[i*2+1]=me&&sw>0.?vec4(D/sw,0):b;}
+  if(what==2){tmp[i*2]=me||sw<=0.?a:vec4(S.rgb/sw,1); tmp[i*2+1]=me||sw<=0.?b:vec4(D/sw,0);}
+}

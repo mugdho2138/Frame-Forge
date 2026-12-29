@@ -1,0 +1,2 @@
+in vec2 uv; layout(location=0) out vec4 col; layout(location=1) out vec4 shine; layout(location=2) out vec4 guide; uniform mat3 way; uniform vec2 open_; uniform float haze; uniform vec3 haze_col; uniform vec2 shift;
+void main(){vec2 q=(uv*2.-1.-shift)/open_; vec3 d=normalize(way*vec3(q,-1)); vec3 c=sky(d); if(haze>0.) c=mix(c,haze_col,1.-exp(-haze*mix(600.,40.,clamp(d.z*2.,0.,1.)))); col=vec4(c,1); shine=guide=vec4(0);}
